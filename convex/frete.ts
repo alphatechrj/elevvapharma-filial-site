@@ -17,7 +17,7 @@ import { agora, ehAdmin, perfilLogado } from './lib/acesso'
 import { config } from './lib/base'
 import { digitos, haversineKm } from './lib/regras'
 
-const UA_GEO = 'ElevvaPharmaShop/1.0 (frete)'
+const UA_GEO = 'ElevvaPharma/1.0 (frete)'
 const TIMEOUT_MS = 8000
 const VALIDO_PARA_PEDIDO_MIN = 120
 
@@ -235,7 +235,7 @@ async function superFreteServicos(from: string, to: string, pacote: Pacote[], se
   const base = process.env.SUPERFRETE_SANDBOX === 'true' ? 'https://sandbox.superfrete.com' : 'https://api.superfrete.com'
   const r = await comTempo(fetch(`${base}/api/v0/calculator`, {
     method: 'POST',
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'User-Agent': process.env.SUPERFRETE_USER_AGENT ?? 'Elevva Pharma Shop' },
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'User-Agent': process.env.SUPERFRETE_USER_AGENT ?? 'Elevva Pharma' },
     body: JSON.stringify({
       from: { postal_code: from }, to: { postal_code: to }, services: servicos,
       options: { own_hand: false, receipt: false, insurance_value: 0, use_insurance_value: false },
@@ -264,7 +264,7 @@ async function sedexMelhorEnvio(from: string, to: string, pacote: Pacote[]): Pro
   const base = process.env.MELHOR_ENVIO_SANDBOX === 'true' ? 'https://sandbox.melhorenvio.com.br' : 'https://melhorenvio.com.br'
   const r = await comTempo(fetch(`${base}/api/v2/me/shipment/calculate`, {
     method: 'POST',
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'User-Agent': process.env.MELHOR_ENVIO_USER_AGENT ?? 'Elevva Pharma Shop' },
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'User-Agent': process.env.MELHOR_ENVIO_USER_AGENT ?? 'Elevva Pharma' },
     body: JSON.stringify({ from: { postal_code: from }, to: { postal_code: to }, products: pacote.map((p, i) => ({ id: String(i), ...p, insurance_value: 0 })), services: '2' }),
   }))
   const bruto = await r.text()
