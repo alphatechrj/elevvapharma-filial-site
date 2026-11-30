@@ -48,7 +48,7 @@ async function sf(path: string, init: { method?: string; body?: unknown } = {}) 
   try {
     const r = await fetch(`${BASE}${path}`, {
       method: init.method ?? 'POST', signal: ctrl.signal,
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'User-Agent': Deno.env.get('SUPERFRETE_USER_AGENT') ?? 'Elevva Pharma Shop' },
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'User-Agent': Deno.env.get('SUPERFRETE_USER_AGENT') ?? 'Elevva Pharma' },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
     })
     const text = await r.text()
@@ -107,7 +107,7 @@ async function montar(orderId: string, documentoInformado?: string) {
       return { quantity: i.qtd, height: Number(p.altura_cm), width: Number(p.largura_cm), length: Number(p.comprimento_cm), weight: Number(p.peso_g) / 1000 }
     })
   }
-  const lojaNome = String(st?.nome_loja ?? 'Elevva Pharma Shop').trim()
+  const lojaNome = String(st?.nome_loja ?? 'Elevva Pharma').trim()
   const remetente = REMETENTE_POR_UF[String(c.uf ?? '').toUpperCase()] ?? (lojaNome.split(/\s+/).length > 1 ? lojaNome : `Loja ${lojaNome}`)
   return { o, c, e, cust, servico, documento, itens, produtos, remetente }
 }
@@ -195,7 +195,7 @@ Deno.serve(async (req) => {
           products: [CONTEUDO],
           volumes: q.volumes,
           options: { insurance_value: null, receipt: false, own_hand: false, non_commercial: true },
-          platform: 'Elevva Pharma Shop',
+          platform: 'Elevva Pharma',
         },
         })
         if (!carrinho?.id) throw new Error('O SuperFrete não devolveu o número da etiqueta.')
