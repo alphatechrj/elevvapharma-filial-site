@@ -36,7 +36,7 @@ const base=()=>[{numero:3,nome:'Ana Souza',telefone:'11912345678',pago:true},{nu
  ok('S10 sem números novos: avisa e não troca ninguém', (await p.locator('text=Não há mais números para sortear').count())===1 && (await nums(p)).join()===n2.join());
  // ---- copiar
  await p.click('text=Copiar resultado para o grupo'); await p.waitForSelector('text=Copiado!'); const t=await p.evaluate(()=>navigator.clipboard.readText());
- ok('S11 texto do grupo: título, prêmios e "Número NN - Nome"', t.startsWith('ELEVVA PHARMA SHOP\n\n🏆 RESULTADO DA RIFINHA 🏆') && t.includes('🥇 1º PRÊMIO: a gente seleciona no site') && /🎟️ Número \d\d - \w/.test(t) && t.trim().endsWith('💜'), t.split('\n').slice(0,6).join(' | '));
+ ok('S11 texto do grupo: título, prêmios e "Número NN - Nome"', t.startsWith('ELEVVA PHARMA\n\n🏆 RESULTADO DA RIFINHA 🏆') && t.includes('🥇 1º PRÊMIO: a gente seleciona no site') && /🎟️ Número \d\d - \w/.test(t) && t.trim().endsWith('💜'), t.split('\n').slice(0,6).join(' | '));
  ok('S12 texto do grupo NÃO leva telefone', !/9\d{4}-?\d{4}|\(\d\d\)/.test(t));
  // ---- persistência
  await p.reload(); await p.waitForSelector('text=Copiar resultado para o grupo',{timeout:6000}); ok('S13 recarregar mantém o resultado', (await nums(p)).join()===n2.join());
