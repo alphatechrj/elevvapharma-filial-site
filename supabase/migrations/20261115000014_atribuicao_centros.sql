@@ -55,7 +55,7 @@ alter table public.settings
   add column if not exists push_fora_horario boolean not null default true,
   add column if not exists frete_preco_teste boolean not null default false,
   add column if not exists mensagem_contato text not null default
-    E'Olá, {nome}! Aqui é {atendente}, da Elevva Pharma Shop. Recebemos o seu pedido #{pedido}:\n\n{itens}\n\nProdutos: {produtos}\nFrete: {frete}\nTotal: {total}\nPagamento: {pagamento}\nEntrega: {endereco}\n\nPosso confirmar os dados para seguirmos com o pagamento?';
+    E'Olá, {nome}! Aqui é {atendente}, da Elevva Pharma. Recebemos o seu pedido #{pedido}:\n\n{itens}\n\nProdutos: {produtos}\nFrete: {frete}\nTotal: {total}\nPagamento: {pagamento}\nEntrega: {endereco}\n\nPosso confirmar os dados para seguirmos com o pagamento?';
 
 create or replace function public.settings_log_horario() returns trigger
 language plpgsql security definer set search_path = public as $$
