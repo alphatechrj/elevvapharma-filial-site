@@ -1,0 +1,48 @@
+/**
+ * Proxy público na Vercel (Edge Function em /api/*): substitui worker/index.ts do Cloudflare.
+ * Repassa as rotas públicas da loja (/api/loja/*, /api/rifinha/*, /api/sorteio/*) para o Convex
+ * acrescentando o IP real de quem acessa e o segredo compartilhado (PROXY_SECRET).
+ */
+import { chaveDeIp } from '../worker/ip'
+
+export const config = { runtime: 'edge' }
+
+const LIMITE_CORPO = 64 * 1024 // 64 KB: pedidos reais são bem menores
+
+export default async function handler(req: Request): Promise<Response> {
+  const url = new URL(req.url)
+  if (req.method !== 'POST') return new Response('Método não permitido', { status: 405 })
+
+  const convexSite = process.env.CONVEX_SITE
+  const secret = process.env.PROXY_SECRET
+  if (!secret || !convexSite) return new Response('Servidor mal configurado', { status: 500 })
+
+  const tamanho = Number(req.headers.get('content-length') ?? 0)
+  if (tamanho > LIMITE_CORPO) return new Response('Pedido grande demais', { status: 413 })
+  const corpo = await req.arrayBuffer()
+  if (corpo.byteLength > LIMITE_CORPO) return new Response('Pedido grande demais', { status: 413 })
+
+  // Na Vercel, x-real-ip / x-forwarded-for trazem o IP real visto pela borda
+  const rawIp =
+    req.headers.get('x-real-ip') ??
+    req.headers.get('x-forwarded-for')?.split(',')[0] ??
+    ''
+  const ip = chaveDeIp(rawIp)
+
+  const headers = new Headers()
+  const tipo = req.headers.get('content-type')
+  if (tipo) headers.set('content-type', tipo)
+  const auth = req.headers.get('authorization')
+  if (auth) headers.set('authorization', auth)
+  headers.set('x-elevva-ip', ip)
+  headers.set('x-elevva-secret', secret)
+
+  const path = url.pathname.startsWith('/api') ? url.pathname.slice('/api'.length) : url.pathname
+  const destino = convexSite.replace(/\/$/, '') + path + url.search
+  const r = await fetch(destino, { method: 'POST', headers, body: corpo })
+  const saida = new Headers({
+    'content-type': r.headers.get('content-type') ?? 'application/json',
+    'cache-control': 'no-store',
+  })
+  return new Response(r.body, { status: r.status, headers: saida })
+}

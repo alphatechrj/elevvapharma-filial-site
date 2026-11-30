@@ -1,0 +1,122 @@
+import type { ArremateDetalhe, ArremateDinamica, ArremateFolha, ArremateItem, ArremateLeitura, ArremateLinha, ArrematePadrao, ArremateVenda, DashboardAcoes } from '../types'
+
+/** Vendas de Arremate: só ADM. Nada vira venda antes de `confirmarFolha`. */
+export interface ArrematesApi {
+  /** Resumo do período para o dashboard */
+  resumo(from: string, to: string): Promise<DashboardAcoes>
+  listPadroes(): Promise<ArrematePadrao[]>
+  listDinamicas(): Promise<ArremateDinamica[]>
+  getDinamica(id: string): Promise<ArremateDetalhe>
+  saveDinamica(d: Partial<ArremateDinamica> & { nome: string; data: string }): Promise<string>
+  deleteDinamica(id: string): Promise<void>
+  saveItem(i: Partial<ArremateItem> & { dinamica_id: string; nome: string; preco: number; qtd_disponivel: number }): Promise<void>
+  deleteItem(id: string): Promise<void>
+  /** Guarda a foto original e cria a folha (status "enviada"). Recusa a mesma foto duas vezes. */
+  enviarFoto(dinamicaId: string, file: File): Promise<ArremateFolha>
+  /** Folha sem foto, para digitar as linhas. */
+  criarFolhaManual(dinamicaId: string): Promise<ArremateFolha>
+  urlFoto(path: string): Promise<string | null>
+  confirmarFolha(folhaId: string, linhas: ArremateLinha[]): Promise<{ linhas: number; total: number }>
+  descartarFolha(folha: ArremateFolha): Promise<void>
+  excluirVenda(id: string): Promise<void>
+}
+
+const n2 = (v: unknown) => Math.round(Number(v ?? 0) * 100) / 100
+
+async function sha256(file: Blob) {
+  const buf = await crypto.subtle.digest('SHA-256', await file.arrayBuffer())
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+const toBase64 = (blob: Blob) => new Promise<string>((ok, err) => {
+  const r = new FileReader()
+  r.onload = () => ok(String(r.result).split(',')[1] ?? '')
+  r.onerror = () => err(new Error('Não consegui preparar a imagem.'))
+  r.readAsDataURL(blob)
+})
+
+/** Modo demonstração: tudo em memória; a "leitura" da foto é simulada a partir dos itens cadastrados. */
+export function makeArrematesDemo(): ArrematesApi {
+  const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36)
+  const ds: ArremateDinamica[] = [], its: ArremateItem[] = [], fs: ArremateFolha[] = [], vs: ArremateVenda[] = []
+  const hashes = new Set<string>()
+  const agora = () => new Date().toISOString()
+  return {
+    async resumo(from, to) {
+      const v = vs.filter((x) => x.data >= from && x.data <= to)
+      const soma = (a: ArremateVenda[]) => n2(a.reduce((s, x) => s + x.valor, 0))
+      const by = <K extends string>(f: (x: ArremateVenda) => K) => { const m = new Map<K, ArremateVenda[]>(); for (const x of v) m.set(f(x), [...(m.get(f(x)) ?? []), x]); return [...m.entries()] }
+      return {
+        total: soma(v), itens: v.reduce((s, x) => s + x.qtd, 0), linhas: v.length,
+        clientes: new Set(v.map((x) => x.cliente.toLowerCase())).size, dinamicas: new Set(v.map((x) => x.dinamica_id)).size,
+        por_dia: by((x) => x.data).map(([dia, a]) => ({ dia, total: soma(a) })).sort((a, b) => a.dia.localeCompare(b.dia)),
+        por_produto: by((x) => x.produto_nome).map(([produto, a]) => ({ produto, un: a.reduce((s, x) => s + x.qtd, 0), total: soma(a) })).sort((a, b) => b.total - a.total),
+        por_grupo: by((x) => x.grupo || 'Sem lista').map(([grupo, a]) => ({ grupo, total: soma(a), itens: a.reduce((s, x) => s + x.qtd, 0), clientes: new Set(a.map((x) => x.cliente.toLowerCase())).size })).sort((a, b) => b.total - a.total),
+        top_clientes: by((x) => x.cliente.toLowerCase()).map(([, a]) => ({ cliente: a[0].cliente, total: soma(a), itens: a.reduce((s, x) => s + x.qtd, 0) })).sort((a, b) => b.total - a.total).slice(0, 8),
+        por_dinamica: by((x) => x.dinamica_id).map(([id, a]) => { const d = ds.find((y) => y.id === id)!; return { nome: d.nome, data: d.data, total: soma(a), itens: a.reduce((s, x) => s + x.qtd, 0) } }),
+      }
+    },
+    listPadroes: async () => [
+      { id: 'p1', nome: 'Padrão 1', descricao: 'Uma cliente por linha: "Nome - 1 ampola Produto + 1 Produto ✓"', ativo: true, ordem: 1 },
+      { id: 'p2', nome: 'Padrão 2', descricao: 'Caderno em colunas com cabeçalho (ex.: RS | SP): "Nome 1 TZ - 2 TG"', ativo: true, ordem: 2 },
+    ],
+    async listDinamicas() {
+      return ds.map((d) => { const m = vs.filter((v) => v.dinamica_id === d.id); return { ...d, linhas: m.length, total: n2(m.reduce((s, v) => s + v.valor, 0)) } })
+        .sort((a, b) => b.data.localeCompare(a.data))
+    },
+    async getDinamica(id) {
+      const d = ds.find((x) => x.id === id); if (!d) throw new Error('Dinâmica não encontrada')
+      return { dinamica: { ...d }, itens: its.filter((i) => i.dinamica_id === id), folhas: fs.filter((f) => f.dinamica_id === id).reverse(), vendas: vs.filter((v) => v.dinamica_id === id) }
+    },
+    async saveDinamica(d) {
+      if (d.id) { Object.assign(ds.find((x) => x.id === d.id)!, { nome: d.nome, data: d.data, status: d.status ?? 'aberta' }); return d.id }
+      const id = uid(); ds.push({ id, nome: d.nome.trim(), data: d.data, status: 'aberta', created_at: agora() }); return id
+    },
+    async deleteDinamica(id) {
+      if (vs.some((v) => v.dinamica_id === id)) throw new Error('Esta dinâmica tem vendas confirmadas. Exclua as vendas antes.')
+      ds.splice(ds.findIndex((d) => d.id === id), 1)
+    },
+    async saveItem(i) {
+      const row = { dinamica_id: i.dinamica_id, product_id: i.product_id ?? null, nome: i.nome.trim(), apelidos: (i.apelidos ?? []).map((a) => a.trim()).filter(Boolean), qtd_disponivel: i.qtd_disponivel, preco: n2(i.preco), ordem: i.ordem ?? 0 }
+      if (i.id) Object.assign(its.find((x) => x.id === i.id)!, row); else its.push({ id: uid(), ...row })
+    },
+    async deleteItem(id) {
+      if (vs.some((v) => v.item_id === id)) throw new Error('Este item já tem vendas confirmadas e não pode ser excluído.')
+      its.splice(its.findIndex((i) => i.id === id), 1)
+    },
+    async enviarFoto(dinamicaId, file) {
+      const h = await sha256(file)
+      if (hashes.has(h)) throw new Error('Esta foto já foi enviada antes. A mesma folha não pode ser registrada duas vezes.')
+      hashes.add(h)
+      const f: ArremateFolha = { id: uid(), dinamica_id: dinamicaId, origem: 'foto', foto_path: null, status: 'enviada', leitura: null, erro: null, created_at: agora(), confirmada_em: null }
+      fs.push(f); return f
+    },
+    async criarFolhaManual(dinamicaId) {
+      const f: ArremateFolha = { id: uid(), dinamica_id: dinamicaId, origem: 'manual', foto_path: null, status: 'lida', leitura: null, erro: null, created_at: agora(), confirmada_em: null }
+      fs.push(f); return f
+    },
+    urlFoto: async () => null,
+    async confirmarFolha(folhaId, linhas) {
+      const f = fs.find((x) => x.id === folhaId)!; if (f.status === 'confirmada') throw new Error('Esta folha já foi confirmada.')
+      const d = ds.find((x) => x.id === f.dinamica_id)!
+      let total = 0, n = 0
+      for (const l of linhas.filter((x) => !x.ignorar)) {
+        if (vs.some((v) => v.id === `${f.id}:${l.ref}`)) throw new Error('Esta linha já foi salva antes (duplicidade).')
+        const base = { id: `${f.id}:${l.ref}`, dinamica_id: d.id, folha_id: f.id, cliente: l.cliente.trim(), qtd: l.qtd, data: d.data, grupo: l.grupo || null, obs: l.obs || null, created_at: agora() }
+        let valor: number
+        if (l.livre) {
+          valor = n2(l.valor ?? 0); if (!(valor > 0)) throw new Error(`Informe o valor da linha de ${l.cliente} (sem produto)`)
+          vs.push({ ...base, item_id: null, produto_nome: l.produto_lido?.trim() || 'Sem produto', preco_unit: n2(valor / l.qtd), valor })
+        } else {
+          const it = its.find((i) => i.id === l.item_id && i.dinamica_id === d.id); if (!it) throw new Error(`Produto não escolhido na linha de ${l.cliente}`)
+          valor = n2(it.preco * l.qtd)
+          vs.push({ ...base, item_id: it.id, produto_nome: it.nome, preco_unit: it.preco, valor })
+        }
+        total += valor; n++
+      }
+      Object.assign(f, { status: 'confirmada', confirmada_em: agora() })
+      return { linhas: n, total: n2(total) }
+    },
+    async descartarFolha(folha) { fs.splice(fs.findIndex((f) => f.id === folha.id), 1) },
+    async excluirVenda(id) { vs.splice(vs.findIndex((v) => v.id === id), 1) },
+  }
+}

@@ -1,0 +1,12 @@
+# Nunca enviar para a Vercel
+# (scripts/ NÃO entra aqui: o `npm run build` roda `node scripts/prerender.mjs`, e sem a pasta o build da Vercel quebra)
+secrets.local.txt
+.env
+.env.*
+node_modules
+dist
+dev-dist
+supabase
+brand
+.github
+.claude
