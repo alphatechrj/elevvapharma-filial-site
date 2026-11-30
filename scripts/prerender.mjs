@@ -84,8 +84,8 @@ const grava = (caminho, html) => {
 
 // home (sobrescreve dist/index.html: continua sendo o fallback do site)
 writeFileSync(join(DIST, 'index.html'), pagina(modelo, {
-  titulo: `${NOME} | Catálogo e pedidos online`,
-  descricao: 'Veja o catálogo, monte seu pedido online e finalize com atendimento pelo WhatsApp. Sua evolução começa com uma escolha.',
+  titulo: `${NOME} | Tirzepatida e Peptídeos com Envio Rápido`,
+  descricao: 'Catálogo Elevva Pharma com tirzepatida, peptídeos e mais. Procedência verificada, pedido online, Pix ou cartão e envio para todo o Brasil.',
   caminho: '/',
   corpo: `<main><h1>${esc(NOME)}</h1><p>Catálogo e pedidos online, com atendimento pelo WhatsApp.</p>`
     + (categorias.length ? `<nav><ul>${categorias.map((c) => `<li><a href="/c/${so(c.slug)}/">${esc(c.nome)}</a></li>`).join('')}</ul></nav>` : '')
@@ -107,7 +107,7 @@ for (const d of dinamicas) {
 for (const p of produtos) {
   const cat = categorias.find((c) => c.id === p.category_id)
   const img = p.images?.slice().sort((a, b) => a.ordem - b.ordem)[0]?.url
-  const desc = `${p.nome} por ${brl(p.preco_venda)}. ${corta(p.descricao, 110)} Peça online e finalize com atendimento pelo WhatsApp.`
+  const desc = `${p.nome} por ${brl(p.preco_venda)}. ${corta(p.descricao, 110)} Procedência verificada, Pix ou cartão e envio para todo o Brasil.`
   grava(join('p', p.slug), pagina(modelo, {
     titulo: `${corta(p.nome, 52)} | ${NOME}`,
     descricao: corta(desc, 158),
@@ -122,7 +122,7 @@ for (const c of categorias) {
   const doGrupo = produtos.filter((p) => p.category_id === c.id)
   grava(join('c', c.slug), pagina(modelo, {
     titulo: `${corta(c.nome, 50)} | ${NOME}`,
-    descricao: corta(`${c.nome}: veja os produtos, monte seu pedido online e finalize com atendimento pelo WhatsApp.`, 158),
+    descricao: corta(`${c.nome} na Elevva Pharma: veja preços, peça online e receba em todo o Brasil.`, 158),
     caminho: `/c/${so(c.slug)}/`,
     corpo: `<main><nav><a href="/">${esc(NOME)}</a></nav><h1>${esc(c.nome)}</h1>${lista(doGrupo)}</main>`,
   }))
