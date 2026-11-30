@@ -1,4 +1,4 @@
-# Elevva Pharma Shop: Fase 1
+# Elevva Pharma: Fase 1
 
 Catálogo PWA com carrinho, checkout por WhatsApp, painel do vendedor e painel ADM.
 O backend é o **Convex** (banco, auth, rotinas, HTTP) e o site é publicado no **Cloudflare Workers**. (O Supabase foi aposentado.)
