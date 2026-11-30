@@ -38,17 +38,17 @@ const corta = (t, n) => { t = String(t ?? '').replace(/\s+/g, ' ').trim(); retur
 const so = (slug) => encodeURIComponent(slug)
 
 /** Troca título, descrição, canonical, Open Graph e Twitter do modelo e põe o conteúdo estático dentro de #root. */
-function pagina(modelo, { titulo, descricao, caminho, imagem, corpo }) {
+function pagina(modelo, { titulo, descricao, caminho, imagem, corpo, ogTitulo, ogDescricao }) {
   const url = SITE + caminho
   let h = modelo
   const troca = (re, novo) => { if (!re.test(h)) throw new Error('modelo sem ' + re); h = h.replace(re, () => novo) }
   troca(/<title>[^<]*<\/title>/, `<title>${esc(titulo)}</title>`)
   troca(/<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${esc(descricao)}" />\n    <link rel="canonical" href="${esc(url)}" />`)
-  troca(/<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${esc(titulo)}" />`)
-  troca(/<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${esc(descricao)}" />`)
+  troca(/<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${esc(ogTitulo ?? titulo)}" />`)
+  troca(/<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${esc(ogDescricao ?? descricao)}" />`)
   troca(/<meta property="og:url" content="[^"]*" \/>/, `<meta property="og:url" content="${esc(url)}" />`)
-  troca(/<meta name="twitter:title" content="[^"]*" \/>/, `<meta name="twitter:title" content="${esc(titulo)}" />`)
-  troca(/<meta name="twitter:description" content="[^"]*" \/>/, `<meta name="twitter:description" content="${esc(descricao)}" />`)
+  troca(/<meta name="twitter:title" content="[^"]*" \/>/, `<meta name="twitter:title" content="${esc(ogTitulo ?? titulo)}" />`)
+  troca(/<meta name="twitter:description" content="[^"]*" \/>/, `<meta name="twitter:description" content="${esc(ogDescricao ?? descricao)}" />`)
   if (imagem) {
     h = h.replace(/(<meta property="og:image" content=")[^"]*(" \/>)/, (_, a, b) => a + esc(imagem) + b)
     h = h.replace(/(<meta name="twitter:image" content=")[^"]*(" \/>)/, (_, a, b) => a + esc(imagem) + b)
@@ -86,7 +86,7 @@ const grava = (caminho, html) => {
 writeFileSync(join(DIST, 'index.html'), pagina(modelo, {
   titulo: `${NOME} | Tirzepatida e Peptídeos com Envio Rápido`,
   descricao: 'Catálogo Elevva Pharma com tirzepatida, peptídeos e mais. Procedência verificada, pedido online, Pix ou cartão e envio para todo o Brasil.',
-  caminho: '/',
+  caminho: '/',  ogTitulo: 'Elevva Pharma | Tirzepatida e Peptídeos',  ogDescricao: 'Tirzepatida, peptídeos e mais. Peça online e receba em todo o Brasil.',
   corpo: `<main><h1>${esc(NOME)}</h1><p>Catálogo e pedidos online, com atendimento pelo WhatsApp.</p>`
     + (categorias.length ? `<nav><ul>${categorias.map((c) => `<li><a href="/c/${so(c.slug)}/">${esc(c.nome)}</a></li>`).join('')}</ul></nav>` : '')
     + lista(produtos) + '</main>',
