@@ -27,7 +27,7 @@ export function Logo({ small, solid, to = '/' }: { small?: boolean; solid?: bool
             ? <><span className="text-[#ffd977]">ELE</span><span className="text-[#d7b4ff]">VVA</span></>
             : <><span className="text-gold">ELE</span><span className="bg-gradient-to-b from-fuchsia-300 to-violet-500 bg-clip-text text-transparent">VVA</span></>}
         </span>
-        <span className={cx('mt-1 text-[8px] font-semibold tracking-[0.5em]', solid ? 'text-[#ffe7a8]' : 'text-cyan-300/80')}>PHARMA SHOP</span>
+        <span className={cx('mt-1 text-[8px] font-semibold tracking-[0.5em]', solid ? 'text-[#ffe7a8]' : 'text-cyan-300/80')}>PHARMA</span>
       </span>
     </Link>
   )
