@@ -37,7 +37,7 @@ export default async function handler(req: Request): Promise<Response> {
   headers.set('x-elevva-ip', ip)
   headers.set('x-elevva-secret', secret)
 
-  const path = url.pathname.startsWith('/api') ? url.pathname.slice('/api'.length) : url.pathname
+  const caminhoQ = url.searchParams.get('__caminho'); url.searchParams.delete('__caminho'); const path = caminhoQ ?? (url.pathname.startsWith('/api') ? url.pathname.slice('/api'.length) : url.pathname)
   const destino = convexSite.replace(/\/$/, '') + path + url.search
   const r = await fetch(destino, { method: 'POST', headers, body: corpo })
   const saida = new Headers({
