@@ -111,7 +111,7 @@ export const importarTabela = internalMutation({
         await esvaziar(ctx, 'settings'); linhas = await bruto(ctx, t)
         const s = linhas[0]
         if (s) {
-          await ctx.db.insert('settings', { nome_loja: s.nome_loja ?? 'Elevva Pharma Shop', whatsapp_loja: s.whatsapp_loja ?? '', origem_cep: s.origem_cep ?? '',
+          await ctx.db.insert('settings', { nome_loja: s.nome_loja ?? 'Elevva Pharma', whatsapp_loja: s.whatsapp_loja ?? '', origem_cep: s.origem_cep ?? '',
             origem_cidade: s.origem_cidade ?? '', origem_uf: s.origem_uf ?? '', origem_lat: num(s.origem_lat), origem_lng: num(s.origem_lng),
             raio_motoboy_km: num(s.raio_motoboy_km) ?? 40, reserva_horas: num(s.reserva_horas) ?? 4, max_parcelas: num(s.max_parcelas) ?? 12, conteudo: s.conteudo ?? {},
             resumo_diario_hora: num(s.resumo_diario_hora) ?? 21, resumo_enviado_em: dia(s.resumo_enviado_em), fator_rota: num(s.fator_rota) ?? 1.3,
