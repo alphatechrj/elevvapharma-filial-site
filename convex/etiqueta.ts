@@ -36,7 +36,7 @@ async function sf(path: string, init: { method?: string; body?: unknown } = {}):
   try {
     const r = await fetch(`${base}${path}`, {
       method: init.method ?? 'POST', signal: ctrl.signal,
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'User-Agent': process.env.SUPERFRETE_USER_AGENT ?? 'Elevva Pharma Shop' },
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'User-Agent': process.env.SUPERFRETE_USER_AGENT ?? 'Elevva Pharma' },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
     })
     const text = await r.text()
@@ -110,7 +110,7 @@ export const montar = internalQuery({
         return { quantity: i.qtd, height: Number(p.altura_cm), width: Number(p.largura_cm), length: Number(p.comprimento_cm), weight: Number(p.peso_g) / 1000 }
       })
     }
-    const lojaNome = (st.nome_loja || 'Elevva Pharma Shop').trim()
+    const lojaNome = (st.nome_loja || 'Elevva Pharma').trim()
     const remetente = REMETENTE_POR_UF[(c.uf ?? '').toUpperCase()] ?? (lojaNome.split(/\s+/).length > 1 ? lojaNome : `Loja ${lojaNome}`)
     return {
       o: { id: o._id, codigo: o.codigo, status: o.status, cliente_nome: o.cliente_nome, cliente_telefone: o.cliente_telefone, rastreio: o.rastreio ?? null,
@@ -240,7 +240,7 @@ export const executar = action({
               district: cut(m.e.bairro || 'NA', 50), city: cut(m.e.cidade, 50), state_abbr: m.e.uf.toUpperCase(), postal_code: digits(m.e.cep),
               document: m.documento, ...(tel.length === 11 ? { phone: tel } : {}) },
             service: SERVICO_ID[m.servico], products: [CONTEUDO], volumes,
-            options: { insurance_value: null, receipt: false, own_hand: false, non_commercial: true }, platform: 'Elevva Pharma Shop',
+            options: { insurance_value: null, receipt: false, own_hand: false, non_commercial: true }, platform: 'Elevva Pharma',
           } })
           if (!carrinho?.id) throw new ConvexError('O SuperFrete não devolveu o número da etiqueta.')
           etiquetaId = String(carrinho.id)
