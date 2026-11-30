@@ -7,7 +7,7 @@
 //
 // Secrets (Supabase › Edge Functions › Secrets):
 //   SUPERFRETE_TOKEN            token da API do SuperFrete
-//   SUPERFRETE_USER_AGENT       opcional, ex.: "Elevva Pharma Shop (contato@seudominio)"
+//   SUPERFRETE_USER_AGENT       opcional, ex.: "Elevva Pharma (contato@seudominio)"
 //   SUPERFRETE_SANDBOX=true     opcional, para testar no sandbox
 //   MELHOR_ENVIO_TOKEN / MELHOR_ENVIO_USER_AGENT / MELHOR_ENVIO_SANDBOX   alternativa
 import { createClient } from 'jsr:@supabase/supabase-js@2'
@@ -22,7 +22,7 @@ const json = (data: unknown, status = 200) =>
 
 const URL_ = Deno.env.get('SUPABASE_URL')!
 const db = createClient(URL_, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
-const UA_GEO = 'ElevvaPharmaShop/1.0 (frete)'
+const UA_GEO = 'ElevvaPharma/1.0 (frete)'
 const TIMEOUT_MS = 8000
 const VALIDO_PARA_PEDIDO_MIN = 120
 
@@ -120,7 +120,7 @@ async function superFreteServicos(from: string, to: string, products: any[], ser
   const base = Deno.env.get('SUPERFRETE_SANDBOX') === 'true' ? 'https://sandbox.superfrete.com' : 'https://api.superfrete.com'
   const r = await withTimeout(fetch(`${base}/api/v0/calculator`, {
     method: 'POST',
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'User-Agent': Deno.env.get('SUPERFRETE_USER_AGENT') ?? 'Elevva Pharma Shop' },
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'User-Agent': Deno.env.get('SUPERFRETE_USER_AGENT') ?? 'Elevva Pharma' },
     body: JSON.stringify({
       from: { postal_code: from }, to: { postal_code: to }, services,
       options: { own_hand: false, receipt: false, insurance_value: 0, use_insurance_value: false },
@@ -152,7 +152,7 @@ async function quoteMelhorEnvio(from: string, to: string, products: any[]): Prom
   const base = Deno.env.get('MELHOR_ENVIO_SANDBOX') === 'true' ? 'https://sandbox.melhorenvio.com.br' : 'https://melhorenvio.com.br'
   const r = await withTimeout(fetch(`${base}/api/v2/me/shipment/calculate`, {
     method: 'POST',
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'User-Agent': Deno.env.get('MELHOR_ENVIO_USER_AGENT') ?? 'Elevva Pharma Shop' },
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'User-Agent': Deno.env.get('MELHOR_ENVIO_USER_AGENT') ?? 'Elevva Pharma' },
     body: JSON.stringify({ from: { postal_code: from }, to: { postal_code: to }, products: products.map((p, i) => ({ id: String(i), ...p, insurance_value: 0 })), services: '2' }),
   }))
   const body = await r.text()
