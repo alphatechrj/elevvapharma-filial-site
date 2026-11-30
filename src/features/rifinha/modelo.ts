@@ -7,7 +7,7 @@ export function modeloGrupo(lista: RifinhaNumero[], premios: string[], total: nu
   const dono = new Map(lista.map((p) => [p.numero, p.nome]))
   const numeros = Array.from({ length: total }, (_, i) => `${pad2(i + 1)} - ${dono.get(i + 1) ?? ''}`.trimEnd())
   return [
-    'ELEVVA PHARMA SHOP', '',
+    'ELEVVA PHARMA', '',
     '✨ RIFINHA! ✨', '',
     ...premios.flatMap((texto, i) => [`${MEDALHAS[i] ?? '🏅'} ${i + 1}º PRÊMIO: ${texto}`, '']),
     `🎟️ VALOR: ${brl(preco)} por número`, '',
@@ -20,7 +20,7 @@ export function modeloGrupo(lista: RifinhaNumero[], premios: string[], total: nu
 /** Resultado do sorteio, pronto para colar no grupo (só nomes e números, sem telefones). */
 export function resultadoGrupo(resultado: (RifinhaNumero | null)[], premios: string[]): string {
   return [
-    'ELEVVA PHARMA SHOP', '',
+    'ELEVVA PHARMA', '',
     '🏆 RESULTADO DA RIFINHA 🏆', '',
     ...premios.flatMap((texto, i) => {
       const g = resultado[i]
