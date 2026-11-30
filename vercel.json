@@ -39,7 +39,7 @@
       "permanent": true
     }
   ],
-  "rewrites": [
+  "rewrites": [ { "source": "/api/(.*)", "destination": "/api/proxy?__caminho=/$1" },
     {
       "source": "/login",
       "destination": "/painel.html"
