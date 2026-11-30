@@ -24,7 +24,7 @@ const B=E2E_BASE; const R=[]; const ok=(n,c,x='')=>R.push([c?'OK ':'FALHA',n,x])
  // modelo copiado
  await p.click('button:has-text("Copiar modelo")'); await p.waitForSelector('text=Copiado!'); const t=await p.evaluate(()=>navigator.clipboard.readText());
  const L=t.split('\n');
- ok('B04 modelo começa como o original', L[0]==='ELEVVA PHARMA SHOP' && L[2]==='✨ RIFINHA! ✨', L.slice(0,3).join(' | '));
+ ok('B04 modelo começa como o original', L[0]==='ELEVVA PHARMA' && L[2]==='✨ RIFINHA! ✨', L.slice(0,3).join(' | '));
  ok('B05 prêmios 1º/2º/3º', t.includes('🥇 1º PRÊMIO: a gente seleciona no site') && t.includes('🥈 2º PRÊMIO: a gente seleciona no site (a que estiver disponível em estoque).') && t.includes('🥉 3º PRÊMIO: a gente seleciona no site'));
  ok('B06 valor R$ 20,00 por número', t.includes('🎟️ VALOR: R$ 20,00 por número'));
  ok('B07 "LISTA DA RIFINHA – 40 NÚMEROS"', t.includes('🎟️ LISTA DA RIFINHA – 40 NÚMEROS'));
