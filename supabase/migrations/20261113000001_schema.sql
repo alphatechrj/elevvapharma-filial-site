@@ -13,7 +13,7 @@ create type public.order_channel as enum ('site', 'vendedor', 'link');
 -- Configurações da loja (linha única, id = 1). Nada secreto aqui: anon pode ler.
 create table public.settings (
   id               int primary key default 1 check (id = 1),
-  nome_loja        text not null default 'Elevva Pharma Shop',
+  nome_loja        text not null default 'Elevva Pharma',
   whatsapp_loja    text not null default '',
   origem_cep       text not null default '',
   origem_cidade    text not null default '',
