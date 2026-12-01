@@ -5,7 +5,7 @@
  * O React continua assumindo a página normalmente (o conteúdo do #root é substituído quando o JS carrega).
  * Lê só as consultas públicas do Convex (loja:produtos e loja:categorias). Se o Convex não responder, avisa e mantém as páginas genéricas.
  */
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
+import { readFileSync, writeFhileSync, mkdirSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 
 const SITE = (process.env.SITE ?? 'https://elevvapharma.site').replace(/\/$/, '')
@@ -53,7 +53,7 @@ function pagina(modelo, { titulo, descricao, caminho, imagem, corpo, ogTitulo, o
     h = h.replace(/(<meta property="og:image" content=")[^"]*(" \/>)/, (_, a, b) => a + esc(imagem) + b)
     h = h.replace(/(<meta name="twitter:image" content=")[^"]*(" \/>)/, (_, a, b) => a + esc(imagem) + b)
   }
-  troca(/<div id="root"><\/div>/, `<div id="root">${corpo}</div>`)
+  troca(/<div id="root"><\/div>/, `<div id="root" style="min-height:100vh;background:#0b0410"><div style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">${corpo}</div></div>`)
   return h
 }
 
