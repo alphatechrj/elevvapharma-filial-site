@@ -48,7 +48,8 @@ export default defineConfig({
         { src: 'maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
       ],
     },
-    injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'] },
+    // image.png (530 KB, enviado por upload e sem uso no código) fica fora do pré-cache: continua no ar, mas não é baixado por todo visitante
+      injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'], globIgnores: ['image.png'] },
   }), // A página do painel usa só o manifest do painel (o plugin PWA injeta o da loja em todo HTML)
   {
     name: 'painel-manifest-only',
