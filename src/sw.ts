@@ -14,14 +14,15 @@ precacheAndRoute(self.__WB_MANIFEST)
 // Rede primeiro: com internet o cliente sempre recebe a versão mais nova do site. Antes a página guardada no
 // aparelho abria primeiro, e quem tinha uma versão antiga (sem /rifinha, por exemplo) caía na loja.
 // Sem internet (ou rede muito lenta), usa a página guardada: o site continua abrindo offline.
-const PANEL = [/^\/login(\/|$)/, /^\/painel(\/|$)/]
+const PANEL = [/^\/login(\/|$)/, /^\/painel(\/|$)/, /^\/admin(\/|$)/]
 const redePrimeiro = (pagina: string) => async ({ request }: { request: Request }) => {
   try {
     const ctrl = new AbortController()
     const t = setTimeout(() => ctrl.abort(), 4000)
     const r = await fetch(request, { signal: ctrl.signal })
     clearTimeout(t)
-    if (r.ok) return r
+    // redirecionamento do servidor (ex.: /admin -> /painel/dashboard): entrega para o navegador seguir
+    if (r.ok || r.type === 'opaqueredirect') return r
   } catch { /* sem rede: usa a página guardada */ }
   return (await matchPrecache(pagina)) ?? Response.error()
 }
