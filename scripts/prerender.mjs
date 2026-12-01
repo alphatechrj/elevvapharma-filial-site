@@ -5,7 +5,7 @@
  * O React continua assumindo a página normalmente (o conteúdo do #root é substituído quando o JS carrega).
  * Lê só as consultas públicas do Convex (loja:produtos e loja:categorias). Se o Convex não responder, avisa e mantém as páginas genéricas.
  */
-import { readFileSync, writeFhileSync, mkdirSync, existsSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 
 const SITE = (process.env.SITE ?? 'https://elevvapharma.site').replace(/\/$/, '')
