@@ -67,3 +67,15 @@ Este repositório já está adaptado para rodar na **Vercel** (hospedagem + prox
    ```bash
    SITE=https://elevvapharma.site CONVEX_SITE=https://xxxxx.convex.site npm run smoke
    ```
+
+---
+
+## Rotas públicas do proxy `/api` (segurança)
+
+O proxy da Vercel (`api/[...path].ts`) só repassa ao Convex as rotas listadas em `ROTAS_PUBLICAS`:
+`/loja/pedido`, `/loja/cliente`, `/loja/frete`, `/rifinha/reservar` e `/sorteio/inscrever`. Qualquer outro caminho
+responde 404 e **não** é enviado com o `PROXY_SECRET`. Ao criar uma rota nova em `convex/http.ts`, inclua-a também
+nessa lista (e no teste `tests/backend/vercel-api.test.ts`).
+
+`/admin` e `/admin/*` redirecionam no servidor (`vercel.json`) para `/painel/dashboard`, para que "Adicionar à Tela de Início"
+crie o app **Elevva Painel** (manifest do painel) e não o app da loja.
