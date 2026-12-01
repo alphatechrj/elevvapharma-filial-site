@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../../convex/_generated/api'
 import { equipe, novoBanco } from './base'
 
@@ -53,7 +53,11 @@ describe('pagamento da rifa guarda data, valor e quem confirmou', () => {
 })
 
 describe('caixa do dia inclui a rifa', () => {
+  // marcarPago grava a hora atual: o relógio fica no DIA do teste (antes o teste só passava no dia em que foi escrito)
+  afterEach(() => { vi.useRealTimers() })
   it('soma os números pagos no dia como uma linha Rifinha (Pix), com o valor de cada um', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(MEIO_DO_DIA))
     const t = novoBanco()
     const adm = await equipe(t, 'admin', 'Carla ADM')
     await adm.como.mutation(api.rifinha.precoSalvar, { preco: 20 })
