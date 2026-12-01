@@ -27,6 +27,8 @@
     ]
   },
   "redirects": [
+    { "source": "/admin", "destination": "/painel/dashboard", "permanent": false },
+    { "source": "/admin/:path*", "destination": "/painel/dashboard", "permanent": false },
     {
       "source": "/(.*)",
       "has": [
