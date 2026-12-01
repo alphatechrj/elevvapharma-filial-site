@@ -71,4 +71,34 @@ describe('Vercel Edge Proxy /api/*', () => {
     expect(r.headers.get('cache-control')).toBe('no-store')
     expect(await r.json()).toEqual({ found: false })
   })
+
+  it('só repassa para as rotas públicas conhecidas; caminho forjado não muda o servidor de destino nem vaza o segredo', async () => {
+    vi.stubEnv('CONVEX_SITE', 'https://exemplo.convex.site')
+    vi.stubEnv('PROXY_SECRET', 'segredo-do-teste')
+    for (const caminho of [
+      '/api/proxy?__caminho=@atacante.example/x',          // viraria https://exemplo.convex.site@atacante.example/x
+      '/api/proxy?__caminho=.atacante.example/loja/pedido', // viraria outro host
+      '/api/proxy?__caminho=/loja/../admin',
+      '/api/proxy?__caminho=/qualquer/coisa',
+    ]) {
+      falsoConvex()
+      const r = await handler(post('{}', {}, caminho))
+      expect(r.status, caminho).toBe(404)
+      expect(chamadas, caminho).toHaveLength(0)
+    }
+  })
+
+  it('rotas públicas continuam funcionando pelo rewrite (__caminho) e pelo caminho direto', async () => {
+    vi.stubEnv('CONVEX_SITE', 'https://exemplo.convex.site/')
+    vi.stubEnv('PROXY_SECRET', 'segredo-do-teste')
+    falsoConvex()
+    for (const rota of ['/loja/pedido', '/loja/cliente', '/loja/frete', '/rifinha/reservar', '/sorteio/inscrever']) {
+      await handler(post('{}', {}, '/api/proxy?__caminho=' + rota))
+      await handler(post('{}', {}, '/api' + rota))
+    }
+    expect(chamadas.map((c) => new URL(c.url).host)).toEqual(Array(10).fill('exemplo.convex.site'))
+    expect(chamadas.map((c) => new URL(c.url).pathname)).toEqual(
+      ['/loja/pedido', '/loja/pedido', '/loja/cliente', '/loja/cliente', '/loja/frete', '/loja/frete',
+        '/rifinha/reservar', '/rifinha/reservar', '/sorteio/inscrever', '/sorteio/inscrever'])
+  })
 })
