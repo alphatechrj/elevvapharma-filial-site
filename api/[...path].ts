@@ -9,6 +9,9 @@ export const config = { runtime: 'edge' }
 
 const LIMITE_CORPO = 64 * 1024 // 64 KB: pedidos reais são bem menores
 
+/** As únicas rotas HTTP públicas do Convex (convex/http.ts). Rota nova lá precisa entrar aqui também. */
+const ROTAS_PUBLICAS = new Set(['/loja/pedido', '/loja/cliente', '/loja/frete', '/rifinha/reservar', '/sorteio/inscrever'])
+
 export default async function handler(req: Request): Promise<Response> {
   const url = new URL(req.url)
   if (req.method !== 'POST') return new Response('Método não permitido', { status: 405 })
@@ -37,7 +40,12 @@ export default async function handler(req: Request): Promise<Response> {
   headers.set('x-elevva-ip', ip)
   headers.set('x-elevva-secret', secret)
 
-  const caminhoQ = url.searchParams.get('__caminho'); url.searchParams.delete('__caminho'); const path = caminhoQ ?? (url.pathname.startsWith('/api') ? url.pathname.slice('/api'.length) : url.pathname)
+  // O caminho vem do rewrite (/api/x → /api/proxy?__caminho=/x) ou do próprio endereço. Só as rotas públicas conhecidas
+  // passam: um __caminho forjado como "@outro-site/x" mudaria o servidor de destino e entregaria o PROXY_SECRET a terceiros.
+  const caminhoQ = url.searchParams.get('__caminho')
+  url.searchParams.delete('__caminho')
+  const path = caminhoQ ?? (url.pathname.startsWith('/api') ? url.pathname.slice('/api'.length) : url.pathname)
+  if (!ROTAS_PUBLICAS.has(path)) return new Response('Não encontrado', { status: 404 })
   const destino = convexSite.replace(/\/$/, '') + path + url.search
   const r = await fetch(destino, { method: 'POST', headers, body: corpo })
   const saida = new Headers({
