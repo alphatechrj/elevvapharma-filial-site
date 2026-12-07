@@ -1,122 +1,300 @@
-import type { ArremateDetalhe, ArremateDinamica, ArremateFolha, ArremateItem, ArremateLeitura, ArremateLinha, ArrematePadrao, ArremateVenda, DashboardAcoes } from '../types'
+import type {
+  AcaoCliente, AcaoDetalhe, AcaoDinamica, AcaoEnvio, AcaoFinanceiro, AcaoFinanceiroLinha, AcaoFinanceiroPedido, AcaoPedido, AcaoStatus, AcoesConfig,
+  DashboardAcoes, GrupoEntrada, GrupoProduto,
+} from '../types'
+import { cent, semAcento } from '../../../convex/lib/regras'
 
-/** Vendas de Arremate: só ADM. Nada vira venda antes de `confirmarFolha`. */
+export type ItemPedido = { produto_id: string; qtd: number }
+
+/**
+ * Ações no grupo: controle de estoque das dinâmicas (docs/especificacao-acoes-dinamicas.md).
+ * Toda a equipe lança, confere e muda status; produtos, entradas, custo, resumo financeiro, dinâmicas e Pix são do ADM.
+ */
 export interface ArrematesApi {
-  /** Resumo do período para o dashboard */
+  /** Resumo do período para o dashboard (ADM) */
   resumo(from: string, to: string): Promise<DashboardAcoes>
-  listPadroes(): Promise<ArrematePadrao[]>
-  listDinamicas(): Promise<ArremateDinamica[]>
-  getDinamica(id: string): Promise<ArremateDetalhe>
-  saveDinamica(d: Partial<ArremateDinamica> & { nome: string; data: string }): Promise<string>
+  listDinamicas(): Promise<AcaoDinamica[]>
+  getDinamica(id: string): Promise<AcaoDetalhe>
+  saveDinamica(d: { id?: string; nome: string; data: string; status?: 'aberta' | 'encerrada' }): Promise<string>
   deleteDinamica(id: string): Promise<void>
-  saveItem(i: Partial<ArremateItem> & { dinamica_id: string; nome: string; preco: number; qtd_disponivel: number }): Promise<void>
-  deleteItem(id: string): Promise<void>
-  /** Guarda a foto original e cria a folha (status "enviada"). Recusa a mesma foto duas vezes. */
-  enviarFoto(dinamicaId: string, file: File): Promise<ArremateFolha>
-  /** Folha sem foto, para digitar as linhas. */
-  criarFolhaManual(dinamicaId: string): Promise<ArremateFolha>
-  urlFoto(path: string): Promise<string | null>
-  confirmarFolha(folhaId: string, linhas: ArremateLinha[]): Promise<{ linhas: number; total: number }>
-  descartarFolha(folha: ArremateFolha): Promise<void>
-  excluirVenda(id: string): Promise<void>
+  listProdutos(): Promise<GrupoProduto[]>
+  saveProduto(p: { id?: string; nome: string; unidades_por_caixa: number; preco_venda: number; estoque_minimo: number; ativo: boolean }): Promise<string>
+  listEntradas(): Promise<GrupoEntrada[]>
+  registrarEntrada(e: { data: string; produto_id: string; caixas: number; unidades_avulsas: number; custo_caixa: number }): Promise<void>
+  excluirEntrada(id: string): Promise<void>
+  buscarClientes(termo: string): Promise<AcaoCliente[]>
+  cadastrarCliente(nome: string, telefone: string): Promise<AcaoCliente>
+  criarPedido(p: { dinamica_id: string; customer_id: string; itens: ItemPedido[]; envio?: AcaoEnvio | null; obs?: string | null }): Promise<AcaoPedido>
+  editarPedido(id: string, mudancas: { itens?: ItemPedido[]; envio?: AcaoEnvio | null; obs?: string | null }): Promise<AcaoPedido>
+  definirStatus(id: string, status: AcaoStatus): Promise<AcaoPedido>
+  financeiro(filtro?: { dinamica_id?: string; com_pedidos?: boolean }): Promise<AcaoFinanceiro>
+  config(): Promise<AcoesConfig>
+  salvarConfig(c: AcoesConfig): Promise<void>
 }
 
-const n2 = (v: unknown) => Math.round(Number(v ?? 0) * 100) / 100
+// ───────────── modo demonstração (tudo no navegador, mesmas regras do servidor) ─────────────
 
-async function sha256(file: Blob) {
-  const buf = await crypto.subtle.digest('SHA-256', await file.arrayBuffer())
-  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('')
-}
-const toBase64 = (blob: Blob) => new Promise<string>((ok, err) => {
-  const r = new FileReader()
-  r.onload = () => ok(String(r.result).split(',')[1] ?? '')
-  r.onerror = () => err(new Error('Não consegui preparar a imagem.'))
-  r.readAsDataURL(blob)
-})
+type Prod = GrupoProduto & { unidades_entradas: number; custo_entrado: number }
+type Ped = Omit<AcaoPedido, 'itens'> & { custo_total: number; itens: (AcaoPedido['itens'][number] & { custo_unit: number; custo: number })[] }
 
-/** Modo demonstração: tudo em memória; a "leitura" da foto é simulada a partir dos itens cadastrados. */
-export function makeArrematesDemo(): ArrematesApi {
-  const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36)
-  const ds: ArremateDinamica[] = [], its: ArremateItem[] = [], fs: ArremateFolha[] = [], vs: ArremateVenda[] = []
-  const hashes = new Set<string>()
+const hojeSP = () => new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10)
+const unid = (n: number) => `${n} ${n === 1 ? 'unidade' : 'unidades'}`
+
+export function makeArrematesDemo(ehAdmin: () => boolean): ArrematesApi {
+  let seq = 0
+  const uid = () => `d${++seq}-${Date.now().toString(36)}`
   const agora = () => new Date().toISOString()
+  const espera = <T>(v: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(v)), 80))
+  const exigirAdm = () => { if (!ehAdmin()) throw new Error('Acesso negado: só o ADM pode fazer isto.') }
+
+  const ds: AcaoDinamica[] = []
+  const prods: Prod[] = []
+  const ents: (GrupoEntrada & { custo_unitario: number })[] = []
+  const peds: Ped[] = []
+  const clis: AcaoCliente[] = [
+    { id: 'c1', nome: 'Maria Silva', telefone: '21988887777' },
+    { id: 'c2', nome: 'João Souza', telefone: '11977776666' },
+  ]
+  const cfg: AcoesConfig = { pix_chave: '', pix_recebedor: '' }
+
+  const custoMedio = (p: Prod) => (p.unidades_entradas > 0 ? p.custo_entrado / p.unidades_entradas : 0)
+  const prodSaida = (p: Prod): GrupoProduto => {
+    const base = { id: p.id, nome: p.nome, unidades_por_caixa: p.unidades_por_caixa, preco_venda: p.preco_venda, estoque_minimo: p.estoque_minimo, ativo: p.ativo, estoque: p.estoque }
+    if (!ehAdmin()) return base
+    const c = custoMedio(p)
+    return { ...base, custo_medio: cent(c), unidades_entradas: p.unidades_entradas, lucro_unidade: cent(p.preco_venda - c),
+      margem: p.preco_venda > 0 ? Math.round(10000 * (p.preco_venda - c) / p.preco_venda) / 100 : null }
+  }
+  const pedSaida = (p: Ped): AcaoPedido => {
+    if (ehAdmin()) return { ...p, itens: p.itens.map((i) => ({ ...i, custo_unit: cent(i.custo_unit) })) }
+    const { custo_total, ...resto } = p
+    void custo_total
+    return { ...resto, itens: p.itens.map(({ custo_unit, custo, ...i }) => { void custo_unit; void custo; return i }) }
+  }
+  const prod = (id: string) => { const p = prods.find((x) => x.id === id); if (!p) throw new Error('Produto não encontrado'); return p }
+  const din = (id: string) => { const d = ds.find((x) => x.id === id); if (!d) throw new Error('Dinâmica não encontrada'); return d }
+  const ped = (id: string) => { const p = peds.find((x) => x.id === id); if (!p) throw new Error('Pedido não encontrado'); return p }
+
+  function normalizar(itens: ItemPedido[]) {
+    const m = new Map<string, number>()
+    for (const i of itens) {
+      if (!i.qtd) continue
+      const p = prod(i.produto_id)
+      if (!Number.isInteger(i.qtd) || i.qtd < 1) throw new Error(`Quantidade de ${p.nome}: informe um número inteiro maior que 0`)
+      m.set(p.id, (m.get(p.id) ?? 0) + i.qtd)
+    }
+    if (!m.size) throw new Error('Escolha pelo menos um produto com quantidade')
+    return m
+  }
+  function trocar(antes: Map<string, number>, depois: Map<string, number>) {
+    const novos: [Prod, number][] = []
+    for (const id of new Set([...antes.keys(), ...depois.keys()])) {
+      const p = prod(id), devolve = antes.get(id) ?? 0, leva = depois.get(id) ?? 0
+      if (leva > devolve && !p.ativo) throw new Error(`${p.nome} está inativo e não pode ser vendido`)
+      const disp = p.estoque + devolve
+      if (leva > disp) throw new Error(`Só há ${unid(Math.max(0, disp))} de ${p.nome}`)
+      novos.push([p, disp - leva])
+    }
+    for (const [p, e] of novos) p.estoque = e
+  }
+  const mapa = (p: Ped) => { const m = new Map<string, number>(); for (const i of p.itens) m.set(i.produto_id, (m.get(i.produto_id) ?? 0) + i.qtd); return m }
+  function gravar(p: Ped, m: Map<string, number>) {
+    p.itens = [...m].map(([id, qtd]) => {
+      const x = prod(id), cu = custoMedio(x)
+      return { id: uid(), produto_id: id, produto_nome: x.nome, qtd, preco_unit: x.preco_venda, valor: cent(x.preco_venda * qtd), custo_unit: cu, custo: cent(cu * qtd) }
+    })
+    p.total = cent(p.itens.reduce((s, i) => s + i.valor, 0))
+    p.custo_total = cent(p.itens.reduce((s, i) => s + i.custo, 0))
+    p.unidades = p.itens.reduce((s, i) => s + i.qtd, 0)
+  }
+
+  // exemplo para a demonstração: Produto A com 3 caixas e uma dinâmica aberta hoje
+  const exemplo: Prod = { id: uid(), nome: 'Produto A', unidades_por_caixa: 4, preco_venda: 80, estoque_minimo: 2, ativo: true, estoque: 12, unidades_entradas: 12, custo_entrado: 600 }
+  prods.push(exemplo)
+  ents.push({ id: uid(), data: hojeSP(), produto_id: exemplo.id, produto_nome: exemplo.nome, caixas: 3, unidades_avulsas: 0, custo_caixa: 200, unidades: 12,
+    custo_unitario: 50, custo_total: 600, created_at: agora() })
+  ds.push({ id: uid(), nome: 'Dinâmica de hoje', data: hojeSP(), status: 'aberta', created_at: agora() })
+
   return {
     async resumo(from, to) {
-      const v = vs.filter((x) => x.data >= from && x.data <= to)
-      const soma = (a: ArremateVenda[]) => n2(a.reduce((s, x) => s + x.valor, 0))
-      const by = <K extends string>(f: (x: ArremateVenda) => K) => { const m = new Map<K, ArremateVenda[]>(); for (const x of v) m.set(f(x), [...(m.get(f(x)) ?? []), x]); return [...m.entries()] }
-      return {
-        total: soma(v), itens: v.reduce((s, x) => s + x.qtd, 0), linhas: v.length,
-        clientes: new Set(v.map((x) => x.cliente.toLowerCase())).size, dinamicas: new Set(v.map((x) => x.dinamica_id)).size,
+      exigirAdm()
+      const vs = peds.filter((p) => p.status !== 'cancelado' && p.data >= from && p.data <= to)
+        .flatMap((p) => p.itens.map((i) => ({ ...i, data: p.data, cliente: p.cliente_nome, dinamica_id: p.dinamica_id })))
+      type V = (typeof vs)[number]
+      const soma = (a: V[]) => cent(a.reduce((s, x) => s + x.valor, 0))
+      const by = <K extends string>(f: (x: V) => K) => { const m = new Map<K, V[]>(); for (const x of vs) m.set(f(x), [...(m.get(f(x)) ?? []), x]); return [...m.entries()] }
+      return espera({
+        total: soma(vs), itens: vs.reduce((s, x) => s + x.qtd, 0), linhas: vs.length,
+        clientes: new Set(vs.map((x) => x.cliente.toLowerCase())).size, dinamicas: new Set(vs.map((x) => x.dinamica_id)).size,
         por_dia: by((x) => x.data).map(([dia, a]) => ({ dia, total: soma(a) })).sort((a, b) => a.dia.localeCompare(b.dia)),
         por_produto: by((x) => x.produto_nome).map(([produto, a]) => ({ produto, un: a.reduce((s, x) => s + x.qtd, 0), total: soma(a) })).sort((a, b) => b.total - a.total),
-        por_grupo: by((x) => x.grupo || 'Sem lista').map(([grupo, a]) => ({ grupo, total: soma(a), itens: a.reduce((s, x) => s + x.qtd, 0), clientes: new Set(a.map((x) => x.cliente.toLowerCase())).size })).sort((a, b) => b.total - a.total),
+        por_grupo: by(() => 'Pedidos').map(([grupo, a]) => ({ grupo, total: soma(a), itens: a.reduce((s, x) => s + x.qtd, 0), clientes: new Set(a.map((x) => x.cliente.toLowerCase())).size })),
         top_clientes: by((x) => x.cliente.toLowerCase()).map(([, a]) => ({ cliente: a[0].cliente, total: soma(a), itens: a.reduce((s, x) => s + x.qtd, 0) })).sort((a, b) => b.total - a.total).slice(0, 8),
-        por_dinamica: by((x) => x.dinamica_id).map(([id, a]) => { const d = ds.find((y) => y.id === id)!; return { nome: d.nome, data: d.data, total: soma(a), itens: a.reduce((s, x) => s + x.qtd, 0) } }),
-      }
+        por_dinamica: by((x) => x.dinamica_id).map(([id, a]) => { const d = din(id); return { nome: d.nome, data: d.data, total: soma(a), itens: a.reduce((s, x) => s + x.qtd, 0) } }),
+      })
     },
-    listPadroes: async () => [
-      { id: 'p1', nome: 'Padrão 1', descricao: 'Uma cliente por linha: "Nome - 1 ampola Produto + 1 Produto ✓"', ativo: true, ordem: 1 },
-      { id: 'p2', nome: 'Padrão 2', descricao: 'Caderno em colunas com cabeçalho (ex.: RS | SP): "Nome 1 TZ - 2 TG"', ativo: true, ordem: 2 },
-    ],
     async listDinamicas() {
-      return ds.map((d) => { const m = vs.filter((v) => v.dinamica_id === d.id); return { ...d, linhas: m.length, total: n2(m.reduce((s, v) => s + v.valor, 0)) } })
-        .sort((a, b) => b.data.localeCompare(a.data))
+      return espera(ds.map((d) => {
+        const ps = peds.filter((p) => p.dinamica_id === d.id && p.status !== 'cancelado')
+        return { ...d, pedidos: ps.length, linhas: 0, total: cent(ps.reduce((s, p) => s + p.total, 0)) }
+      }).sort((a, b) => b.data.localeCompare(a.data) || b.created_at.localeCompare(a.created_at)))
     },
     async getDinamica(id) {
-      const d = ds.find((x) => x.id === id); if (!d) throw new Error('Dinâmica não encontrada')
-      return { dinamica: { ...d }, itens: its.filter((i) => i.dinamica_id === id), folhas: fs.filter((f) => f.dinamica_id === id).reverse(), vendas: vs.filter((v) => v.dinamica_id === id) }
+      const d = din(id)
+      return espera({ dinamica: { ...d }, pedidos: peds.filter((p) => p.dinamica_id === id).sort((a, b) => a.numero - b.numero).map(pedSaida), vendas_antigas: [] })
     },
     async saveDinamica(d) {
-      if (d.id) { Object.assign(ds.find((x) => x.id === d.id)!, { nome: d.nome, data: d.data, status: d.status ?? 'aberta' }); return d.id }
+      exigirAdm()
+      if (d.nome.trim().length < 2) throw new Error('Nome da dinâmica: informe pelo menos 2 letras')
+      if (d.id) {
+        const x = din(d.id)
+        Object.assign(x, { nome: d.nome.trim(), data: d.data, status: d.status ?? 'aberta' })
+        for (const p of peds) if (p.dinamica_id === x.id) p.data = d.data
+        return d.id
+      }
       const id = uid(); ds.push({ id, nome: d.nome.trim(), data: d.data, status: 'aberta', created_at: agora() }); return id
     },
     async deleteDinamica(id) {
-      if (vs.some((v) => v.dinamica_id === id)) throw new Error('Esta dinâmica tem vendas confirmadas. Exclua as vendas antes.')
+      exigirAdm()
+      if (peds.some((p) => p.dinamica_id === id)) throw new Error('Esta dinâmica tem pedidos. Para desfazer um pedido, cancele-o; a dinâmica fica no histórico.')
       ds.splice(ds.findIndex((d) => d.id === id), 1)
     },
-    async saveItem(i) {
-      const row = { dinamica_id: i.dinamica_id, product_id: i.product_id ?? null, nome: i.nome.trim(), apelidos: (i.apelidos ?? []).map((a) => a.trim()).filter(Boolean), qtd_disponivel: i.qtd_disponivel, preco: n2(i.preco), ordem: i.ordem ?? 0 }
-      if (i.id) Object.assign(its.find((x) => x.id === i.id)!, row); else its.push({ id: uid(), ...row })
+    async listProdutos() {
+      return espera([...prods].sort((a, b) => Number(b.ativo) - Number(a.ativo) || a.nome.localeCompare(b.nome, 'pt-BR')).map(prodSaida))
     },
-    async deleteItem(id) {
-      if (vs.some((v) => v.item_id === id)) throw new Error('Este item já tem vendas confirmadas e não pode ser excluído.')
-      its.splice(its.findIndex((i) => i.id === id), 1)
+    async saveProduto(p) {
+      exigirAdm()
+      const nome = p.nome.replace(/\s+/g, ' ').trim()
+      if (nome.length < 2) throw new Error('Nome do produto: informe pelo menos 2 letras')
+      if (!Number.isInteger(p.unidades_por_caixa) || p.unidades_por_caixa < 1) throw new Error('Unidades por caixa: informe um número inteiro maior que 0')
+      if (!Number.isInteger(p.estoque_minimo) || p.estoque_minimo < 0) throw new Error('Estoque mínimo: informe um número inteiro')
+      if (!(p.preco_venda > 0)) throw new Error('Preço de venda inválido')
+      const igual = prods.find((x) => semAcento(x.nome) === semAcento(nome) && x.id !== p.id)
+      if (igual) throw new Error(`Já existe um produto chamado ${igual.nome}`)
+      const campos = { nome, unidades_por_caixa: p.unidades_por_caixa, preco_venda: cent(p.preco_venda), estoque_minimo: p.estoque_minimo, ativo: p.ativo }
+      if (p.id) { Object.assign(prod(p.id), campos); return p.id }
+      const id = uid(); prods.push({ id, ...campos, estoque: 0, unidades_entradas: 0, custo_entrado: 0 }); return id
     },
-    async enviarFoto(dinamicaId, file) {
-      const h = await sha256(file)
-      if (hashes.has(h)) throw new Error('Esta foto já foi enviada antes. A mesma folha não pode ser registrada duas vezes.')
-      hashes.add(h)
-      const f: ArremateFolha = { id: uid(), dinamica_id: dinamicaId, origem: 'foto', foto_path: null, status: 'enviada', leitura: null, erro: null, created_at: agora(), confirmada_em: null }
-      fs.push(f); return f
+    async listEntradas() {
+      exigirAdm()
+      return espera([...ents].sort((a, b) => b.data.localeCompare(a.data) || b.created_at.localeCompare(a.created_at))
+        .map((e) => ({ ...e, custo_unitario: cent(e.custo_unitario) })))
     },
-    async criarFolhaManual(dinamicaId) {
-      const f: ArremateFolha = { id: uid(), dinamica_id: dinamicaId, origem: 'manual', foto_path: null, status: 'lida', leitura: null, erro: null, created_at: agora(), confirmada_em: null }
-      fs.push(f); return f
+    async registrarEntrada(e) {
+      exigirAdm()
+      const p = prod(e.produto_id)
+      if (![e.caixas, e.unidades_avulsas].every((n) => Number.isInteger(n) && n >= 0)) throw new Error('Caixas e unidades: informe números inteiros')
+      if (!(e.custo_caixa >= 0)) throw new Error('Custo da caixa inválido')
+      const unidades = e.caixas * p.unidades_por_caixa + e.unidades_avulsas
+      if (unidades < 1) throw new Error('Informe pelo menos 1 caixa ou 1 unidade avulsa')
+      const cu = e.custo_caixa / p.unidades_por_caixa
+      ents.push({ id: uid(), data: e.data, produto_id: p.id, produto_nome: p.nome, caixas: e.caixas, unidades_avulsas: e.unidades_avulsas,
+        custo_caixa: cent(e.custo_caixa), unidades, custo_unitario: cu, custo_total: cent(unidades * cu), created_at: agora() })
+      p.estoque += unidades; p.unidades_entradas += unidades; p.custo_entrado += unidades * cu
     },
-    urlFoto: async () => null,
-    async confirmarFolha(folhaId, linhas) {
-      const f = fs.find((x) => x.id === folhaId)!; if (f.status === 'confirmada') throw new Error('Esta folha já foi confirmada.')
-      const d = ds.find((x) => x.id === f.dinamica_id)!
-      let total = 0, n = 0
-      for (const l of linhas.filter((x) => !x.ignorar)) {
-        if (vs.some((v) => v.id === `${f.id}:${l.ref}`)) throw new Error('Esta linha já foi salva antes (duplicidade).')
-        const base = { id: `${f.id}:${l.ref}`, dinamica_id: d.id, folha_id: f.id, cliente: l.cliente.trim(), qtd: l.qtd, data: d.data, grupo: l.grupo || null, obs: l.obs || null, created_at: agora() }
-        let valor: number
-        if (l.livre) {
-          valor = n2(l.valor ?? 0); if (!(valor > 0)) throw new Error(`Informe o valor da linha de ${l.cliente} (sem produto)`)
-          vs.push({ ...base, item_id: null, produto_nome: l.produto_lido?.trim() || 'Sem produto', preco_unit: n2(valor / l.qtd), valor })
-        } else {
-          const it = its.find((i) => i.id === l.item_id && i.dinamica_id === d.id); if (!it) throw new Error(`Produto não escolhido na linha de ${l.cliente}`)
-          valor = n2(it.preco * l.qtd)
-          vs.push({ ...base, item_id: it.id, produto_nome: it.nome, preco_unit: it.preco, valor })
-        }
-        total += valor; n++
+    async excluirEntrada(id) {
+      exigirAdm()
+      const i = ents.findIndex((x) => x.id === id); if (i < 0) throw new Error('Entrada não encontrada')
+      const e = ents[i], p = prod(e.produto_id)
+      if (p.estoque < e.unidades) throw new Error(`Não dá para excluir: parte destas unidades já foi vendida (só há ${unid(p.estoque)} de ${p.nome}).`)
+      p.estoque -= e.unidades; p.unidades_entradas -= e.unidades; p.custo_entrado = Math.max(0, p.custo_entrado - e.unidades * e.custo_unitario)
+      ents.splice(i, 1)
+    },
+    async buscarClientes(termo) {
+      const t = termo.trim(), d = t.replace(/\D/g, '')
+      if (d.length >= 4 && d.length === t.replace(/[\s()+-]/g, '').length) return espera(clis.filter((c) => c.telefone.includes(d)).slice(0, 8))
+      const s = semAcento(t)
+      return espera(s.length < 2 ? [] : clis.filter((c) => semAcento(c.nome).includes(s)).slice(0, 8))
+    },
+    async cadastrarCliente(nome, telefone) {
+      let tel = telefone.replace(/\D/g, '')
+      if (/^55\d{10,11}$/.test(tel)) tel = tel.slice(2)
+      if (tel.length < 10 || tel.length > 11) throw new Error('Telefone inválido: use só números, com DDD')
+      const existe = clis.find((c) => c.telefone === tel)
+      if (existe) return espera({ ...existe, existente: true })
+      const n = nome.replace(/\s+/g, ' ').trim()
+      if (n.length < 2) throw new Error('Nome: informe pelo menos 2 letras')
+      const c = { id: uid(), nome: n, telefone: tel }
+      clis.push(c)
+      return espera({ ...c, existente: false })
+    },
+    async criarPedido(x) {
+      const d = din(x.dinamica_id)
+      if (d.status !== 'aberta') throw new Error('Esta dinâmica está encerrada e não aceita pedidos novos')
+      const c = clis.find((y) => y.id === x.customer_id); if (!c) throw new Error('Cliente não encontrado')
+      const m = normalizar(x.itens)
+      trocar(new Map(), m)
+      const numero = Math.max(0, ...peds.filter((p) => p.dinamica_id === d.id).map((p) => p.numero)) + 1
+      const p: Ped = { id: uid(), dinamica_id: d.id, numero, data: d.data, customer_id: c.id, cliente_nome: c.nome, cliente_telefone: c.telefone,
+        status: 'reservado', envio: x.envio ?? null, obs: x.obs?.trim() || null, total: 0, custo_total: 0, unidades: 0,
+        pago_em: null, entregue_em: null, cancelado_em: null, created_at: agora(), updated_at: agora(), itens: [] }
+      gravar(p, m)
+      peds.push(p)
+      return espera(pedSaida(p))
+    },
+    async editarPedido(id, mud) {
+      const p = ped(id)
+      if (mud.itens) {
+        if (p.status !== 'reservado') throw new Error('Só dá para mudar os produtos enquanto o pedido está Reservado')
+        if (din(p.dinamica_id).status !== 'aberta') throw new Error('Esta dinâmica está encerrada: os produtos do pedido não podem mudar')
+        const m = normalizar(mud.itens)
+        trocar(mapa(p), m)
+        gravar(p, m)
       }
-      Object.assign(f, { status: 'confirmada', confirmada_em: agora() })
-      return { linhas: n, total: n2(total) }
+      if (mud.envio !== undefined) p.envio = mud.envio
+      if (mud.obs !== undefined) p.obs = mud.obs?.trim() || null
+      p.updated_at = agora()
+      return espera(pedSaida(p))
     },
-    async descartarFolha(folha) { fs.splice(fs.findIndex((f) => f.id === folha.id), 1) },
-    async excluirVenda(id) { vs.splice(vs.findIndex((v) => v.id === id), 1) },
+    async definirStatus(id, status) {
+      const p = ped(id), t = agora()
+      if (p.status === status) return espera(pedSaida(p))
+      if (status === 'cancelado') { trocar(mapa(p), new Map()); p.cancelado_em = t }
+      else {
+        if (p.status === 'cancelado') {
+          if (din(p.dinamica_id).status !== 'aberta') throw new Error('Esta dinâmica está encerrada: o pedido cancelado não pode ser reaberto')
+          trocar(new Map(), mapa(p)); p.cancelado_em = null
+        }
+        if (status === 'reservado') Object.assign(p, { pago_em: null, entregue_em: null })
+        if (status === 'pago') Object.assign(p, { entregue_em: null, pago_em: p.pago_em ?? t })
+        if (status === 'entregue') Object.assign(p, { entregue_em: t, pago_em: p.pago_em ?? t })
+      }
+      p.status = status; p.updated_at = t
+      return espera(pedSaida(p))
+    },
+    async financeiro(filtro = {}) {
+      exigirAdm()
+      const zero = () => ({ pedidos: 0, unidades: 0, faturamento: 0, custo: 0, recebido: 0 })
+      const margem = (f: number, c: number) => (f > 0 ? Math.round(10000 * (f - c) / f) / 100 : null)
+      const fechar = (l: ReturnType<typeof zero>): AcaoFinanceiroLinha => ({ ...l, faturamento: cent(l.faturamento), custo: cent(l.custo), recebido: cent(l.recebido),
+        lucro: cent(l.faturamento - l.custo), falta_receber: cent(l.faturamento - l.recebido), margem: margem(l.faturamento, l.custo) })
+      const geral = zero()
+      const prods = new Map<string, { produto_id: string; nome: string; unidades: number; faturamento: number; custo: number }>()
+      const pedidos: AcaoFinanceiroPedido[] = []
+      const escolhidas = ds.filter((d) => !filtro.dinamica_id || d.id === filtro.dinamica_id)
+      if (filtro.dinamica_id && !escolhidas.length) throw new Error('Dinâmica não encontrada')
+      const por_dinamica = [...escolhidas].sort((a, b) => b.data.localeCompare(a.data)).flatMap((d) => {
+        const l = zero()
+        for (const p of [...peds].sort((a, b) => a.numero - b.numero)) {
+          if (p.dinamica_id !== d.id || p.status === 'cancelado') continue
+          const rec = p.status === 'pago' || p.status === 'entregue' ? p.total : 0
+          for (const x of [l, geral]) { x.pedidos++; x.unidades += p.unidades; x.faturamento += p.total; x.custo += p.custo_total; x.recebido += rec }
+          for (const i of p.itens) {
+            const pp = prods.get(i.produto_id) ?? { produto_id: i.produto_id, nome: i.produto_nome, unidades: 0, faturamento: 0, custo: 0 }
+            pp.unidades += i.qtd; pp.faturamento += i.valor; pp.custo += i.custo
+            prods.set(i.produto_id, pp)
+          }
+          if (filtro.com_pedidos) pedidos.push({ dinamica: d.nome, data: p.data, numero: p.numero, cliente_nome: p.cliente_nome, cliente_telefone: p.cliente_telefone,
+            status: p.status, envio: p.envio, unidades: p.unidades, total: p.total, custo: cent(p.custo_total), lucro: cent(p.total - p.custo_total),
+            itens: p.itens.map((i) => `${i.qtd}x ${i.produto_nome}`).join(', ') })
+        }
+        return l.pedidos ? [{ dinamica_id: d.id, nome: d.nome, data: d.data, status: d.status, ...fechar(l) }] : []
+      })
+      const por_produto = [...prods.values()].map((x) => ({ ...x, faturamento: cent(x.faturamento), custo: cent(x.custo),
+        lucro: cent(x.faturamento - x.custo), margem: margem(x.faturamento, x.custo) })).sort((a, b) => b.faturamento - a.faturamento)
+      return espera({ geral: fechar(geral), por_dinamica, por_produto, pedidos: filtro.com_pedidos ? pedidos : null })
+    },
+    async config() { return espera({ ...cfg }) },
+    async salvarConfig(c) { exigirAdm(); Object.assign(cfg, { pix_chave: c.pix_chave.trim(), pix_recebedor: c.pix_recebedor.trim() }) },
   }
 }

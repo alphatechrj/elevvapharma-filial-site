@@ -110,13 +110,16 @@ export const caixa = query({
         valor_recebido: Math.round(rifa.reduce((s, r) => s + (r.pago_valor ?? 0), 0) * 100) / 100, frete_repasse: 0,
         confirmado_por: quem.join(', ') || null })
     }
-    const acoes = new Map<string, Doc<'arremate_vendas'>[]>()
-    for (const x of await ctx.db.query('arremate_vendas').withIndex('por_data', (q) => q.eq('data', a.dia)).take(5000)) {
-      acoes.set(x.criado_por ?? '', [...(acoes.get(x.criado_por ?? '') ?? []), x])
+    // Ações no grupo: histórico antigo (pela data da ação) + pedidos novos que estão pagos/entregues, pela data do pagamento
+    const acoes = new Map<string, number[]>()
+    const juntar = (quem: string, valor: number) => acoes.set(quem, [...(acoes.get(quem) ?? []), valor])
+    for (const x of await ctx.db.query('arremate_vendas').withIndex('por_data', (q) => q.eq('data', a.dia)).take(5000)) juntar(x.criado_por ?? '', x.valor)
+    for (const p of await ctx.db.query('arremate_pedidos').withIndex('por_pago_em', (q) => q.gte('pago_em', ini).lt('pago_em', fim)).take(5000)) {
+      if (p.status === 'pago' || p.status === 'entregue') juntar(p.pago_por ?? '', p.total)
     }
     for (const [quem, xs] of acoes) {
       out.push({ seller_id: (quem || null) as Id<'profiles'> | null, vendedor: 'Ações no grupo', forma: null, pagamentos: xs.length,
-        valor_recebido: soma(xs, (x) => x.valor), frete_repasse: 0, confirmado_por: (await nome(quem as Id<'profiles'>)) })
+        valor_recebido: r2(xs.reduce((s, x) => s + x, 0)), frete_repasse: 0, confirmado_por: (await nome(quem as Id<'profiles'>)) })
     }
     return out.sort((x, y) => x.vendedor.localeCompare(y.vendedor) || String(x.forma ?? '~').localeCompare(String(y.forma ?? '~')))
   },

@@ -1,36 +1,155 @@
 /**
- * Ações no grupo (arremates): só ADM. Nada vira venda antes de `confirmar` (com o preço do item da dinâmica).
- * A foto da folha fica no storage do Convex; `foto_path` guarda o id do arquivo (as telas tratam como texto).
+ * Ações no grupo: controle de estoque das dinâmicas do grupo de WhatsApp (docs/especificacao-acoes-dinamicas.md).
+ *
+ * - Estoque PRÓPRIO do grupo (`grupo_produtos`), separado do catálogo do site, e contínuo entre as dinâmicas.
+ * - Lançar o pedido já baixa o estoque (status "reservado"), na mesma transação: a mesma unidade nunca é vendida duas vezes.
+ * - Cancelado devolve as unidades. Preço e custo ficam gravados no item na hora da venda.
+ * - Toda a equipe lança, confere e muda status. Custo, lucro, entradas, produtos, resumo financeiro, dinâmicas, Pix
+ *   e o histórico antigo são só do ADM — e o servidor nem devolve custo para quem não é ADM.
+ * - `arremate_itens`, `arremate_folhas` e `arremate_vendas` são o histórico da versão anterior: só leitura.
  */
 import { ConvexError, v } from 'convex/values'
-import { internalMutation, internalQuery, mutation, query } from './_generated/server'
+import { mutation, query, type MutationCtx, type QueryCtx } from './_generated/server'
 import type { Doc, Id } from './_generated/dataModel'
-import { agora, exigirAdmin, registrar } from './lib/acesso'
+import { agora, ehAdmin, exigirAdmin, exigirEquipe, registrar } from './lib/acesso'
 import { saida } from './lib/doc'
-import { exigirImagem } from './lib/imagens'
+import { brPhone, cent, digitos, semAcento, telefoneValido } from './lib/regras'
+import { vendasAcoes } from './lib/vendas'
 import { internal } from './_generated/api'
 
-const n2 = (x: number) => Math.round(x * 100) / 100
-const folhaSaida = (f: Doc<'arremate_folhas'>) => {
-  const { foto_storage, ...r } = saida(f)
-  void foto_storage
-  return r
+type Ctx = QueryCtx | MutationCtx
+const STATUS = v.union(v.literal('reservado'), v.literal('pago'), v.literal('entregue'), v.literal('cancelado'))
+const ENVIO = v.union(v.literal('motoboy'), v.literal('sedex'), v.null())
+type Status = Doc<'arremate_pedidos'>['status']
+const vItens = v.array(v.object({ produto_id: v.string(), qtd: v.number() }))
+
+const inteiro = (n: number, campo: string, min = 0) => {
+  if (!Number.isInteger(n) || n < min) throw new ConvexError(`${campo}: informe um número inteiro${min > 0 ? ` maior que ${min - 1}` : ''}`)
+  return n
+}
+const nomeLimpo = (t: string, campo = 'Nome') => {
+  const n = t.replace(/\s+/g, ' ').trim()
+  if (n.length < 2) throw new ConvexError(`${campo}: informe pelo menos 2 letras`)
+  return n.slice(0, 120)
+}
+const unid = (n: number) => `${n} ${n === 1 ? 'unidade' : 'unidades'}`
+/** Custo médio ponderado de todas as entradas do produto (0 se ainda não houve entrada). */
+const custoMedio = (p: Doc<'grupo_produtos'>) => (p.unidades_entradas > 0 ? p.custo_entrado / p.unidades_entradas : 0)
+
+// ───────────── leitura comum ─────────────
+
+async function dinamicaDe(ctx: Ctx, id: string): Promise<Doc<'arremate_dinamicas'>> {
+  const did = ctx.db.normalizeId('arremate_dinamicas', id)
+  const d = did && (await ctx.db.get(did))
+  if (!d) throw new ConvexError('Dinâmica não encontrada')
+  return d
+}
+async function produtoDe(ctx: Ctx, id: string): Promise<Doc<'grupo_produtos'>> {
+  const pid = ctx.db.normalizeId('grupo_produtos', id)
+  const p = pid && (await ctx.db.get(pid))
+  if (!p) throw new ConvexError('Produto não encontrado')
+  return p
+}
+async function pedidoDe(ctx: Ctx, id: string): Promise<Doc<'arremate_pedidos'>> {
+  const pid = ctx.db.normalizeId('arremate_pedidos', id)
+  const p = pid && (await ctx.db.get(pid))
+  if (!p) throw new ConvexError('Pedido não encontrado')
+  return p
+}
+const itensDe = (ctx: Ctx, pedido: Id<'arremate_pedidos'>) =>
+  ctx.db.query('arremate_pedido_itens').withIndex('por_pedido', (q) => q.eq('pedido_id', pedido)).collect()
+
+/** Produto para a tela. Custo e somas de entradas só para o ADM. */
+function produtoSaida(p: Doc<'grupo_produtos'>, adm: boolean) {
+  const base = { id: p._id as string, nome: p.nome, unidades_por_caixa: p.unidades_por_caixa, preco_venda: p.preco_venda,
+    estoque_minimo: p.estoque_minimo, ativo: p.ativo, estoque: p.estoque }
+  if (!adm) return base
+  const custo = custoMedio(p)
+  return { ...base, custo_medio: cent(custo), unidades_entradas: p.unidades_entradas, lucro_unidade: cent(p.preco_venda - custo),
+    margem: p.preco_venda > 0 ? Math.round(10000 * (p.preco_venda - custo) / p.preco_venda) / 100 : null }
 }
 
-// ───────────── resumo (dashboard) ─────────────
+/** Pedido para a tela (com os itens). Custo só para o ADM. */
+async function pedidoSaida(ctx: Ctx, p: Doc<'arremate_pedidos'>, adm: boolean) {
+  const itens = (await itensDe(ctx, p._id)).map((i) => ({
+    id: i._id as string, produto_id: i.produto_id as string, produto_nome: i.produto_nome, qtd: i.qtd, preco_unit: i.preco_unit, valor: i.valor,
+    ...(adm ? { custo_unit: cent(i.custo_unit), custo: i.custo } : {}),
+  }))
+  const { custo_total, pago_por, criado_por, ...resto } = saida(p)
+  void pago_por; void criado_por
+  return { ...resto, itens, ...(adm ? { custo_total } : {}) }
+}
+
+// ───────────── baixa e devolução de estoque ─────────────
+
+/** Junta linhas repetidas do mesmo produto e valida as quantidades. */
+async function normalizarItens(ctx: Ctx, itens: { produto_id: string; qtd: number }[]) {
+  const m = new Map<Id<'grupo_produtos'>, number>()
+  for (const i of itens) {
+    if (!i.qtd) continue
+    const p = await produtoDe(ctx, i.produto_id)
+    inteiro(i.qtd, `Quantidade de ${p.nome}`, 1)
+    m.set(p._id, (m.get(p._id) ?? 0) + i.qtd)
+  }
+  if (!m.size) throw new ConvexError('Escolha pelo menos um produto com quantidade')
+  return m
+}
+
+/**
+ * Aplica no estoque a troca de "antes" por "depois" (mapas produto → unidades). Confere TUDO antes de gravar:
+ * se algum produto não tiver unidades suficientes, nada é alterado e o erro diz quanto há.
+ */
+async function trocarEstoque(ctx: MutationCtx, antes: Map<Id<'grupo_produtos'>, number>, depois: Map<Id<'grupo_produtos'>, number>) {
+  const ids = new Set([...antes.keys(), ...depois.keys()])
+  const novos: [Doc<'grupo_produtos'>, number][] = []
+  for (const id of ids) {
+    const p = (await ctx.db.get(id))!
+    const devolve = antes.get(id) ?? 0, leva = depois.get(id) ?? 0
+    if (leva > devolve && !p.ativo) throw new ConvexError(`${p.nome} está inativo e não pode ser vendido`)
+    const disponivel = p.estoque + devolve
+    if (leva > disponivel) throw new ConvexError(`Só há ${unid(Math.max(0, disponivel))} de ${p.nome}`)
+    novos.push([p, disponivel - leva])
+  }
+  for (const [p, estoque] of novos) if (estoque !== p.estoque) await ctx.db.patch(p._id, { estoque, updated_at: agora() })
+}
+
+const mapaDosItens = (itens: Doc<'arremate_pedido_itens'>[]) => {
+  const m = new Map<Id<'grupo_produtos'>, number>()
+  for (const i of itens) m.set(i.produto_id, (m.get(i.produto_id) ?? 0) + i.qtd)
+  return m
+}
+
+/** Grava os itens com o preço atual e o custo médio de agora; devolve os totais. */
+async function gravarItens(ctx: MutationCtx, pedido: Id<'arremate_pedidos'>, m: Map<Id<'grupo_produtos'>, number>) {
+  let total = 0, custo = 0, unidades = 0
+  for (const [id, qtd] of m) {
+    const p = (await ctx.db.get(id))!
+    const cu = custoMedio(p)
+    const valor = cent(p.preco_venda * qtd), c = cent(cu * qtd)
+    await ctx.db.insert('arremate_pedido_itens', { pedido_id: pedido, produto_id: id, produto_nome: p.nome, qtd, preco_unit: p.preco_venda,
+      custo_unit: cu, valor, custo: c })
+    total += valor; custo += c; unidades += qtd
+  }
+  return { total: cent(total), custo_total: cent(custo), unidades }
+}
+
+const metasDepois = (ctx: MutationCtx) => ctx.scheduler.runAfter(0, internal.pedidos.verificarMetasAgendada, {})
+
+// ───────────── dashboard ─────────────
 
 export const resumo = query({
   args: { de: v.string(), ate: v.string() },
   handler: async (ctx, a) => {
     await exigirAdmin(ctx)
-    const vs = await ctx.db.query('arremate_vendas').withIndex('por_data', (q) => q.gte('data', a.de).lte('data', a.ate)).collect()
-    const soma = (xs: Doc<'arremate_vendas'>[], f: (x: Doc<'arremate_vendas'>) => number) => n2(xs.reduce((s, x) => s + f(x), 0))
-    const agrupar = <K>(chave: (x: Doc<'arremate_vendas'>) => K) => {
-      const m = new Map<K, Doc<'arremate_vendas'>[]>()
+    const vs = await vendasAcoes(ctx, a.de, a.ate)
+    type V = (typeof vs)[number]
+    const soma = (xs: V[], f: (x: V) => number) => cent(xs.reduce((s, x) => s + f(x), 0))
+    const agrupar = <K>(chave: (x: V) => K) => {
+      const m = new Map<K, V[]>()
       for (const x of vs) m.set(chave(x), [...(m.get(chave(x)) ?? []), x])
       return [...m]
     }
-    const cli = (x: Doc<'arremate_vendas'>) => x.cliente.trim().toLowerCase()
+    const cli = (x: V) => x.cliente.trim().toLowerCase()
     const dinamicas = new Map<string, Doc<'arremate_dinamicas'>>()
     for (const id of new Set(vs.map((x) => x.dinamica_id))) { const d = await ctx.db.get(id); if (d) dinamicas.set(id, d) }
     return {
@@ -39,8 +158,8 @@ export const resumo = query({
       por_dia: agrupar((x) => x.data).map(([dia, l]) => ({ dia, total: soma(l, (x) => x.valor) })).sort((x, y) => x.dia.localeCompare(y.dia)),
       por_produto: agrupar((x) => x.produto_nome).map(([produto, l]) => ({ produto, un: soma(l, (x) => x.qtd), total: soma(l, (x) => x.valor) }))
         .sort((x, y) => y.total - x.total),
-      por_grupo: agrupar((x) => x.grupo?.trim() || 'Sem lista').map(([grupo, l]) => ({ grupo, total: soma(l, (x) => x.valor), itens: soma(l, (x) => x.qtd),
-        clientes: new Set(l.map(cli)).size })).sort((x, y) => y.total - x.total),
+      por_grupo: agrupar((x) => x.grupo?.trim() || (x.origem === 'pedido' ? 'Pedidos' : 'Sem lista')).map(([grupo, l]) => ({ grupo, total: soma(l, (x) => x.valor),
+        itens: soma(l, (x) => x.qtd), clientes: new Set(l.map(cli)).size })).sort((x, y) => y.total - x.total),
       top_clientes: agrupar(cli).map(([, l]) => ({ cliente: l.map((x) => x.cliente).sort()[0], total: soma(l, (x) => x.valor), itens: soma(l, (x) => x.qtd) }))
         .sort((x, y) => y.total - x.total).slice(0, 8),
       por_dinamica: agrupar((x) => x.dinamica_id).filter(([id]) => dinamicas.has(id))
@@ -50,74 +169,79 @@ export const resumo = query({
   },
 })
 
-// ───────────── padrões, dinâmicas, itens ─────────────
-
-export const padroes = query({
-  args: {},
-  handler: async (ctx) => {
-    await exigirAdmin(ctx)
-    return (await ctx.db.query('arremate_padroes').collect()).filter((p) => p.ativo).sort((x, y) => x.ordem - y.ordem)
-      .map((p) => ({ id: p._id as string, nome: p.nome, descricao: p.descricao, ativo: p.ativo, ordem: p.ordem }))
-  },
-})
+// ───────────── dinâmicas ─────────────
 
 export const dinamicas = query({
   args: {},
   handler: async (ctx) => {
-    await exigirAdmin(ctx)
+    await exigirEquipe(ctx)
     const ds = (await ctx.db.query('arremate_dinamicas').collect())
       .sort((x, y) => y.data.localeCompare(x.data) || y.created_at.localeCompare(x.created_at))
     return await Promise.all(ds.map(async (d) => {
-      const vs = await ctx.db.query('arremate_vendas').withIndex('por_dinamica', (q) => q.eq('dinamica_id', d._id)).collect()
-      return { ...saida(d), linhas: vs.length, total: n2(vs.reduce((s, x) => s + x.valor, 0)) }
+      const ps = (await ctx.db.query('arremate_pedidos').withIndex('por_dinamica', (q) => q.eq('dinamica_id', d._id)).collect())
+        .filter((p) => p.status !== 'cancelado')
+      const antigas = await ctx.db.query('arremate_vendas').withIndex('por_dinamica', (q) => q.eq('dinamica_id', d._id)).collect()
+      return { id: d._id as string, nome: d.nome, data: d.data, status: d.status as 'aberta' | 'encerrada', created_at: d.created_at,
+        pedidos: ps.length, linhas: antigas.length,
+        total: cent(ps.reduce((s, p) => s + p.total, 0) + antigas.reduce((s, x) => s + x.valor, 0)) }
     }))
   },
 })
 
-async function dinamicaDe(ctx: { db: any }, id: string): Promise<Doc<'arremate_dinamicas'>> {
-  const did = ctx.db.normalizeId('arremate_dinamicas', id)
-  const d = did && (await ctx.db.get(did))
-  if (!d) throw new ConvexError('Dinâmica não encontrada')
-  return d
-}
-
+/** Pedidos da dinâmica (com itens). O histórico antigo (vendas por folha) só vai para o ADM. */
 export const detalhe = query({
   args: { id: v.string() },
   handler: async (ctx, a) => {
-    await exigirAdmin(ctx)
+    const eu = await exigirEquipe(ctx)
+    const adm = ehAdmin(eu)
     const d = await dinamicaDe(ctx, a.id)
-    const itens = (await ctx.db.query('arremate_itens').withIndex('por_dinamica', (q) => q.eq('dinamica_id', d._id)).collect())
-      .sort((x, y) => x.ordem - y.ordem || x.created_at.localeCompare(y.created_at))
-    const folhas = (await ctx.db.query('arremate_folhas').withIndex('por_dinamica', (q) => q.eq('dinamica_id', d._id)).collect())
-      .sort((x, y) => y.created_at.localeCompare(x.created_at))
-    const vendas = (await ctx.db.query('arremate_vendas').withIndex('por_dinamica', (q) => q.eq('dinamica_id', d._id)).collect())
-      .sort((x, y) => x.created_at.localeCompare(y.created_at))
-    return { dinamica: saida(d), itens: itens.map(saida), folhas: folhas.map(folhaSaida), vendas: vendas.map(saida) }
+    const ps = await ctx.db.query('arremate_pedidos').withIndex('por_dinamica', (q) => q.eq('dinamica_id', d._id)).collect()
+    const antigas = adm
+      ? (await ctx.db.query('arremate_vendas').withIndex('por_dinamica', (q) => q.eq('dinamica_id', d._id)).collect())
+        .sort((x, y) => x.created_at.localeCompare(y.created_at)).map(saida)
+      : []
+    return {
+      dinamica: { id: d._id as string, nome: d.nome, data: d.data, status: d.status as 'aberta' | 'encerrada', created_at: d.created_at },
+      pedidos: await Promise.all(ps.sort((x, y) => x.numero - y.numero).map((p) => pedidoSaida(ctx, p, adm))),
+      vendas_antigas: antigas,
+    }
   },
 })
 
 export const salvarDinamica = mutation({
-  args: { id: v.optional(v.string()), nome: v.string(), data: v.string(), status: v.optional(v.string()), padrao_id: v.optional(v.union(v.string(), v.null())) },
+  args: { id: v.optional(v.string()), nome: v.string(), data: v.string(), status: v.optional(v.union(v.literal('aberta'), v.literal('encerrada'))) },
   handler: async (ctx, a) => {
     const eu = await exigirAdmin(ctx)
-    const campos: Partial<Doc<'arremate_dinamicas'>> = { nome: a.nome.trim(), data: a.data, status: a.status ?? 'aberta' }
-    if (a.padrao_id !== undefined) campos.padrao_id = a.padrao_id ? ctx.db.normalizeId('arremate_padroes', a.padrao_id) : null
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(a.data)) throw new ConvexError('Data inválida')
+    const campos = { nome: nomeLimpo(a.nome, 'Nome da dinâmica').slice(0, 80), data: a.data, status: a.status ?? 'aberta' }
     if (a.id) {
       const d = await dinamicaDe(ctx, a.id)
+      if (d.data !== a.data && (await ctx.db.query('arremate_pedidos').withIndex('por_dinamica', (q) => q.eq('dinamica_id', d._id)).first())) {
+        // a data da dinâmica é a data das vendas: muda junto nos pedidos, para o dashboard e as metas continuarem certos
+        for (const p of await ctx.db.query('arremate_pedidos').withIndex('por_dinamica', (q) => q.eq('dinamica_id', d._id)).collect()) {
+          await ctx.db.patch(p._id, { data: a.data })
+        }
+      }
       await ctx.db.patch(d._id, campos)
+      await registrar(ctx, eu, 'acao_dinamica_editada', 'arremate', d._id, { nome: d.nome, data: d.data, status: d.status }, campos)
       return d._id as string
     }
-    return (await ctx.db.insert('arremate_dinamicas', { padrao_id: null, ...campos, criado_por: eu._id, created_at: agora() } as any)) as string
+    const id = await ctx.db.insert('arremate_dinamicas', { ...campos, padrao_id: null, criado_por: eu._id, created_at: agora() })
+    await registrar(ctx, eu, 'acao_dinamica_criada', 'arremate', id, null, campos)
+    return id as string
   },
 })
 
 export const excluirDinamica = mutation({
   args: { id: v.string() },
   handler: async (ctx, a) => {
-    await exigirAdmin(ctx)
+    const eu = await exigirAdmin(ctx)
     const d = await dinamicaDe(ctx, a.id)
+    if (await ctx.db.query('arremate_pedidos').withIndex('por_dinamica', (q) => q.eq('dinamica_id', d._id)).first()) {
+      throw new ConvexError('Esta dinâmica tem pedidos. Para desfazer um pedido, cancele-o; a dinâmica fica no histórico.')
+    }
     if (await ctx.db.query('arremate_vendas').withIndex('por_dinamica', (q) => q.eq('dinamica_id', d._id)).first()) {
-      throw new ConvexError('Esta dinâmica tem vendas confirmadas. Exclua as vendas antes.')
+      throw new ConvexError('Esta dinâmica tem vendas no histórico e não pode ser excluída.')
     }
     for (const i of await ctx.db.query('arremate_itens').withIndex('por_dinamica', (q) => q.eq('dinamica_id', d._id)).collect()) await ctx.db.delete(i._id)
     for (const f of await ctx.db.query('arremate_folhas').withIndex('por_dinamica', (q) => q.eq('dinamica_id', d._id)).collect()) {
@@ -125,185 +249,290 @@ export const excluirDinamica = mutation({
       await ctx.db.delete(f._id)
     }
     await ctx.db.delete(d._id)
+    await registrar(ctx, eu, 'acao_dinamica_excluida', 'arremate', d._id, { nome: d.nome, data: d.data }, null)
   },
 })
 
-export const salvarItem = mutation({
-  args: { id: v.optional(v.string()), dinamica_id: v.string(), product_id: v.optional(v.union(v.string(), v.null())), nome: v.string(),
-    apelidos: v.optional(v.array(v.string())), qtd_disponivel: v.number(), preco: v.number(), ordem: v.optional(v.number()) },
-  handler: async (ctx, a) => {
-    await exigirAdmin(ctx)
-    const d = await dinamicaDe(ctx, a.dinamica_id)
-    const campos = { dinamica_id: d._id, product_id: a.product_id ? ctx.db.normalizeId('products', a.product_id) : null, nome: a.nome.trim(),
-      apelidos: (a.apelidos ?? []).map((x) => x.trim()).filter(Boolean), qtd_disponivel: Math.max(0, Math.floor(a.qtd_disponivel)),
-      preco: n2(a.preco), ordem: a.ordem ?? 0 }
-    const iid = a.id ? ctx.db.normalizeId('arremate_itens', a.id) : null
-    if (iid) await ctx.db.patch(iid, campos)
-    else await ctx.db.insert('arremate_itens', { ...campos, created_at: agora() })
-  },
-})
+// ───────────── produtos e entradas ─────────────
 
-export const excluirItem = mutation({
-  args: { id: v.string() },
-  handler: async (ctx, a) => {
-    await exigirAdmin(ctx)
-    const iid = ctx.db.normalizeId('arremate_itens', a.id)
-    if (!iid) return
-    const usado = (await ctx.db.query('arremate_vendas').collect()).some((x) => x.item_id === iid)
-    if (usado) throw new ConvexError('Este item já tem vendas confirmadas e não pode ser excluído.')
-    await ctx.db.delete(iid)
-  },
-})
-
-// ───────────── folhas ─────────────
-
-export const urlEnvio = mutation({
+export const produtos = query({
   args: {},
-  handler: async (ctx) => { await exigirAdmin(ctx); return await ctx.storage.generateUploadUrl() },
-})
-
-export const fotoJaEnviada = query({
-  args: { hash: v.string() },
-  handler: async (ctx, a) => {
-    await exigirAdmin(ctx)
-    return !!(await ctx.db.query('arremate_folhas').withIndex('por_hash', (q) => q.eq('foto_hash', a.hash)).first())
+  handler: async (ctx) => {
+    const eu = await exigirEquipe(ctx)
+    return (await ctx.db.query('grupo_produtos').collect())
+      .sort((x, y) => Number(y.ativo) - Number(x.ativo) || x.nome.localeCompare(y.nome, 'pt-BR'))
+      .map((p) => produtoSaida(p, ehAdmin(eu)))
   },
 })
 
-/** Registra a folha da foto já enviada. Recusa a mesma foto (mesmo hash) duas vezes. */
-export const registrarFoto = mutation({
-  args: { dinamicaId: v.string(), storageId: v.id('_storage'), hash: v.string(), tipo: v.string() },
+export const salvarProduto = mutation({
+  args: { id: v.optional(v.string()), nome: v.string(), unidades_por_caixa: v.number(), preco_venda: v.number(), estoque_minimo: v.number(), ativo: v.boolean() },
   handler: async (ctx, a) => {
     const eu = await exigirAdmin(ctx)
-    await exigirImagem(ctx, a.storageId)
-    const d = await dinamicaDe(ctx, a.dinamicaId)
-    if (await ctx.db.query('arremate_folhas').withIndex('por_hash', (q) => q.eq('foto_hash', a.hash)).first()) {
-      await ctx.storage.delete(a.storageId)
-      throw new ConvexError('Esta foto já foi enviada antes. A mesma folha não pode ser registrada duas vezes.')
+    const nome = nomeLimpo(a.nome, 'Nome do produto')
+    inteiro(a.unidades_por_caixa, 'Unidades por caixa', 1)
+    inteiro(a.estoque_minimo, 'Estoque mínimo')
+    if (!(a.preco_venda > 0) || a.preco_venda > 1_000_000) throw new ConvexError('Preço de venda inválido')
+    const atual = a.id ? await produtoDe(ctx, a.id) : null
+    const igual = (await ctx.db.query('grupo_produtos').collect()).find((p) => semAcento(p.nome) === semAcento(nome) && p._id !== atual?._id)
+    if (igual) throw new ConvexError(`Já existe um produto chamado ${igual.nome}`)
+    const campos = { nome, unidades_por_caixa: a.unidades_por_caixa, preco_venda: cent(a.preco_venda), estoque_minimo: a.estoque_minimo,
+      ativo: a.ativo, updated_at: agora() }
+    if (atual) {
+      await ctx.db.patch(atual._id, campos)
+      await registrar(ctx, eu, 'acao_produto_editado', 'grupo_produto', atual._id,
+        { nome: atual.nome, preco_venda: atual.preco_venda, ativo: atual.ativo }, { nome, preco_venda: campos.preco_venda, ativo: a.ativo })
+      return atual._id as string
     }
-    const id = await ctx.db.insert('arremate_folhas', { dinamica_id: d._id, origem: 'foto', foto_path: a.storageId, foto_storage: a.storageId,
-      foto_tipo: a.tipo, foto_hash: a.hash, status: 'enviada', leitura: null, erro: null, modelo: null, confirmada_em: null, confirmada_por: null,
-      criado_por: eu._id, created_at: agora() })
-    return folhaSaida((await ctx.db.get(id))!)
+    const id = await ctx.db.insert('grupo_produtos', { ...campos, estoque: 0, unidades_entradas: 0, custo_entrado: 0, created_at: agora() })
+    await registrar(ctx, eu, 'acao_produto_criado', 'grupo_produto', id, null, { nome, preco_venda: campos.preco_venda })
+    return id as string
   },
 })
 
-export const criarFolhaManual = mutation({
-  args: { dinamicaId: v.string() },
+export const entradas = query({
+  args: {},
+  handler: async (ctx) => {
+    await exigirAdmin(ctx)
+    const es = (await ctx.db.query('grupo_entradas').withIndex('por_data').order('desc').take(500))
+    const nomes = new Map<string, string>()
+    for (const e of es) if (!nomes.has(e.produto_id)) nomes.set(e.produto_id, (await ctx.db.get(e.produto_id))?.nome ?? 'Produto')
+    return es.sort((x, y) => y.data.localeCompare(x.data) || y.created_at.localeCompare(x.created_at))
+      .map((e) => ({ ...saida(e), produto_id: e.produto_id as string, produto_nome: nomes.get(e.produto_id)!, custo_unitario: cent(e.custo_unitario),
+        custo_total: cent(e.unidades * e.custo_unitario) }))
+  },
+})
+
+export const registrarEntrada = mutation({
+  args: { data: v.string(), produto_id: v.string(), caixas: v.number(), unidades_avulsas: v.number(), custo_caixa: v.number() },
   handler: async (ctx, a) => {
     const eu = await exigirAdmin(ctx)
-    const d = await dinamicaDe(ctx, a.dinamicaId)
-    const id = await ctx.db.insert('arremate_folhas', { dinamica_id: d._id, origem: 'manual', foto_path: null, status: 'lida', leitura: null,
-      erro: null, modelo: null, confirmada_em: null, confirmada_por: null, criado_por: eu._id, created_at: agora() })
-    return folhaSaida((await ctx.db.get(id))!)
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(a.data)) throw new ConvexError('Data inválida')
+    const p = await produtoDe(ctx, a.produto_id)
+    inteiro(a.caixas, 'Caixas'); inteiro(a.unidades_avulsas, 'Unidades avulsas')
+    if (!(a.custo_caixa >= 0) || a.custo_caixa > 1_000_000) throw new ConvexError('Custo da caixa inválido')
+    const unidades = a.caixas * p.unidades_por_caixa + a.unidades_avulsas
+    if (unidades < 1) throw new ConvexError('Informe pelo menos 1 caixa ou 1 unidade avulsa')
+    const custo_unitario = a.custo_caixa / p.unidades_por_caixa
+    const id = await ctx.db.insert('grupo_entradas', { data: a.data, produto_id: p._id, caixas: a.caixas, unidades_avulsas: a.unidades_avulsas,
+      custo_caixa: cent(a.custo_caixa), unidades, custo_unitario, criado_por: eu._id, created_at: agora() })
+    await ctx.db.patch(p._id, { estoque: p.estoque + unidades, unidades_entradas: p.unidades_entradas + unidades,
+      custo_entrado: p.custo_entrado + unidades * custo_unitario, updated_at: agora() })
+    await registrar(ctx, eu, 'acao_entrada', 'grupo_produto', p._id, null, { produto: p.nome, unidades, custo_caixa: cent(a.custo_caixa) })
+    return id as string
   },
 })
 
-export const urlFoto = query({
-  args: { path: v.string() },
-  handler: async (ctx, a) => {
-    await exigirAdmin(ctx)
-    const sid = ctx.db.system.normalizeId('_storage', a.path)
-    return sid ? await ctx.storage.getUrl(sid) : null
-  },
-})
-
-export const descartarFolha = mutation({
+/** Desfaz uma entrada lançada errada (só se as unidades ainda estiverem no estoque). */
+export const excluirEntrada = mutation({
   args: { id: v.string() },
   handler: async (ctx, a) => {
-    await exigirAdmin(ctx)
-    const fid = ctx.db.normalizeId('arremate_folhas', a.id)
-    const f = fid && (await ctx.db.get(fid))
-    if (!f) return
-    if (f.status === 'confirmada') throw new ConvexError('Folha confirmada não pode ser descartada.')
-    if (f.foto_storage) await ctx.storage.delete(f.foto_storage)
-    await ctx.db.delete(f._id)
+    const eu = await exigirAdmin(ctx)
+    const eid = ctx.db.normalizeId('grupo_entradas', a.id)
+    const e = eid && (await ctx.db.get(eid))
+    if (!e) throw new ConvexError('Entrada não encontrada')
+    const p = (await ctx.db.get(e.produto_id))!
+    if (p.estoque < e.unidades) throw new ConvexError(`Não dá para excluir: parte destas unidades já foi vendida (só há ${unid(p.estoque)} de ${p.nome}).`)
+    await ctx.db.patch(p._id, { estoque: p.estoque - e.unidades, unidades_entradas: p.unidades_entradas - e.unidades,
+      custo_entrado: Math.max(0, p.custo_entrado - e.unidades * e.custo_unitario), updated_at: agora() })
+    await ctx.db.delete(e._id)
+    await registrar(ctx, eu, 'acao_entrada_excluida', 'grupo_produto', p._id, { produto: p.nome, unidades: e.unidades, custo_caixa: e.custo_caixa }, null)
   },
 })
 
-const vLinha = v.object({ ref: v.string(), item_id: v.union(v.string(), v.null()), cliente: v.string(), qtd: v.number(),
-  grupo: v.optional(v.string()), obs: v.optional(v.string()), valor: v.optional(v.union(v.number(), v.null())), produto_lido: v.optional(v.string()) })
+// ───────────── clientes (cadastro do site) ─────────────
 
-/** Grava as vendas da folha (tudo ou nada). O preço vem do item da dinâmica; linha "sem produto" usa o valor digitado. */
-export const confirmar = mutation({
-  args: { folhaId: v.string(), linhas: v.array(vLinha) },
+export const buscarClientes = query({
+  args: { termo: v.string() },
   handler: async (ctx, a) => {
-    const eu = await exigirAdmin(ctx)
-    const fid = ctx.db.normalizeId('arremate_folhas', a.folhaId)
-    const f = fid && (await ctx.db.get(fid))
-    if (!f) throw new ConvexError('Folha não encontrada')
-    if (f.status === 'confirmada') throw new ConvexError('Esta folha já foi confirmada. As vendas dela já estão salvas.')
-    const d = (await ctx.db.get(f.dinamica_id))!
-    if (!a.linhas.length) throw new ConvexError('Nenhuma linha para salvar')
-    const refs = new Set<string>()
-    let n = 0, total = 0
-    for (const l of a.linhas) {
-      const ref = l.ref.trim()
-      const cliente = l.cliente.replace(/\s+/g, ' ').trim()
-      const qtd = Math.floor(l.qtd)
-      if (!ref) throw new ConvexError('Linha sem identificador')
-      if (refs.has(ref)) throw new ConvexError('Esta linha já foi salva antes (duplicidade). Nada foi gravado.')
-      refs.add(ref)
-      if (!cliente) throw new ConvexError('Informe o nome do cliente em todas as linhas')
-      if (!(qtd >= 1)) throw new ConvexError(`Quantidade inválida para ${cliente}`)
-      const base = { dinamica_id: d._id, folha_id: f._id, cliente, qtd, linha_ref: `${f._id}:${ref}`, data: d.data, criado_por: eu._id,
-        grupo: (l.grupo ?? '').slice(0, 40).trim() || null, obs: (l.obs ?? '').slice(0, 200).trim() || null, created_at: agora() }
-      let valor: number
-      if (l.item_id) {
-        const iid = ctx.db.normalizeId('arremate_itens', l.item_id)
-        const it = iid && (await ctx.db.get(iid))
-        if (!it || it.dinamica_id !== d._id) throw new ConvexError(`Produto de outra dinâmica na linha de ${cliente}`)
-        valor = n2(it.preco * qtd)
-        await ctx.db.insert('arremate_vendas', { ...base, item_id: it._id, product_id: it.product_id ?? null, produto_nome: it.nome, preco_unit: it.preco, valor })
-      } else {
-        valor = n2(Number(l.valor))
-        if (!(valor > 0)) throw new ConvexError(`Informe o valor da linha de ${cliente} (sem produto)`)
-        if (valor > 1_000_000) throw new ConvexError(`Valor alto demais na linha de ${cliente}`)
-        await ctx.db.insert('arremate_vendas', { ...base, item_id: null, product_id: null, produto_nome: (l.produto_lido ?? '').slice(0, 60).trim() || 'Sem produto',
-          preco_unit: n2(valor / qtd), valor })
+    await exigirEquipe(ctx)
+    const termo = a.termo.trim()
+    const tel = digitos(termo)
+    let achados: Doc<'customers'>[]
+    if (tel.length >= 4 && tel.length === termo.replace(/[\s()+-]/g, '').length) {
+      const t = brPhone(tel)
+      achados = await ctx.db.query('customers').withIndex('por_telefone', (q) => q.gte('telefone', t).lt('telefone', t + '￿')).take(8)
+      if (!achados.length) achados = (await ctx.db.query('customers').take(5000)).filter((c) => c.telefone.includes(tel)).slice(0, 8)
+    } else {
+      const s = semAcento(termo)
+      if (s.length < 2) return []
+      achados = (await ctx.db.query('customers').take(5000)).filter((c) => semAcento(c.nome).includes(s))
+        .sort((x, y) => Number(!semAcento(x.nome).startsWith(s)) - Number(!semAcento(y.nome).startsWith(s)) || x.nome.localeCompare(y.nome, 'pt-BR'))
+        .slice(0, 8)
+    }
+    return achados.map((c) => ({ id: c._id as string, nome: c.nome, telefone: c.telefone }))
+  },
+})
+
+/** Cadastro rápido (nome + telefone). Se o telefone já existe, devolve o cliente existente sem mudar o cadastro. */
+export const cadastrarCliente = mutation({
+  args: { nome: v.string(), telefone: v.string() },
+  handler: async (ctx, a) => {
+    const eu = await exigirEquipe(ctx)
+    const telefone = brPhone(a.telefone)
+    if (!telefoneValido(telefone) || telefone.length > 11) throw new ConvexError('Telefone inválido: use só números, com DDD')
+    const existente = await ctx.db.query('customers').withIndex('por_telefone', (q) => q.eq('telefone', telefone)).first()
+    if (existente) return { id: existente._id as string, nome: existente.nome, telefone: existente.telefone, existente: true }
+    const nome = nomeLimpo(a.nome)
+    const id = await ctx.db.insert('customers', { telefone, nome, documento: null, created_at: agora(), updated_at: agora() })
+    await registrar(ctx, eu, 'acao_cliente_cadastrado', 'cliente', id, null, { nome, telefone })
+    return { id: id as string, nome, telefone, existente: false }
+  },
+})
+
+// ───────────── pedidos ─────────────
+
+export const criarPedido = mutation({
+  args: { dinamica_id: v.string(), customer_id: v.string(), itens: vItens, envio: v.optional(ENVIO), obs: v.optional(v.union(v.string(), v.null())) },
+  handler: async (ctx, a) => {
+    const eu = await exigirEquipe(ctx)
+    const d = await dinamicaDe(ctx, a.dinamica_id)
+    if (d.status !== 'aberta') throw new ConvexError('Esta dinâmica está encerrada e não aceita pedidos novos')
+    const cid = ctx.db.normalizeId('customers', a.customer_id)
+    const c = cid && (await ctx.db.get(cid))
+    if (!c) throw new ConvexError('Cliente não encontrado')
+    const itens = await normalizarItens(ctx, a.itens)
+    await trocarEstoque(ctx, new Map(), itens)
+    const ultimo = await ctx.db.query('arremate_pedidos').withIndex('por_dinamica', (q) => q.eq('dinamica_id', d._id)).order('desc').first()
+    const t = agora()
+    const id = await ctx.db.insert('arremate_pedidos', { dinamica_id: d._id, numero: (ultimo?.numero ?? 0) + 1, data: d.data,
+      customer_id: c._id, cliente_nome: c.nome, cliente_telefone: c.telefone, status: 'reservado', envio: a.envio ?? null,
+      obs: a.obs?.trim().slice(0, 200) || null, total: 0, custo_total: 0, unidades: 0,
+      pago_em: null, pago_por: null, entregue_em: null, cancelado_em: null, criado_por: eu._id, created_at: t, updated_at: t })
+    const totais = await gravarItens(ctx, id, itens)
+    await ctx.db.patch(id, totais)
+    const p = (await ctx.db.get(id))!
+    await registrar(ctx, eu, 'acao_pedido_criado', 'arremate', d._id, null, { pedido: p.numero, cliente: c.nome, total: totais.total })
+    await metasDepois(ctx)
+    return await pedidoSaida(ctx, p, ehAdmin(eu))
+  },
+})
+
+/** Troca itens (só enquanto Reservado e com a dinâmica aberta), envio e observação. */
+export const editarPedido = mutation({
+  args: { id: v.string(), itens: v.optional(vItens), envio: v.optional(ENVIO), obs: v.optional(v.union(v.string(), v.null())) },
+  handler: async (ctx, a) => {
+    const eu = await exigirEquipe(ctx)
+    const p = await pedidoDe(ctx, a.id)
+    const patch: Partial<Doc<'arremate_pedidos'>> = { updated_at: agora() }
+    if (a.envio !== undefined) patch.envio = a.envio
+    if (a.obs !== undefined) patch.obs = a.obs?.trim().slice(0, 200) || null
+    if (a.itens) {
+      if (p.status !== 'reservado') throw new ConvexError('Só dá para mudar os produtos enquanto o pedido está Reservado')
+      const d = (await ctx.db.get(p.dinamica_id))!
+      if (d.status !== 'aberta') throw new ConvexError('Esta dinâmica está encerrada: os produtos do pedido não podem mudar')
+      const antigos = await itensDe(ctx, p._id)
+      const novos = await normalizarItens(ctx, a.itens)
+      await trocarEstoque(ctx, mapaDosItens(antigos), novos)
+      for (const i of antigos) await ctx.db.delete(i._id)
+      Object.assign(patch, await gravarItens(ctx, p._id, novos))
+      await registrar(ctx, eu, 'acao_pedido_editado', 'arremate', p.dinamica_id, { pedido: p.numero, total: p.total }, { pedido: p.numero, total: patch.total })
+    }
+    await ctx.db.patch(p._id, patch)
+    if (a.itens) await metasDepois(ctx)
+    return await pedidoSaida(ctx, (await ctx.db.get(p._id))!, ehAdmin(eu))
+  },
+})
+
+/** Reservado → Pago → Entregue (e volta), Cancelado devolve as unidades, reabrir um cancelado confere o estoque de novo. */
+export const definirStatus = mutation({
+  args: { id: v.string(), status: STATUS },
+  handler: async (ctx, a) => {
+    const eu = await exigirEquipe(ctx)
+    const p = await pedidoDe(ctx, a.id)
+    const de: Status = p.status, para: Status = a.status
+    if (de === para) return await pedidoSaida(ctx, p, ehAdmin(eu))
+    const itens = mapaDosItens(await itensDe(ctx, p._id))
+    const t = agora()
+    const patch: Partial<Doc<'arremate_pedidos'>> = { status: para, updated_at: t }
+    if (para === 'cancelado') {
+      await trocarEstoque(ctx, itens, new Map())
+      patch.cancelado_em = t
+    } else {
+      if (de === 'cancelado') {
+        const d = (await ctx.db.get(p.dinamica_id))!
+        if (d.status !== 'aberta') throw new ConvexError('Esta dinâmica está encerrada: o pedido cancelado não pode ser reaberto')
+        await trocarEstoque(ctx, new Map(), itens)
+        patch.cancelado_em = null
       }
-      n++; total += valor
+      if (para === 'reservado') Object.assign(patch, { pago_em: null, pago_por: null, entregue_em: null })
+      if (para === 'pago') Object.assign(patch, { entregue_em: null, ...(p.pago_em ? {} : { pago_em: t, pago_por: eu._id }) })
+      if (para === 'entregue') Object.assign(patch, { entregue_em: t, ...(p.pago_em ? {} : { pago_em: t, pago_por: eu._id }) })
     }
-    total = n2(total)
-    await ctx.db.patch(f._id, { status: 'confirmada', confirmada_em: agora(), confirmada_por: eu._id })
-    await registrar(ctx, eu, 'arremate_confirmado', 'arremate', d._id, null, { dinamica: d.nome, linhas: n, total })
-    await ctx.scheduler.runAfter(0, internal.pedidos.verificarMetasAgendada, {})   // fora da transação (recalcula todas as metas)
-    return { linhas: n, total }
+    await ctx.db.patch(p._id, patch)
+    await registrar(ctx, eu, 'acao_pedido_status', 'arremate', p.dinamica_id, { pedido: p.numero, status: de }, { pedido: p.numero, status: para })
+    if (para === 'cancelado' || de === 'cancelado') await metasDepois(ctx)
+    return await pedidoSaida(ctx, (await ctx.db.get(p._id))!, ehAdmin(eu))
   },
 })
 
-export const excluirVenda = mutation({
-  args: { id: v.string() },
+// ───────────── resumo financeiro (ADM) ─────────────
+
+/**
+ * Resumo financeiro só com os pedidos novos (o histórico antigo não tem custo por venda). Cancelados não contam.
+ * `dinamica_id` restringe a uma dinâmica; `com_pedidos` devolve também cada pedido com itens (para exportar).
+ */
+export const financeiro = query({
+  args: { dinamica_id: v.optional(v.string()), com_pedidos: v.optional(v.boolean()) },
+  handler: async (ctx, { dinamica_id, com_pedidos }) => {
+    await exigirAdmin(ctx)
+    const ds = dinamica_id ? [await dinamicaDe(ctx, dinamica_id)] : await ctx.db.query('arremate_dinamicas').collect()
+    type Linha = { pedidos: number; unidades: number; faturamento: number; custo: number; recebido: number }
+    const zero = (): Linha => ({ pedidos: 0, unidades: 0, faturamento: 0, custo: 0, recebido: 0 })
+    const margem = (fat: number, custo: number) => (fat > 0 ? Math.round(10000 * (fat - custo) / fat) / 100 : null)
+    const fechar = (l: Linha) => ({ ...l, faturamento: cent(l.faturamento), custo: cent(l.custo), recebido: cent(l.recebido),
+      lucro: cent(l.faturamento - l.custo), falta_receber: cent(l.faturamento - l.recebido), margem: margem(l.faturamento, l.custo) })
+    const geral = zero()
+    const porDinamica = []
+    const porProduto = new Map<string, { produto_id: string; nome: string; unidades: number; faturamento: number; custo: number }>()
+    const pedidos = []
+    for (const d of ds.sort((x, y) => y.data.localeCompare(x.data) || y.created_at.localeCompare(x.created_at))) {
+      const l = zero()
+      for (const p of await ctx.db.query('arremate_pedidos').withIndex('por_dinamica', (q) => q.eq('dinamica_id', d._id)).collect()) {
+        if (p.status === 'cancelado') continue
+        const recebido = p.status === 'pago' || p.status === 'entregue' ? p.total : 0
+        for (const x of [l, geral]) { x.pedidos++; x.unidades += p.unidades; x.faturamento += p.total; x.custo += p.custo_total; x.recebido += recebido }
+        const itens = await itensDe(ctx, p._id)
+        for (const i of itens) {
+          const k = i.produto_id as string
+          const pp = porProduto.get(k) ?? { produto_id: k, nome: i.produto_nome, unidades: 0, faturamento: 0, custo: 0 }
+          pp.unidades += i.qtd; pp.faturamento += i.valor; pp.custo += i.custo
+          porProduto.set(k, pp)
+        }
+        if (com_pedidos) {
+          pedidos.push({ dinamica: d.nome, data: p.data, numero: p.numero, cliente_nome: p.cliente_nome, cliente_telefone: p.cliente_telefone,
+            status: p.status, envio: p.envio, unidades: p.unidades, total: p.total, custo: cent(p.custo_total), lucro: cent(p.total - p.custo_total),
+            itens: itens.map((i) => `${i.qtd}x ${i.produto_nome}`).join(', ') })
+        }
+      }
+      if (l.pedidos) porDinamica.push({ dinamica_id: d._id as string, nome: d.nome, data: d.data, status: d.status, ...fechar(l) })
+    }
+    const por_produto = [...porProduto.values()]
+      .map((x) => ({ ...x, faturamento: cent(x.faturamento), custo: cent(x.custo), lucro: cent(x.faturamento - x.custo), margem: margem(x.faturamento, x.custo) }))
+      .sort((a, b) => b.faturamento - a.faturamento || a.nome.localeCompare(b.nome, 'pt-BR'))
+    return { geral: fechar(geral), por_dinamica: porDinamica, por_produto, pedidos: com_pedidos ? pedidos : null }
+  },
+})
+
+// ───────────── configuração (Pix da mensagem) ─────────────
+
+export const config = query({
+  args: {},
+  handler: async (ctx) => {
+    await exigirEquipe(ctx)
+    const c = await ctx.db.query('acoes_config').first()
+    return { pix_chave: c?.pix_chave ?? '', pix_recebedor: c?.pix_recebedor ?? '' }
+  },
+})
+
+export const salvarConfig = mutation({
+  args: { pix_chave: v.string(), pix_recebedor: v.string() },
   handler: async (ctx, a) => {
     const eu = await exigirAdmin(ctx)
-    const vid = ctx.db.normalizeId('arremate_vendas', a.id)
-    const x = vid && (await ctx.db.get(vid))
-    if (!x) throw new ConvexError('Venda não encontrada')
-    await ctx.db.delete(x._id)
-    await registrar(ctx, eu, 'arremate_venda_excluida', 'arremate', x.dinamica_id, { cliente: x.cliente, produto: x.produto_nome, qtd: x.qtd, valor: x.valor, data: x.data }, null)
-  },
-})
-
-// ───────────── leitura da folha (usadas pela action em convex/leitura.ts) ─────────────
-
-export const dadosLeitura = internalQuery({
-  args: { folhaId: v.string() },
-  handler: async (ctx, a) => {
-    const fid = ctx.db.normalizeId('arremate_folhas', a.folhaId)
-    const f = fid && (await ctx.db.get(fid))
-    if (!f) return null
-    const itens = (await ctx.db.query('arremate_itens').withIndex('por_dinamica', (q) => q.eq('dinamica_id', f.dinamica_id)).collect())
-      .sort((x, y) => x.ordem - y.ordem)
-    const d = await ctx.db.get(f.dinamica_id)
-    const p = d?.padrao_id ? await ctx.db.get(d.padrao_id) : null
-    return { id: f._id as Id<'arremate_folhas'>, status: f.status, itens: itens.map((i) => ({ id: i._id as string, nome: i.nome, apelidos: i.apelidos })),
-      padrao: p ? { nome: p.nome, instrucoes: p.instrucoes } : null }
-  },
-})
-
-export const gravarLeitura = internalMutation({
-  args: { id: v.id('arremate_folhas'), status: v.string(), leitura: v.optional(v.any()), erro: v.union(v.string(), v.null()), modelo: v.string() },
-  handler: async (ctx, a) => {
-    await ctx.db.patch(a.id, { status: a.status, erro: a.erro?.slice(0, 500) ?? null, modelo: a.modelo, ...(a.leitura !== undefined ? { leitura: a.leitura } : {}) })
+    const campos = { pix_chave: a.pix_chave.trim().slice(0, 120), pix_recebedor: a.pix_recebedor.trim().slice(0, 120), updated_at: agora() }
+    const c = await ctx.db.query('acoes_config').first()
+    if (c) await ctx.db.patch(c._id, campos)
+    else await ctx.db.insert('acoes_config', campos)
+    await registrar(ctx, eu, 'acao_config', 'arremate', null, c ? { pix_chave: c.pix_chave } : null, { pix_chave: campos.pix_chave })
   },
 })

@@ -1,7 +1,7 @@
 /**
  * Linhas de venda (equivalente à visão v_sales_lines da v1): base de relatórios, caixa e metas.
  * Regras: só pedidos PAGOS, pela DATA DO PAGAMENTO (São Paulo); receita já com o desconto do ADM; frete nunca entra.
- * Inclui as vendas das ações no grupo (arremates), pela data da ação.
+ * Inclui as vendas das ações no grupo (histórico antigo + pedidos não cancelados), pela data da dinâmica.
  */
 import { ConvexError } from 'convex/values'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
@@ -44,24 +44,60 @@ export async function linhasVenda(ctx: Ctx, de: string, ate: string, vendedor?: 
       })
     }
   }
-  const acoes = await ctx.db.query('arremate_vendas').withIndex('por_data', (q) => q.gte('data', de).lte('data', ate)).take(LIMITE_ACOES_RELATORIO + 1)
-  if (acoes.length > LIMITE_ACOES_RELATORIO) throw new ConvexError(`Período grande demais para este relatório (mais de ${LIMITE_ACOES_RELATORIO} vendas de ações). Escolha um intervalo menor.`)
+  const acoes = await vendasAcoes(ctx, de, ate)
   const custos = new Map<string, number>()
   for (const v of acoes) {
     if (vendedor && v.criado_por !== vendedor) continue
-    let custo = 0
-    if (v.product_id) {
-      if (!custos.has(v.product_id)) {
-        custos.set(v.product_id, (await ctx.db.query('product_costs').withIndex('por_produto', (q) => q.eq('product_id', v.product_id!)).first())?.custo ?? 0)
+    let custo = v.custo
+    if (custo === null) {   // histórico antigo: custo do catálogo do site, se a venda estava ligada a um produto
+      let unit = 0
+      if (v.product_id) {
+        if (!custos.has(v.product_id)) {
+          custos.set(v.product_id, (await ctx.db.query('product_costs').withIndex('por_produto', (q) => q.eq('product_id', v.product_id!)).first())?.custo ?? 0)
+        }
+        unit = custos.get(v.product_id)!
       }
-      custo = custos.get(v.product_id)!
+      custo = unit * v.qtd
     }
     out.push({
       order_id: null, seller_id: v.criado_por ?? null, pago_em: v.created_at, dia: v.data, pago_forma: null, pago_valor: v.valor,
       product_id: v.product_id ?? null, nome: v.produto_nome?.trim() || 'Ação (sem produto)', qtd: v.qtd, receita: r2(v.valor),
-      custo: r2(custo * v.qtd), origem: 'acao', canal: null,
+      custo: r2(custo), origem: 'acao', canal: null,
     })
   }
+  return out
+}
+
+// ───────────── ações no grupo ─────────────
+
+/** Uma venda das ações no grupo: do histórico antigo (`arremate_vendas`) ou item de pedido novo não cancelado. */
+export type VendaAcao = {
+  origem: 'legado' | 'pedido'; dinamica_id: Id<'arremate_dinamicas'>; data: string; cliente: string; produto_nome: string
+  /** só no histórico antigo (produto do catálogo do site) */
+  product_id: Id<'products'> | null
+  qtd: number; valor: number
+  /** custo da venda; null = histórico antigo (quem chama decide de onde tirar) */
+  custo: number | null
+  criado_por: Id<'profiles'> | null; created_at: string; grupo: string | null; pedido_id: Id<'arremate_pedidos'> | null
+}
+
+/** Vendas das ações no grupo entre dois dias (AAAA-MM-DD, inclusive), pela data da dinâmica. Pedidos cancelados não contam. */
+export async function vendasAcoes(ctx: Ctx, de: string, ate: string): Promise<VendaAcao[]> {
+  const out: VendaAcao[] = []
+  const antigas = await ctx.db.query('arremate_vendas').withIndex('por_data', (q) => q.gte('data', de).lte('data', ate)).take(LIMITE_ACOES_RELATORIO + 1)
+  for (const v of antigas) {
+    out.push({ origem: 'legado', dinamica_id: v.dinamica_id, data: v.data, cliente: v.cliente, produto_nome: v.produto_nome, product_id: v.product_id ?? null,
+      qtd: v.qtd, valor: v.valor, custo: null, criado_por: v.criado_por ?? null, created_at: v.created_at, grupo: v.grupo ?? null, pedido_id: null })
+  }
+  const pedidos = await ctx.db.query('arremate_pedidos').withIndex('por_data', (q) => q.gte('data', de).lte('data', ate)).take(LIMITE_ACOES_RELATORIO + 1)
+  for (const p of pedidos) {
+    if (p.status === 'cancelado') continue
+    for (const it of await ctx.db.query('arremate_pedido_itens').withIndex('por_pedido', (q) => q.eq('pedido_id', p._id)).collect()) {
+      out.push({ origem: 'pedido', dinamica_id: p.dinamica_id, data: p.data, cliente: p.cliente_nome, produto_nome: it.produto_nome, product_id: null,
+        qtd: it.qtd, valor: it.valor, custo: it.custo, criado_por: p.criado_por ?? null, created_at: p.created_at, grupo: null, pedido_id: p._id })
+    }
+  }
+  if (out.length > LIMITE_ACOES_RELATORIO) throw new ConvexError(`Período grande demais para este relatório (mais de ${LIMITE_ACOES_RELATORIO} vendas de ações). Escolha um intervalo menor.`)
   return out
 }
 

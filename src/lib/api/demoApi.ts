@@ -212,7 +212,7 @@ export function createDemoApi(): Api {
   iniciar()
   return {
     mode: 'demo',
-    arremates: makeArrematesDemo(),
+    arremates: makeArrematesDemo(isAdmin),
     sorteio: makeSorteioDemo(),
     rifinha: makeRifinhaDemo(),
     ia: makeIaDemo(),

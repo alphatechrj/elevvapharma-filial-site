@@ -1,98 +1,126 @@
-import { Link, useNavigate } from 'react-router-dom'
-import { CalendarDays, ChevronRight, Gavel, Plus } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { BarChart3, Boxes, CalendarDays, ClipboardCheck, Gavel, Package, PlusCircle } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
 import { api } from '../../lib/api'
-import { brl } from '../../lib/format'
-import { Button, Card, Field, Input, Select, Sheet, Spinner, cx, toast } from '../../components/ui'
-import type { ArremateDinamica, ArrematePadrao } from '../../lib/types'
+import { Card, Select, Spinner, cx, toast } from '../../components/ui'
+import type { ReactNode } from 'react'
+import type { AcaoDetalhe, AcaoDinamica, AcoesConfig, GrupoProduto } from '../../lib/types'
+import { dataBR } from '../../../convex/lib/regras'
+import { useMe } from '../staff/StaffLayout'
+import { Lancar } from './Lancar'
+import { Conferencia } from './Conferencia'
+import { Estoque } from './Estoque'
+import { Produtos } from './Produtos'
+import { Resumo } from './Resumo'
+import { Dinamicas } from './Dinamicas'
 
-export const hojeSP = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
-export const dataBR = (iso: string) => { const [a, m, d] = iso.split('-'); return `${d}/${m}/${a}` }
+type Aba = 'lancar' | 'conferencia' | 'estoque' | 'produtos' | 'resumo' | 'dinamicas'
+const ic = 'size-4'
+const ABAS: { id: Aba; rotulo: string; icone: ReactNode; adm?: boolean; precisaDinamica?: boolean }[] = [
+  { id: 'lancar', rotulo: 'Lançar', icone: <PlusCircle className={ic} />, precisaDinamica: true },
+  { id: 'conferencia', rotulo: 'Conferência', icone: <ClipboardCheck className={ic} />, precisaDinamica: true },
+  { id: 'estoque', rotulo: 'Estoque', icone: <Boxes className={ic} /> },
+  { id: 'produtos', rotulo: 'Produtos', icone: <Package className={ic} />, adm: true },
+  { id: 'resumo', rotulo: 'Resumo', icone: <BarChart3 className={ic} />, adm: true },
+  { id: 'dinamicas', rotulo: 'Dinâmicas', icone: <CalendarDays className={ic} />, adm: true },
+]
 
-/** Lista das dinâmicas de arremate (só ADM). */
+/** Ações no grupo: controle de estoque das dinâmicas (docs/especificacao-acoes-dinamicas.md). */
 export function ArrematesPage() {
+  const me = useMe()
+  const adm = me.role === 'admin'
+  const { id } = useParams()
   const nav = useNavigate()
-  const [list, setList] = useState<ArremateDinamica[] | null>(null)
-  const [nova, setNova] = useState<{ nome: string; data: string; padrao_id: string | null } | null>(null)
-  const [padroes, setPadroes] = useState<ArrematePadrao[]>([])
-  const [busy, setBusy] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const [lista, setLista] = useState<AcaoDinamica[] | null>(null)
+  const [produtos, setProdutos] = useState<GrupoProduto[]>([])
+  const [detalhe, setDetalhe] = useState<AcaoDetalhe | null>(null)
+  const [cfg, setCfg] = useState<AcoesConfig | null>(null)
+  const [versao, setVersao] = useState(0)
 
+  const abas = ABAS.filter((a) => adm || !a.adm)
+  const pedida = params.get('aba') as Aba | null
+  const aba: Aba = abas.some((a) => a.id === pedida) ? pedida! : 'lancar'
+  const irPara = (a: Aba) => setParams(a === 'lancar' ? {} : { aba: a }, { replace: true })
+
+  // dinâmica escolhida: a do endereço; senão a aberta mais recente; senão a mais recente
+  const atual = lista ? (lista.find((d) => d.id === id) ?? lista.find((d) => d.status === 'aberta') ?? lista[0] ?? null) : null
+
+  const recarregar = useCallback(() => setVersao((v) => v + 1), [])
+  // cada recarga ignora respostas de recargas anteriores que cheguem depois (senão a tela ficaria com dados velhos)
   useEffect(() => {
-    api.arremates.listDinamicas().then(setList).catch((e) => { toast.err(e); setList([]) })
-    api.arremates.listPadroes().then(setPadroes).catch(() => {})
-  }, [])
+    let vivo = true
+    api.arremates.listDinamicas().then((r) => vivo && setLista(r)).catch((e) => { toast.err(e); if (vivo) setLista((l) => l ?? []) })
+    api.arremates.listProdutos().then((r) => vivo && setProdutos(r)).catch((e) => toast.err(e))
+    api.arremates.config().then((r) => vivo && setCfg(r)).catch(() => {})
+    return () => { vivo = false }
+  }, [versao])
+  useEffect(() => {
+    if (!atual) { setDetalhe(null); return }
+    let vivo = true
+    api.arremates.getDinamica(atual.id).then((r) => vivo && setDetalhe(r)).catch((e) => toast.err(e))
+    return () => { vivo = false }
+  }, [atual?.id, versao])   // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function criar() {
-    if (!nova || nova.nome.trim().length < 2) return toast.err(new Error('Dê um nome para a dinâmica.'))
-    setBusy(true)
-    try { const id = await api.arremates.saveDinamica(nova); nav(`/painel/arremates/${id}`) }
-    catch (e) { toast.err(e) } finally { setBusy(false) }
-  }
+  const abrir = (did: string) => nav(`/painel/arremates/${did}${aba === 'lancar' ? '' : `?aba=${aba}`}`, { replace: true })
+  const precisa = ABAS.find((a) => a.id === aba)?.precisaDinamica
 
-  if (!list) return <Spinner />
-  const hoje = hojeSP()
-  const totalHoje = list.filter((d) => d.data === hoje).reduce((s, d) => s + (d.total ?? 0), 0)
-
+  if (!lista) return <Spinner />
   return (
     <div className="mx-auto max-w-2xl">
-      <div className="mb-1 flex items-center justify-between gap-3">
-        <h1 className="font-display text-2xl">Ações no grupo</h1>
-        <Button size="sm" onClick={() => setNova({ nome: '', data: hoje, padrao_id: padroes[0]?.id ?? null })}><Plus className="size-4" /> Nova dinâmica</Button>
-      </div>
-      <p className="mb-4 text-xs text-white/45">Dinâmicas do grupo do WhatsApp. O valor é sempre o preço da dinâmica e o estoque do catálogo não muda.</p>
-
-      {totalHoje > 0 && (
-        <Card className="mb-3 flex items-center justify-between text-sm">
-          <span className="text-white/60">Ações confirmadas hoje</span>
-          <b className="font-display text-lg text-gold">{brl(totalHoje)}</b>
-        </Card>
-      )}
-
-      {list.length === 0 ? (
-        <Card className="py-10 text-center text-sm text-white/50">
-          <Gavel className="mx-auto mb-2 size-8 text-white/25" />
-          Nenhuma dinâmica ainda. Toque em <b>Nova dinâmica</b> para começar.
-        </Card>
-      ) : (
-        <div className="flex flex-col gap-2">
-          {list.map((d) => (
-            <Link key={d.id} to={`/painel/arremates/${d.id}`}>
-              <Card className="flex items-center gap-3 p-3 active:bg-white/5">
-                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-cyan-400/10 text-cyan-300 ring-1 ring-cyan-400/25"><Gavel className="size-5" /></span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{d.nome}</span>
-                  <span className="flex items-center gap-1.5 text-xs text-white/45">
-                    <CalendarDays className="size-3.5" /> {dataBR(d.data)} · {d.linhas ?? 0} {d.linhas === 1 ? 'venda' : 'vendas'}
-                    {d.status === 'encerrada' && <span className="text-white/35">· encerrada</span>}
-                  </span>
-                </span>
-                <span className={cx('font-display text-base', (d.total ?? 0) > 0 ? 'text-gold' : 'text-white/35')}>{brl(d.total ?? 0)}</span>
-                <ChevronRight className="size-4 text-white/30" />
-              </Card>
-            </Link>
-          ))}
+      <header className="mb-4 flex flex-col gap-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <h1 className="font-display text-2xl">Ações no grupo</h1>
+          {atual && (
+            <span className={cx('flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs ring-1',
+              atual.status === 'aberta' ? 'bg-emerald-400/10 text-emerald-200 ring-emerald-400/30' : 'bg-white/5 text-white/50 ring-white/10')}>
+              <span className={cx('size-1.5 rounded-full', atual.status === 'aberta' ? 'bg-emerald-400' : 'bg-white/40')} />
+              {atual.status === 'aberta' ? 'Aberta' : 'Encerrada'}
+            </span>
+          )}
         </div>
-      )}
 
-      <Sheet open={!!nova} onClose={() => !busy && setNova(null)} title="Nova dinâmica">
-        {nova && (
-          <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); criar() }}>
-            <Field label="Nome"><Input autoFocus maxLength={80} placeholder="Ex.: Ação de sexta" value={nova.nome} onChange={(e) => setNova({ ...nova, nome: e.target.value })} /></Field>
-            <Field label="Data" hint="As vendas confirmadas entram no dashboard deste dia."><Input type="date" value={nova.data} onChange={(e) => setNova({ ...nova, data: e.target.value })} /></Field>
-            {padroes.length > 0 && (
-              <Field label="Padrão de anotação da folha" hint={padroes.find((p) => p.id === nova.padrao_id)?.descricao}>
-                <Select value={nova.padrao_id ?? ''} onChange={(e) => setNova({ ...nova, padrao_id: e.target.value || null })}>
-                  {padroes.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
-                </Select>
-              </Field>
-            )}
-            <div className="flex gap-2">
-              <Button type="button" variant="ghost" className="flex-1" onClick={() => setNova(null)} disabled={busy}>Cancelar</Button>
-              <Button type="submit" className="flex-1" loading={busy}>Criar e cadastrar itens</Button>
-            </div>
-          </form>
+        {lista.length > 0 && (
+          <div className="relative">
+            <CalendarDays className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-gold/80" />
+            <label className="sr-only" htmlFor="sel-dinamica">Dinâmica</label>
+            <Select id="sel-dinamica" className="pl-10 font-medium" value={atual?.id ?? ''} onChange={(e) => abrir(e.target.value)}>
+              {lista.map((d) => <option key={d.id} value={d.id}>{d.nome} · {dataBR(d.data)}{d.status === 'encerrada' ? ' · encerrada' : ''}</option>)}
+            </Select>
+          </div>
         )}
-      </Sheet>
+
+        <nav className={cx('grid gap-1 rounded-2xl bg-white/[0.03] p-1 ring-1 ring-white/[0.07]', abas.length > 3 ? 'grid-cols-3 sm:grid-cols-6' : 'grid-cols-3')}
+          role="tablist" aria-label="Seções das ações no grupo">
+          {abas.map((a) => (
+            <button key={a.id} role="tab" aria-selected={aba === a.id} onClick={() => irPara(a.id)}
+              className={cx('flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 text-[13px] font-medium transition',
+                aba === a.id ? 'bg-gold/15 text-cyan-100 ring-1 ring-gold/45' : 'text-white/55 hover:bg-white/[0.04] hover:text-white/80')}>
+              {a.icone}{a.rotulo}
+            </button>
+          ))}
+        </nav>
+      </header>
+
+      {precisa && !atual ? (
+        <Card className="py-10 text-center text-sm text-white/55">
+          <Gavel className="mx-auto mb-3 size-9 text-gold/40" />
+          {adm ? <>Nenhuma dinâmica ainda. Crie a primeira em <button className="text-cyan-300 underline" onClick={() => irPara('dinamicas')}>Dinâmicas</button>.</>
+            : 'Nenhuma dinâmica aberta. Peça ao ADM para abrir uma.'}
+        </Card>
+      ) : precisa && (!detalhe || detalhe.dinamica.id !== atual!.id) ? <Spinner /> : (
+        <>
+          {aba === 'lancar' && <Lancar dinamica={atual!} produtos={produtos} cfg={cfg} onSalvo={recarregar} />}
+          {aba === 'conferencia' && <Conferencia detalhe={detalhe!} produtos={produtos} cfg={cfg} onMudou={recarregar} />}
+          {aba === 'estoque' && <Estoque produtos={produtos} />}
+          {aba === 'produtos' && adm && <Produtos produtos={produtos} onMudou={recarregar} />}
+          {aba === 'resumo' && adm && <Resumo versao={versao} dinamicas={lista} />}
+          {aba === 'dinamicas' && adm && (
+            <Dinamicas lista={lista} atual={atual?.id ?? null} detalhe={detalhe} cfg={cfg} onAbrir={abrir}
+              onMudou={(novo) => { if (novo) abrir(novo); recarregar() }} />
+          )}
+        </>
+      )}
     </div>
   )
 }

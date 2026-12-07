@@ -52,7 +52,7 @@ const RUIDO=/Failed to load resource|net::ERR|viacep|nominatim|photon|brasilapi|
  // ========== VENDEDOR ==========
  const v=await novoCtx(); await v.goto(B+'/login'); await v.waitForSelector('text=Modo demonstração'); await v.click('button:has-text("Bruno")'); await v.waitForTimeout(1000);
  ok('V01 login do vendedor leva aos pedidos', /\/painel\/pedidos/.test(v.url()), v.url().replace(B,''));
- for (const r of ['dashboard','produtos','config','equipe','caixa','metas','historico','centros','conteudo','categorias','arremates','erros-frete']) { await v.goto(B+'/painel/'+r); await v.waitForTimeout(700); ok('V02 vendedor NÃO acessa /painel/'+r, /\/painel\/pedidos/.test(v.url()), v.url().replace(B,'')); }
+ for (const r of ['dashboard','produtos','config','equipe','caixa','metas','historico','centros','conteudo','categorias','erros-frete']) { await v.goto(B+'/painel/'+r); await v.waitForTimeout(700); ok('V02 vendedor NÃO acessa /painel/'+r, /\/painel\/pedidos/.test(v.url()), v.url().replace(B,'')); }
  for (const r of ['pedidos','novo','links','relatorios']) { v.erros.length=0; await v.goto(B+'/painel/'+r); await v.waitForTimeout(1000); ok('V03 vendedor acessa /painel/'+r, v.url().includes('/painel/'+r) && v.erros.length===0, v.erros.join('|')); }
  for (const rota of ['/sorteio-admin','/rifinha-admin']) { await v.goto(B+rota); await v.waitForTimeout(1200); ok('V04 vendedor não acessa '+rota, /\/painel\/pedidos/.test(v.url()), v.url().replace(B,'')); }
  // sem login

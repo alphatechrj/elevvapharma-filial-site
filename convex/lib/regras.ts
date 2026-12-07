@@ -25,7 +25,7 @@ export function precoUnitario(p: Pick<Doc<'products'>, 'preco_venda' | 'qtd_atac
 }
 
 export type OpcaoOferta = { qtd: number; preco_total: number }
-const cent = (n: number) => Math.round(n * 100) / 100
+export const cent = (n: number) => Math.round(n * 100) / 100
 
 /** Opções da oferta progressiva do produto, em ordem de quantidade (null = sem oferta). */
 export function opcoesOferta(p: Pick<Doc<'products'>, 'oferta_progressiva'>): OpcaoOferta[] | null {
@@ -148,3 +148,9 @@ export const haversineKm = (a: { lat: number; lng: number }, b: { lat: number; l
   const s = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2
   return 2 * R * Math.asin(Math.sqrt(s))
 }
+
+// ───────────── auxiliares usados pelas Ações no grupo (iguais aos da matriz) ─────────────
+export const semAcento = (t: unknown) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+export const telefoneValido = (t: unknown) => { const d = brPhone(t); return d.length >= 10 && d.length <= 13 }
+/** AAAA-MM-DD → DD/MM/AAAA */
+export const dataBR = (dia: string) => dia.split('-').reverse().join('/')

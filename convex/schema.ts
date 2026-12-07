@@ -225,4 +225,37 @@ export default defineSchema({
     product_id: nulo(v.id('products')), produto_nome: v.string(), cliente: v.string(), qtd: v.number(), preco_unit: v.number(),
     valor: v.number(), linha_ref: v.string(), data: v.string(), grupo: texto, obs: texto, criado_por: nulo(v.id('profiles')), created_at: v.string(),
   }).index('por_dinamica', ['dinamica_id']).index('por_data', ['data']).index('por_folha', ['folha_id']),
+
+  // ───────────── Ações no grupo: controle de estoque das dinâmicas (docs/especificacao-acoes-dinamicas.md) ─────────────
+  // Estoque PRÓPRIO do grupo, separado do catálogo do site. `arremate_itens/folhas/vendas` acima viraram histórico (só leitura).
+  /** Produto do grupo. `estoque` = unidades que entraram − unidades em pedidos não cancelados (mantido pelas mutações). */
+  grupo_produtos: defineTable({
+    nome: v.string(), unidades_por_caixa: v.number(), preco_venda: v.number(), estoque_minimo: v.number(), ativo: v.boolean(),
+    estoque: v.number(),
+    /** somas de todas as entradas: custo médio ponderado = custo_entrado ÷ unidades_entradas */
+    unidades_entradas: v.number(), custo_entrado: v.number(),
+    created_at: v.string(), updated_at: v.string(),
+  }),
+  /** Compra (entrada de estoque): caixas e/ou unidades avulsas. */
+  grupo_entradas: defineTable({
+    data: v.string(), produto_id: v.id('grupo_produtos'), caixas: v.number(), unidades_avulsas: v.number(), custo_caixa: v.number(),
+    unidades: v.number(), custo_unitario: v.number(), criado_por: nulo(v.id('profiles')), created_at: v.string(),
+  }).index('por_produto', ['produto_id']).index('por_data', ['data']),
+  /** Pedido de uma dinâmica ("eu quero"). Reservado já baixa o estoque; cancelado devolve. */
+  arremate_pedidos: defineTable({
+    dinamica_id: v.id('arremate_dinamicas'), numero: v.number(), data: v.string(),
+    customer_id: v.id('customers'), cliente_nome: v.string(), cliente_telefone: v.string(),
+    status: v.union(v.literal('reservado'), v.literal('pago'), v.literal('entregue'), v.literal('cancelado')),
+    envio: nulo(v.union(v.literal('motoboy'), v.literal('sedex'))), obs: texto,
+    total: v.number(), custo_total: v.number(), unidades: v.number(),
+    pago_em: data, pago_por: nulo(v.id('profiles')), entregue_em: data, cancelado_em: data,
+    criado_por: nulo(v.id('profiles')), created_at: v.string(), updated_at: v.string(),
+  }).index('por_dinamica', ['dinamica_id', 'numero']).index('por_data', ['data']).index('por_pago_em', ['pago_em']),
+  /** Item do pedido: preço e custo GRAVADOS na venda (mudar o preço do produto não altera pedidos antigos). */
+  arremate_pedido_itens: defineTable({
+    pedido_id: v.id('arremate_pedidos'), produto_id: v.id('grupo_produtos'), produto_nome: v.string(), qtd: v.number(),
+    preco_unit: v.number(), custo_unit: v.number(), valor: v.number(), custo: v.number(),
+  }).index('por_pedido', ['pedido_id']).index('por_produto', ['produto_id']),
+  /** Documento único: chave Pix usada na mensagem do WhatsApp. */
+  acoes_config: defineTable({ pix_chave: v.string(), pix_recebedor: v.string(), updated_at: v.string() }),
 })

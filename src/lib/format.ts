@@ -157,6 +157,18 @@ export const ACTION_LABEL: Record<string, string> = {
   mensagem_rastreio_aberta: 'Abriu a mensagem de rastreio',
   arremate_confirmado: 'Confirmou folha de ação no grupo',
   arremate_venda_excluida: 'Excluiu venda de ação no grupo',
+  acao_pedido_criado: 'Lançou pedido de ação no grupo',
+  acao_pedido_editado: 'Editou pedido de ação no grupo',
+  acao_pedido_status: 'Mudou status de pedido de ação no grupo',
+  acao_cliente_cadastrado: 'Cadastrou cliente (ação no grupo)',
+  acao_produto_criado: 'Cadastrou produto do grupo',
+  acao_produto_editado: 'Editou produto do grupo',
+  acao_entrada: 'Registrou compra (estoque do grupo)',
+  acao_entrada_excluida: 'Excluiu compra (estoque do grupo)',
+  acao_dinamica_criada: 'Criou dinâmica',
+  acao_dinamica_editada: 'Editou dinâmica',
+  acao_dinamica_excluida: 'Excluiu dinâmica',
+  acao_config: 'Alterou o Pix das ações no grupo',
   excluir_produto: 'Excluiu produto',
 }
 
@@ -176,3 +188,15 @@ export const waPhone = (tel: string) => waDigits(digits(tel))
 
 export const slugify = (s: string) =>
   s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
+
+/** "1.234,56" | "1234.56" | "849,9" -> 1234.56 (2 casas). Vazio ou inválido -> NaN. */
+export function parseBRL(v: string): number {
+  const s = String(v ?? '').replace(/[R$\s]/g, '')
+  if (!s) return NaN
+  // só ponto: decimal quando há um único ponto com 1 ou 2 casas ("370.5", "370.00"); senão é milhar ("1.500" = 1500)
+  const norm = s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : /^\d+\.\d{1,2}$/.test(s) ? s : s.replace(/\./g, '')
+  const n = Number(norm)
+  return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN
+}
+/** 1234.5 -> "1234,50" (para preencher um campo de texto) */
+export const toInputBRL = (n: number) => (Number.isFinite(n) ? n.toFixed(2).replace('.', ',') : '')

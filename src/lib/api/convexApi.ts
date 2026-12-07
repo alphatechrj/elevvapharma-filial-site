@@ -311,49 +311,40 @@ export function createConvexApi(url: string, siteUrl: string): Api {
     },
   }
 
-  const sha256 = async (file: Blob) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer())))
-    .map((b) => b.toString(16).padStart(2, '0')).join('')
   const toBase64 = (blob: Blob) => new Promise<string>((ok, err) => {
     const r = new FileReader()
     r.onload = () => ok(String(r.result).split(',')[1] ?? '')
     r.onerror = () => err(new Error('Não consegui preparar a imagem.'))
     r.readAsDataURL(blob)
   })
-  const ehHeic = (f: File) => /heic|heif/i.test(f.type) || /\.(heic|heif)$/i.test(f.name)
-
   const arremates: ArrematesApi = {
     async resumo(from, to) { return q(fn.arremates.resumo, { de: from, ate: to }) },
-    async listPadroes() { return q(fn.arremates.padroes) },
     async listDinamicas() { return q(fn.arremates.dinamicas) },
     async getDinamica(id) { return q(fn.arremates.detalhe, { id }) },
     async saveDinamica(d) {
-      return m(fn.arremates.salvarDinamica, { ...(d.id ? { id: d.id } : {}), nome: d.nome, data: d.data, status: d.status,
-        ...(d.padrao_id !== undefined ? { padrao_id: d.padrao_id } : {}) })
+      return soAdm(m(fn.arremates.salvarDinamica, { ...(d.id ? { id: d.id } : {}), nome: d.nome, data: d.data, ...(d.status ? { status: d.status } : {}) }))
     },
-    async deleteDinamica(id) { await m(fn.arremates.excluirDinamica, { id }) },
-    async saveItem(i) {
-      await m(fn.arremates.salvarItem, { ...(i.id ? { id: i.id } : {}), dinamica_id: i.dinamica_id, product_id: i.product_id ?? null, nome: i.nome,
-        apelidos: i.apelidos ?? [], qtd_disponivel: i.qtd_disponivel, preco: i.preco, ordem: i.ordem ?? 0 })
+    async deleteDinamica(id) { await soAdm(m(fn.arremates.excluirDinamica, { id })) },
+    async listProdutos() { return q(fn.arremates.produtos) },
+    async saveProduto(p) { return soAdm(m(fn.arremates.salvarProduto, { ...(p.id ? { id: p.id } : {}), nome: p.nome, unidades_por_caixa: p.unidades_por_caixa,
+      preco_venda: p.preco_venda, estoque_minimo: p.estoque_minimo, ativo: p.ativo })) },
+    async listEntradas() { return soAdm(q(fn.arremates.entradas)) },
+    async registrarEntrada(e) { await soAdm(m(fn.arremates.registrarEntrada, e)) },
+    async excluirEntrada(id) { await soAdm(m(fn.arremates.excluirEntrada, { id })) },
+    async buscarClientes(termo) { return q(fn.arremates.buscarClientes, { termo }) },
+    async cadastrarCliente(nome, telefone) { return m(fn.arremates.cadastrarCliente, { nome, telefone }) },
+    async criarPedido(p) {
+      return m(fn.arremates.criarPedido, { dinamica_id: p.dinamica_id, customer_id: p.customer_id, itens: p.itens,
+        ...(p.envio !== undefined ? { envio: p.envio } : {}), ...(p.obs !== undefined ? { obs: p.obs } : {}) })
     },
-    async deleteItem(id) { await m(fn.arremates.excluirItem, { id }) },
-    async enviarFoto(dinamicaId, file) {
-      const hash = await sha256(file)
-      if (await q<boolean>(fn.arremates.fotoJaEnviada, { hash })) throw new Error('Esta foto já foi enviada antes. A mesma folha não pode ser registrada duas vezes.')
-      const tipo = file.type || (ehHeic(file) ? 'image/heic' : 'image/jpeg')
-      const storageId = await enviarArquivo(await m<string>(fn.arremates.urlEnvio), new Blob([file], { type: tipo }))
-      return m(fn.arremates.registrarFoto, { dinamicaId, storageId, hash, tipo })
+    async editarPedido(id, mud) {
+      return m(fn.arremates.editarPedido, { id, ...(mud.itens ? { itens: mud.itens } : {}), ...(mud.envio !== undefined ? { envio: mud.envio } : {}),
+        ...(mud.obs !== undefined ? { obs: mud.obs } : {}) })
     },
-    async criarFolhaManual(dinamicaId) { return m(fn.arremates.criarFolhaManual, { dinamicaId }) },
-    async urlFoto(path) { return q(fn.arremates.urlFoto, { path }) },
-    async confirmarFolha(folhaId, linhas) {
-      const payload = linhas.filter((l) => !l.ignorar).map((l) => ({
-        ref: l.ref, item_id: l.livre ? null : l.item_id, cliente: l.cliente, qtd: l.qtd, grupo: l.grupo ?? '', obs: l.obs ?? '',
-        valor: l.livre ? l.valor ?? null : null, produto_lido: l.livre ? l.produto_lido ?? '' : '',
-      }))
-      return m(fn.arremates.confirmar, { folhaId, linhas: payload })
-    },
-    async descartarFolha(folha) { await m(fn.arremates.descartarFolha, { id: folha.id }) },
-    async excluirVenda(id) { await m(fn.arremates.excluirVenda, { id }) },
+    async definirStatus(id, status) { return m(fn.arremates.definirStatus, { id, status }) },
+    async financeiro(filtro = {}) { return soAdm(q(fn.arremates.financeiro, filtro)) },
+    async config() { return q(fn.arremates.config) },
+    async salvarConfig(c) { await soAdm(m(fn.arremates.salvarConfig, c)) },
   }
 
   const relatorios: Partial<Api> = {

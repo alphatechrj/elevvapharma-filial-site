@@ -39,7 +39,6 @@ const RifinhaPage = load(() => import('./features/rifinha/RifinhaPage'), 'Rifinh
 const RifinhaAdminPage = load(() => import('./features/rifinha/RifinhaAdminPage'), 'RifinhaAdminPage')
 const SorteioAdminPage = load(() => import('./features/sorteio/SorteioAdminPage'), 'SorteioAdminPage')
 const IAPage = load(() => import('./features/ia/IAPage'), 'IAPage')
-const DinamicaPage = load(() => import('./features/arremates/DinamicaPage'), 'DinamicaPage')
 
 /** Endereço que não existe: antes ia sempre para a loja. Agora parecidos com as dinâmicas (/rifa, /rifinha. ,
  *  /Rifinha!, /lista…) levam para a página certa; o resto continua indo para a loja. */
@@ -107,7 +106,7 @@ export default function App() {
             <Route path="centros" element={<CentersPage />} />
             <Route path="erros-frete" element={<ShippingErrorsPage />} />
             <Route path="arremates" element={<ArrematesPage />} />
-            <Route path="arremates/:id" element={<DinamicaPage />} />
+            <Route path="arremates/:id" element={<ArrematesPage />} />
           </Route>
           <Route path="admin/*" element={<Navigate to="/painel/dashboard" replace />} />
           <Route path="*" element={<RotaDesconhecida />} />

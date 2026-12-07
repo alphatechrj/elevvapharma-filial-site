@@ -14,7 +14,7 @@ import { agora, exigirAdmin, exigirEquipe, perfilLogado, registrar } from './lib
 import { avisar, config, devolverEstoque, expediente } from './lib/base'
 import { saida } from './lib/doc'
 import { brl, diaSP, estaPago, minutosUteisEntre, primeiroNome, ROTULO_STATUS, somarMinutosUteis } from './lib/regras'
-import { limitesISO, verificarMetas } from './lib/vendas'
+import { limitesISO, vendasAcoes, verificarMetas } from './lib/vendas'
 import { criarPedidoInterno, momento, vAgora, vPedidoEntrada } from './loja'
 import { vPay, vStatus } from './schema'
 
@@ -424,7 +424,7 @@ export const dashboard = query({
     const semMedidas = produtos.filter((p) => p.ativo && !(Number(p.peso_g) > 0 && Number(p.altura_cm) > 0 && Number(p.largura_cm) > 0 && Number(p.comprimento_cm) > 0))
     const ontem = new Date(msAgora - 24 * 3600_000).toISOString()
     const erros = await ctx.db.query('shipping_errors').withIndex('por_criacao', (q) => q.gt('created_at', ontem)).collect()
-    const acoes = await ctx.db.query('arremate_vendas').withIndex('por_data', (q) => q.eq('data', hoje)).collect()
+    const acoes = await vendasAcoes(ctx, hoje, hoje)
     const soma = (xs: number[]) => Math.round(xs.reduce((s, x) => s + x, 0) * 100) / 100
     return {
       pedidos_hoje: validos.length,
@@ -435,7 +435,7 @@ export const dashboard = query({
       frete_pendentes: recentes.filter((o) => o.frete_pendente && !['cancelado', 'reserva_expirada', 'entregue'].includes(o.status)).length,
       produtos_sem_medidas: semMedidas.length,
       erros_frete_24h: erros.length,
-      arremate_hoje: soma(acoes.map((x) => x.valor)), arremate_linhas_hoje: acoes.length,
+      arremate_hoje: soma(acoes.map((x) => x.valor)), arremate_linhas_hoje: new Set(acoes.map((x) => x.pedido_id ?? x.created_at + x.cliente)).size,
       arremate_dinamicas_hoje: new Set(acoes.map((x) => x.dinamica_id)).size,
     }
   },

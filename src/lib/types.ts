@@ -274,63 +274,101 @@ export interface DashboardStats {
   arremate_dinamicas_hoje?: number
 }
 
-// ---------- Vendas de Arremate (dinâmicas do grupo do WhatsApp) ----------
-export interface ArremateDinamica {
+// ---------- Ações no grupo: controle de estoque das dinâmicas (docs/especificacao-acoes-dinamicas.md) ----------
+export interface AcaoDinamica {
   id: string
   data: string // AAAA-MM-DD
   nome: string
   status: 'aberta' | 'encerrada'
-  padrao_id?: string | null
   created_at: string
-  /** calculados na listagem */
-  total?: number
+  /** calculados na listagem: pedidos não cancelados, vendas do histórico antigo e o total das duas */
+  pedidos?: number
   linhas?: number
+  total?: number
 }
-export interface ArremateItem {
+/** Produto do grupo (estoque próprio, separado do site). Campos de custo só chegam para o ADM. */
+export interface GrupoProduto {
   id: string
-  dinamica_id: string
-  product_id: string | null
   nome: string
-  apelidos: string[]
-  qtd_disponivel: number
-  preco: number
-  ordem: number
+  unidades_por_caixa: number
+  preco_venda: number
+  estoque_minimo: number
+  ativo: boolean
+  estoque: number
+  custo_medio?: number
+  unidades_entradas?: number
+  lucro_unidade?: number
+  margem?: number | null
 }
-export interface ArremateLinha {
-  ref: string
-  cliente: string
-  produto_lido: string
+export interface GrupoEntrada {
+  id: string
+  data: string
+  produto_id: string
+  produto_nome: string
+  caixas: number
+  unidades_avulsas: number
+  custo_caixa: number
+  unidades: number
+  custo_unitario: number
+  custo_total: number
+  created_at: string
+}
+export type AcaoStatus = 'reservado' | 'pago' | 'entregue' | 'cancelado'
+export type AcaoEnvio = 'motoboy' | 'sedex'
+export interface AcaoPedidoItem {
+  id: string
+  produto_id: string
+  produto_nome: string
   qtd: number
-  item_id: string | null
-  confianca?: 'alta' | 'media' | 'baixa'
-  /** a linha tem o visto (✓) na folha */
-  marcada?: boolean
-  /** nome ou linha riscado na folha */
-  riscada?: boolean
-  /** cabeçalho da coluna na folha (ex.: RS, SP) */
-  grupo?: string
-  /** anotação da linha (ex.: sedex) */
-  obs?: string
-  /** marcada para não salvar */
-  ignorar?: boolean
-  /** lançar sem produto: vale o valor digitado (total da linha) */
-  livre?: boolean
-  valor?: number | null
+  preco_unit: number
+  valor: number
+  /** só ADM */
+  custo_unit?: number
+  custo?: number
 }
-/** Como a folha é escrita (ex.: "Padrão 1"). O texto vai junto para o leitor. */
-export interface ArrematePadrao { id: string; nome: string; descricao: string; ativo: boolean; ordem: number }
-export interface ArremateLeitura { legivel: boolean; observacao: string; linhas: ArremateLinha[]; modelo?: string }
-export interface ArremateFolha {
+export interface AcaoPedido {
   id: string
   dinamica_id: string
-  origem: 'foto' | 'manual'
-  foto_path: string | null
-  status: 'enviada' | 'lida' | 'falhou' | 'confirmada'
-  leitura: ArremateLeitura | null
-  erro: string | null
+  numero: number
+  data: string
+  customer_id: string
+  cliente_nome: string
+  cliente_telefone: string
+  status: AcaoStatus
+  envio: AcaoEnvio | null
+  obs: string | null
+  total: number
+  unidades: number
+  /** só ADM */
+  custo_total?: number
+  pago_em: string | null
+  entregue_em: string | null
+  cancelado_em: string | null
   created_at: string
-  confirmada_em: string | null
+  updated_at: string
+  itens: AcaoPedidoItem[]
 }
+export interface AcaoCliente { id: string; nome: string; telefone: string; existente?: boolean }
+export interface AcaoFinanceiroLinha {
+  pedidos: number; unidades: number; faturamento: number; custo: number; lucro: number; margem: number | null; recebido: number; falta_receber: number
+}
+export interface AcaoFinanceiroProduto {
+  produto_id: string; nome: string; unidades: number; faturamento: number; custo: number; lucro: number; margem: number | null
+}
+/** Pedido (não cancelado) na exportação do resumo. */
+export interface AcaoFinanceiroPedido {
+  dinamica: string; data: string; numero: number; cliente_nome: string; cliente_telefone: string; status: AcaoStatus
+  envio: AcaoEnvio | null; unidades: number; total: number; custo: number; lucro: number; itens: string
+}
+export interface AcaoFinanceiro {
+  geral: AcaoFinanceiroLinha
+  por_dinamica: (AcaoFinanceiroLinha & { dinamica_id: string; nome: string; data: string; status: string })[]
+  por_produto: AcaoFinanceiroProduto[]
+  /** só quando pedido com `com_pedidos` */
+  pedidos: AcaoFinanceiroPedido[] | null
+}
+export interface AcoesConfig { pix_chave: string; pix_recebedor: string }
+/** Venda do histórico antigo (lançada por folha, antes do controle de estoque). Só leitura. */
 export interface ArremateVenda {
   id: string
   dinamica_id: string
@@ -355,7 +393,7 @@ export interface DashboardAcoes {
   top_clientes: { cliente: string; total: number; itens: number }[]
   por_dinamica: { nome: string; data: string; total: number; itens: number }[]
 }
-export interface ArremateDetalhe { dinamica: ArremateDinamica; itens: ArremateItem[]; folhas: ArremateFolha[]; vendas: ArremateVenda[] }
+export interface AcaoDetalhe { dinamica: AcaoDinamica; pedidos: AcaoPedido[]; vendas_antigas: ArremateVenda[] }
 
 // ---------- Frete ----------
 export interface ShippingCenter {
