@@ -113,14 +113,6 @@ export function ContentPage() {
         <Input value={c.role_texto} onChange={(e) => up('role_texto', e.target.value)} />
       </Section>
 
-      <Section title="Título do catálogo">
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="Selo"><Input value={c.catalogo_selo} onChange={(e) => up('catalogo_selo', e.target.value)} /></Field>
-          <Field label="Título"><Input value={c.catalogo_titulo} onChange={(e) => up('catalogo_titulo', e.target.value)} /></Field>
-          <Field label="Palavra com brilho"><Input value={c.catalogo_titulo_destaque} onChange={(e) => up('catalogo_titulo_destaque', e.target.value)} /></Field>
-        </div>
-        <Field label="Subtítulo"><Input value={c.catalogo_subtitulo} onChange={(e) => up('catalogo_subtitulo', e.target.value)} /></Field>
-      </Section>
 
       <Section title="Rodapé e redes">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

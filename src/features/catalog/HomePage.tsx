@@ -9,7 +9,7 @@ import { useCart, useCatalog, stockState } from '../../lib/store'
 import { brl } from '../../lib/format'
 import { ProductVisual, ICONS } from '../../components/ProductVisual'
 import { Button, Empty, Sheet, Spinner, cx, toast } from '../../components/ui'
-import { Marquee, SectionTitle, TiltCard } from '../../components/fx'
+import { Marquee, TiltCard } from '../../components/fx'
 import { StockTag } from './StockTag'
 import { PriceTier } from './PriceTier'
 import type { Category, Product, Reservation } from '../../lib/types'
@@ -139,7 +139,8 @@ export function HomePage() {
       {/* CATÁLOGO */}
       {loaded ? (
       <section id="catalogo" className="scroll-mt-24">
-        <SectionTitle kicker={ct.catalogo_selo} title={<>{ct.catalogo_titulo} <span className="shimmer">{ct.catalogo_titulo_destaque}</span></>} sub={ct.catalogo_subtitulo} />
+        {/* sem o título grande: o cliente chega direto aos produtos (o título fica só para leitor de tela e buscadores) */}
+        <h2 className="sr-only">{ct.catalogo_titulo} {ct.catalogo_titulo_destaque}</h2>
 
         <div className="sticky top-[84px] z-30 -mx-1 mb-4 rounded-2xl bg-ink/70 p-1 backdrop-blur-xl">
           <div className="relative flex gap-2">
