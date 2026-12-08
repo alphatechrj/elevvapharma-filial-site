@@ -100,7 +100,8 @@ export function PublicLayout() {
         </motion.div>
       </header>
 
-      <main className={cx('px-4 pt-6', compra ? 'pb-4' : 'pb-6')}>
+      {/* altura mínima: enquanto os produtos carregam, o rodapé já fica abaixo da dobra e não "pula" quando o conteúdo chega (CLS) */}
+      <main className={cx('min-h-[calc(100svh-5rem)] px-4 pt-6', compra ? 'pb-4' : 'pb-6')}>
         <Outlet />
       </main>
 
