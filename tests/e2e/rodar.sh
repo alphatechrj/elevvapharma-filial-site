@@ -24,8 +24,10 @@ else for a in "$@"; do for f in tests/e2e/*"$a"*.test.cjs; do [ -e "$f" ] && [[ 
 [ ${#arquivos[@]} -gt 0 ] || { echo "Nenhum teste com esse nome."; exit 2; }
 for f in "${arquivos[@]}"; do
   nome=$(basename "$f" .test.cjs)
-  timeout 170 node "$f" >"$E2E_OUT/$nome.out" 2>&1
+  timeout 170 node "$f" >"$E2E_OUT/$nome.out" 2>&1; saida=$?
   r=$(grep -h "^TOTAL" "$E2E_OUT/$nome.out" | tail -1); n=$(grep -c '^FALHA' "$E2E_OUT/$nome.out"); e=$(grep -c '^ERRO' "$E2E_OUT/$nome.out")
+  # teste que quebrou (exceção) ou passou do tempo também conta como erro, mesmo sem linha FALHA/ERRO
+  [ "$saida" = 0 ] || { [ "$e" = 0 ] && [ "$n" = 0 ] && e=1; [ "$saida" = 124 ] && r="${r:-tempo esgotado}"; }
   printf "%-34s %s | %s falha(s) %s erro(s)\n" "$nome" "${r:-sem total}" "$n" "$e"; total=$((total+1)); [ "$n" != 0 ] || [ "$e" != 0 ] && falhas=$((falhas+1))
 done
 echo "---- $total arquivos, $falhas com problema. Saídas em $E2E_OUT"
