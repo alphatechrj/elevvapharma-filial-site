@@ -462,7 +462,14 @@ export function createDemoApi(): Api {
       }
       if (status === 'em_entrega' || status === 'enviado') throw new Error('Use "Liberar envio"')
       if (!allowed[o.status]?.includes(status)) throw new Error(`Mudança de status não permitida`)
-      if (status === 'cancelado') { restoreStock(o); o.reservado_ate = null; log('cancelar_pedido', 'pedido', o.codigo, { status: o.status }, { status, nota }) }
+      if (status === 'cancelado') {
+        // cancelar = excluir por completo (igual ao servidor): o estoque volta e o pedido some; só fica a linha de auditoria
+        if (o.etiqueta_id && o.etiqueta_status && o.etiqueta_status !== 'canceled') throw new Error('Este pedido tem etiqueta do SuperFrete. Cancele a etiqueta antes de cancelar o pedido.')
+        restoreStock(o)
+        db.orders.splice(db.orders.indexOf(o), 1)
+        log('excluir_pedido', 'pedido', o.codigo, { status: o.status, cliente: o.cliente_nome, total: o.total, pago_valor: o.pago_valor ?? null }, { excluido: true, nota: nota ?? null })
+        save(); return
+      }
       history(o, o.status, status, nota ?? null)
       o.status = status; o.updated_at = now()
       save()

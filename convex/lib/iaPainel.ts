@@ -159,6 +159,7 @@ export async function prepararPainel(ctx: any, nome: string, a: any, pend: Pende
       const linhas: Linha[] = [
         { rotulo: 'Pedido', antes: '', depois: `#${o.codigo} · ${o.cliente_nome} · ${brl(o.total)}` },
         { rotulo: 'Situação', antes: rotulo(o.status), depois: rotulo(a.status) },
+        ...(a.status === 'cancelado' ? [{ rotulo: '⚠ Pedido apagado', antes: '', depois: 'some do painel, dos relatórios e do caixa (não dá para desfazer)' }] : []),
         ...(a.status === 'cancelado' ? [{ rotulo: 'Estoque volta', antes: '', depois: (o.order_items ?? []).map((i: any) => `${i.qtd}× ${i.nome}`).join(', ') || '—' }] : []),
         ...(o.pago_em && a.status === 'cancelado' ? [{ rotulo: '⚠ Pedido já pago', antes: '', depois: `${brl(o.pago_valor)} sai do caixa e das metas` }] : []),
         ...(a.nota ? [{ rotulo: 'Motivo', antes: '', depois: String(a.nota).slice(0, 200) }] : []),

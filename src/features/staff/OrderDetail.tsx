@@ -266,7 +266,7 @@ export function OrderDetail({ order: o, staff, centers, me, onClose, onChanged }
         </div>
       )}
       <Button variant="danger" size="sm" loading={busy === 'cancel'}
-        onClick={() => { if (confirm('Cancelar este pedido? O estoque volta automaticamente.')) run('cancel', () => api.setOrderStatus(o.id, 'cancelado', 'Cancelado no painel'), 'Pedido cancelado') }}>
+        onClick={() => { if (confirm('Cancelar e APAGAR este pedido? O estoque volta e o pedido some do painel, dos relatórios e do caixa. Não dá para desfazer.')) run('cancel', async () => { await api.setOrderStatus(o.id, 'cancelado', 'Cancelado no painel'); onClose() }, 'Pedido cancelado e apagado') }}>
         <Ban className="size-4" /> Cancelar pedido
       </Button>
     </div>

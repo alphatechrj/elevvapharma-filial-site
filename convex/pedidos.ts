@@ -107,14 +107,37 @@ export const definirStatus = mutation({
     if (!(TRANSICOES[o.status] ?? []).includes(a.status)) {
       throw new ConvexError(`Mudança de status não permitida: ${ROTULO_STATUS[o.status]} → ${ROTULO_STATUS[a.status]}`)
     }
-    if (a.status === 'cancelado') {
-      await devolverEstoque(ctx, o._id, eu._id)
-      await registrar(ctx, eu, 'cancelar_pedido', 'pedido', o.codigo, { status: o.status }, { status: a.status, nota: a.nota ?? null })
-    }
-    await atualizar(ctx, o._id, { status: a.status, ...(a.status === 'cancelado' ? { reservado_ate: null } : {}) })
+    if (a.status === 'cancelado') return await excluirPedido(ctx, eu, o, a.nota ?? null)
+    await atualizar(ctx, o._id, { status: a.status })
     await historico(ctx, o, a.status, eu, a.nota ?? null)
   },
 })
+
+/**
+ * Cancelar APAGA o pedido por completo: o estoque volta e somem itens, histórico, movimentos de estoque, pagamentos,
+ * links, erros de envio e avisos ainda não enviados. Fica só uma linha no registro de auditoria (quem apagou e o quê).
+ */
+async function excluirPedido(ctx: MutationCtx, eu: Perfil, o: Pedido, nota: string | null) {
+  if (o.etiqueta_id && o.etiqueta_status && o.etiqueta_status !== 'canceled') {
+    throw new ConvexError('Este pedido tem etiqueta do SuperFrete. Cancele a etiqueta antes de cancelar o pedido.')
+  }
+  await devolverEstoque(ctx, o._id, eu._id)
+  const ligados = [
+    ...await ctx.db.query('order_items').withIndex('por_pedido', (q) => q.eq('order_id', o._id)).collect(),
+    ...await ctx.db.query('order_status_history').withIndex('por_pedido', (q) => q.eq('order_id', o._id)).collect(),
+    ...await ctx.db.query('stock_movements').withIndex('por_pedido', (q) => q.eq('order_id', o._id)).collect(),
+    ...await ctx.db.query('payments').withIndex('por_pedido', (q) => q.eq('order_id', o._id)).collect(),
+  ]
+  for (const r of ligados) await ctx.db.delete(r._id)
+  for (const l of await ctx.db.query('order_links').filter((q) => q.eq(q.field('order_id'), o._id)).collect()) await ctx.db.delete(l._id)
+  for (const e of await ctx.db.query('shipping_errors').filter((q) => q.eq(q.field('order_id'), o._id)).collect()) await ctx.db.delete(e._id)
+  for (const n of await ctx.db.query('notifications_outbox').withIndex('por_pendente', (q) => q.eq('enviado_em', null)).collect()) {
+    if ((n.payload as { order_id?: string } | undefined)?.order_id === o._id) await ctx.db.delete(n._id)
+  }
+  await ctx.db.delete(o._id)
+  await registrar(ctx, eu, 'excluir_pedido', 'pedido', o.codigo, { status: o.status, cliente: o.cliente_nome, total: o.total, pago_valor: o.pago_valor ?? null }, { excluido: true, nota })
+  await ctx.scheduler.runAfter(0, internal.pedidos.verificarMetasAgendada, {})   // o pedido saiu das vendas: recalcula as metas
+}
 
 async function confirmarPagamentoInterno(ctx: MutationCtx, eu: Perfil, o: Pedido, valor: number, forma: 'pix' | 'credito') {
   if (o.status === 'aguardando_atendimento') throw new ConvexError('Assuma o pedido antes de confirmar o pagamento')

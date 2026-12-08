@@ -399,7 +399,7 @@ describe('confirmar pagamento (comprovante)', () => {
     const ped: any = await adm.como.mutation(api.loja.criarPedidoEquipe, { pedido: { ...pedidoPublico(produto), canal: 'vendedor' } as any })
     const corpos = simularComFrete(chamar('confirmar_pagamento', { pedido: ped.codigo, valor_recebido: 100, forma: 'pix' }), [], chamar('confirmar_pagamento', { pedido: ped.codigo, valor_recebido: 100, forma: 'pix' }), [{ text: 'ok' }])
     const r = await adm.como.action(api.ia.conversar, pergunta('pagou'))
-    await adm.como.mutation(api.pedidos.definirStatus, { id: ped.id, status: 'cancelado' })
+    await adm.como.mutation(api.pedidos.confirmarPagamento, { id: ped.id, valor: 100, forma: 'pix' })   // outra pessoa confirmou antes
     const c = await adm.como.action(api.ia.confirmar, { id: r.proposta!.id })
     expect(c.resultado[0]).toMatchObject({ ok: false, erro: expect.stringMatching(/mudou desde a prévia/) })
     await adm.como.action(api.ia.conversar, pergunta('pagou'))
@@ -433,15 +433,15 @@ async function comPedido() {
 const linhasDe = (r: any) => Object.fromEntries(r.proposta!.itens.map((i: any) => [i.rotulo, [i.antes, i.depois]]))
 
 describe('pedidos: status, rastreio, desconto, reserva', () => {
-  it('cancelar: prévia mostra o estoque que volta; confirmar cancela e devolve o estoque', async () => {
+  it('cancelar: prévia avisa que o pedido é apagado e mostra o estoque que volta; confirmar apaga e devolve o estoque', async () => {
     const { t, produto, adm, ped } = await comPedido()
     simular(chamar('mudar_status_pedido', { pedido: '#' + ped.codigo, status: 'cancelado', nota: 'cliente desistiu' }))
     const r = await adm.como.action(api.ia.conversar, pergunta('cancela'))
     expect(r.proposta!.titulo).toBe(`Cancelar pedido #${ped.codigo}`)
-    expect(linhasDe(r)).toMatchObject({ Situação: ['Aguardando pagamento', 'Cancelado'], 'Estoque volta': ['', '2× Produto Teste'], Motivo: ['', 'cliente desistiu'] })
+    expect(linhasDe(r)).toMatchObject({ Situação: ['Aguardando pagamento', 'Cancelado'], '⚠ Pedido apagado': ['', expect.stringMatching(/não dá para desfazer/)], 'Estoque volta': ['', '2× Produto Teste'], Motivo: ['', 'cliente desistiu'] })
     expect((await t.run((ctx) => ctx.db.get(produto as any)) as any).estoque).toBe(8)
     await adm.como.action(api.ia.confirmar, { id: r.proposta!.id })
-    expect(await t.run((ctx) => ctx.db.get(ped.id))).toMatchObject({ status: 'cancelado' })
+    expect(await t.run((ctx) => ctx.db.get(ped.id))).toBeNull()
     expect((await t.run((ctx) => ctx.db.get(produto as any)) as any).estoque).toBe(10)
   })
 
@@ -461,7 +461,7 @@ describe('pedidos: status, rastreio, desconto, reserva', () => {
     expect(await t.run((ctx) => ctx.db.get(ped.id))).toMatchObject({ desconto_pct: 10, total: 180 })
 
     const r2 = await adm.como.action(api.ia.conversar, pergunta('5%'))
-    await adm.como.mutation(api.pedidos.definirStatus, { id: ped.id, status: 'cancelado' })
+    await adm.como.mutation(api.pedidos.confirmarPagamento, { id: ped.id, valor: 180, forma: 'pix' })   // o pedido mudou depois da prévia
     const c = await adm.como.action(api.ia.confirmar, { id: r2.proposta!.id })
     expect(c.resultado[0]).toMatchObject({ ok: false, erro: expect.stringMatching(/mudou desde a prévia/) })
   })
