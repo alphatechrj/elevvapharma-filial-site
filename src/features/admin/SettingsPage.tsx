@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { api, isDemo } from '../../lib/api'
 import { useCatalog } from '../../lib/store'
 import { digits, maskPhone } from '../../lib/format'
-import { CONTACT_VARS, DEFAULT_CONTACT_TEMPLATE } from '../../lib/whatsapp'
+import { CONTACT_VARS, DEFAULT_CONTACT_TEMPLATE, modeloContato } from '../../lib/whatsapp'
 import { resetDemo } from '../../lib/api/demoApi'
 import { Button, Card, Field, Input, Select, Spinner, Textarea, cx, toast } from '../../components/ui'
 import { PushCard } from './PushCard'
@@ -19,7 +19,7 @@ export function SettingsPage() {
   const [novoDia, setNovoDia] = useState('')
   const [novoDesc, setNovoDesc] = useState('')
   const [busy, setBusy] = useState(false)
-  useEffect(() => { api.getSettings().then(setS); api.listClosures().then(setClosures).catch(() => {}) }, [])
+  useEffect(() => { api.getSettings().then((x) => setS({ ...x, mensagem_contato: modeloContato(x.mensagem_contato) })); api.listClosures().then(setClosures).catch(() => {}) }, [])
   if (!s) return <Spinner />
   const up = (k: keyof Settings, v: any) => setS({ ...s, [k]: v })
   const horario = s.horario_comercial ?? {}
@@ -42,7 +42,7 @@ export function SettingsPage() {
         lembrete_assumir_min: Math.min(240, Math.max(1, Math.floor(Number(s!.lembrete_assumir_min ?? 15)))),
         fator_rota: Number(s!.fator_rota ?? 1.3), cotacao_cache_min: Number(s!.cotacao_cache_min ?? 10),
         frete_provedor: s!.frete_provedor ?? 'superfrete', frete_simular_falha: s!.frete_simular_falha ?? 'nenhuma',
-        frete_preco_teste: !!s!.frete_preco_teste, mensagem_contato: s!.mensagem_contato || DEFAULT_CONTACT_TEMPLATE,
+        frete_preco_teste: !!s!.frete_preco_teste, mensagem_contato: modeloContato(s!.mensagem_contato),
       })
       reload(); toast.ok('Configurações salvas')
     } catch (e) { toast.err(e) } finally { setBusy(false) }

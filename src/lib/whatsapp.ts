@@ -2,7 +2,21 @@ import { brl, digits, waDigits, maskCep, maskPhone, PAY_LABEL, totalLinha } from
 import type { CustomerData, Delivery, Order, PayMethod } from './types'
 
 export const DEFAULT_CONTACT_TEMPLATE =
-  'Olá, {primeiro_nome}! Aqui é {atendente}, da Elevva Pharma Rio 💜\n\nRecebi o seu pedido *#{pedido}*:\n\n{itens}\n\nProdutos: {produtos}\nFrete: {frete}\n*Total: {total}*\nPagamento: {pagamento}\n\n📍 Entrega em:\n{endereco}\n\nEstá tudo certo com os dados? Se estiver, me responde "ok" que seguimos com o pagamento 😊'
+  'Olá, {primeiro_nome}! Aqui é {atendente}, da Elevva Pharma Rio 💜\n\n' +
+  'Recebemos o seu pedido *#{pedido}* 🛍️\n\n{itens}\n\n' +
+  'Produtos: {produtos}\nFrete: {frete}\n*Total: {total}*\nForma de pagamento: {pagamento}\n\n' +
+  '📍 *Entrega em:*\n{endereco}\n\n' +
+  'Por favor, confira se está tudo certo. Confirmando, eu te envio os dados para o pagamento.\n\n' +
+  '📎 Assim que pagar, *envie o comprovante aqui nesta conversa* para liberarmos o seu pedido o quanto antes.\n\n' +
+  'Qualquer dúvida, é só chamar! 😊'
+
+/** Textos padrão antigos: se o salvo nas Configurações for um deles (ninguém editou), vale o padrão atual. */
+const MODELOS_ANTIGOS = ['Elevva Pharma 💜', 'Elevva Pharma Rio 💜'].map((loja) =>
+  `Olá, {primeiro_nome}! Aqui é {atendente}, da ${loja}\n\nRecebi o seu pedido *#{pedido}*:\n\n{itens}\n\nProdutos: {produtos}\nFrete: {frete}\n*Total: {total}*\nPagamento: {pagamento}\n\n📍 Entrega em:\n{endereco}\n\nEstá tudo certo com os dados? Se estiver, me responde "ok" que seguimos com o pagamento 😊`)
+
+/** Modelo em uso: o texto salvo pela equipe ou, se vazio ou igual a um padrão antigo, o padrão atual. */
+export const modeloContato = (salvo: string | undefined | null) =>
+  !salvo?.trim() || MODELOS_ANTIGOS.includes(salvo.trim()) ? DEFAULT_CONTACT_TEMPLATE : salvo
 
 /** Variáveis aceitas no modelo da mensagem (painel ADM › Configurações). */
 export const CONTACT_VARS: [string, string][] = [
@@ -31,7 +45,7 @@ export function contactMessage(template: string | undefined, o: Order, atendente
     '{endereco}': `${e.logradouro ?? ''}, ${e.numero ?? ''}${e.complemento ? ` - ${e.complemento}` : ''} — ${e.bairro ?? ''}, ${e.cidade ?? ''}/${e.uf ?? ''} · CEP ${maskCep(e.cep ?? '')}`,
     '{atendente}': atendente,
   }
-  return (template || DEFAULT_CONTACT_TEMPLATE).replace(/\{[a-z_]+\}/g, (k) => vars[k] ?? k)
+  return modeloContato(template).replace(/\{[a-z_]+\}/g, (k) => vars[k] ?? k)
 }
 
 /**
