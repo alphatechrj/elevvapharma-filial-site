@@ -98,6 +98,10 @@ export interface Api {
   deleteCenter(id: string): Promise<void>
   listShippingErrors(): Promise<ShippingError[]>
   clearShippingErrors(): Promise<void>
+  /** Novo ciclo (ADM): quantos registros vão sumir e quantos produtos têm estoque */
+  novoCicloPrevia(): Promise<NovoCicloPrevia>
+  /** Novo ciclo (ADM): apaga o movimento e zera os estoques; só roda com a frase NOVO CICLO */
+  novoCicloIniciar(confirmacao: string): Promise<void>
   listClosures(): Promise<BusinessClosure[]>
   saveClosure(c: BusinessClosure): Promise<void>
   deleteClosure(dia: string): Promise<void>
@@ -115,3 +119,5 @@ export interface Api {
   saveGoal(g: Goal): Promise<void>
   deleteGoal(id: string): Promise<void>
 }
+
+export interface NovoCicloPrevia { tabelas: Record<string, number>; limite: number; produtos_com_estoque: number; grupo_com_estoque: number }

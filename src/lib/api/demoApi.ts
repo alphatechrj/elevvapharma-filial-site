@@ -504,6 +504,11 @@ export function createDemoApi(): Api {
     async deleteCenter(id) { if (!isAdmin()) deny(); db.centers = (db.centers ?? [...DEMO_CENTERS]).filter((c) => c.id !== id); save() },
     async listShippingErrors() { if (!isAdmin()) deny(); return wait([...(db.shipErrors ?? [])]) },
     async clearShippingErrors() { if (!isAdmin()) deny(); db.shipErrors = []; save() },
+    async novoCicloPrevia() {
+      if (!isAdmin()) deny()
+      return wait({ tabelas: { orders: db.orders.length }, limite: 500, produtos_com_estoque: db.products.filter((p) => p.estoque !== 0).length, grupo_com_estoque: 0 })
+    },
+    async novoCicloIniciar() { throw new Error('No modo demonstração, use "Zerar demonstração".') },
     // ---- atribuição / horário (demonstração simplificada: as regras completas ficam no banco) ----
     async businessStatus() {
       // demonstração: segunda a sexta, 9h às 18h

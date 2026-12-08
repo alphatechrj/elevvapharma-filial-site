@@ -8,6 +8,7 @@ import { CONTACT_VARS, DEFAULT_CONTACT_TEMPLATE, modeloContato } from '../../lib
 import { resetDemo } from '../../lib/api/demoApi'
 import { Button, Card, Field, Input, Select, Spinner, Textarea, cx, toast } from '../../components/ui'
 import { PushCard } from './PushCard'
+import { NovoCicloCard } from './NovoCicloCard'
 import type { BusinessClosure, Settings } from '../../lib/types'
 
 const DIAS: [string, string][] = [['1', 'Segunda'], ['2', 'Terça'], ['3', 'Quarta'], ['4', 'Quinta'], ['5', 'Sexta'], ['6', 'Sábado'], ['7', 'Domingo']]
@@ -160,6 +161,8 @@ export function SettingsPage() {
       </Section>
 
       <Button loading={busy} onClick={save}>Salvar configurações</Button>
+
+      {!isDemo && <NovoCicloCard />}
 
       {isDemo && (
         <Card className="text-sm">

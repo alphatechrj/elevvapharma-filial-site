@@ -13,6 +13,9 @@ function describe(a: AuditEntry) {
     case 'confirmar_pagamento': return `Pedido #${a.entidade_id}: recebido ${brl(d.valor_recebido)} via ${d.forma}`
     case 'liberar_desconto': return `Pedido #${a.entidade_id}: ${d.desconto_pct}% (total ${brl(b.total)} → ${brl(d.total)})`
     case 'cancelar_pedido': return `Pedido #${a.entidade_id}`
+    case 'excluir_pedido': return `Pedido #${a.entidade_id} · ${b.cliente ?? ''} · ${brl(b.total)}`
+    case 'acao_pedido_excluido': return `Pedido #${b.pedido} · ${b.cliente ?? ''} · ${brl(b.total)}`
+    case 'novo_ciclo_concluido': return `${d.registros_apagados ?? 0} registros apagados; estoques zerados`
     case 'estender_reserva': return `Pedido #${a.entidade_id}: +${d.horas} h`
     case 'remover_vendedor': return `${b.nome ?? ''} (${b.email ?? ''})`
     case 'adicionar_vendedor': return `${d.nome} (${d.email}) como ${d.role}`

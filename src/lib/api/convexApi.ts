@@ -250,6 +250,8 @@ export function createConvexApi(url: string, siteUrl: string): Api {
     async deleteCenter(id) { await m(fn.admin.excluirCentro, { id }) },
     async listShippingErrors() { return q(fn.admin.errosFrete) },
     async clearShippingErrors() { await m(fn.admin.limparErrosFrete) },
+    async novoCicloPrevia() { return q(fn.novoCiclo.previa) },
+    async novoCicloIniciar(confirmacao) { await m(fn.novoCiclo.iniciar, { confirmacao }) },
     async listClosures() { return q(fn.admin.fechamentos) },
     async saveClosure(c) { await m(fn.admin.salvarFechamento, { dia: c.dia, descricao: c.descricao }) },
     async deleteClosure(dia) { await m(fn.admin.excluirFechamento, { dia }) },
