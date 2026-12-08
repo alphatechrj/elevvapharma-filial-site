@@ -16,7 +16,7 @@ export function LinksPage() {
   const [links, setLinks] = useState<OrderLink[]>([])
   const [busy, setBusy] = useState(false)
 
-  const refresh = () => api.listOrderLinks().then(setLinks).catch(() => {})
+  const refresh = () => api.listOrderLinks().then(setLinks).catch(toast.err)
   useEffect(() => { refresh() }, [])
 
   const url = (t: string) => `${location.origin}/f/${t}`
