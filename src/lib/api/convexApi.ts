@@ -311,12 +311,6 @@ export function createConvexApi(url: string, siteUrl: string): Api {
     },
   }
 
-  const toBase64 = (blob: Blob) => new Promise<string>((ok, err) => {
-    const r = new FileReader()
-    r.onload = () => ok(String(r.result).split(',')[1] ?? '')
-    r.onerror = () => err(new Error('Não consegui preparar a imagem.'))
-    r.readAsDataURL(blob)
-  })
   const arremates: ArrematesApi = {
     async resumo(from, to) { return q(fn.arremates.resumo, { de: from, ate: to }) },
     async listDinamicas() { return q(fn.arremates.dinamicas) },
