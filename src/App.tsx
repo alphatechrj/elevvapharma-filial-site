@@ -61,12 +61,16 @@ function ScrollTop() {
   return null
 }
 
+/** Telas da equipe: fundo parado (as animações redesenham a tela inteira o tempo todo e deixam o painel lento). */
+const TELA_DA_EQUIPE = /^\/(painel|rifinha-admin|sorteio-admin|login)(\/|$)/
+
 export default function App() {
   const { pathname } = useLocation()
+  const equipe = TELA_DA_EQUIPE.test(pathname)
   return (
     <>
-      <div className="bg-cyber" />
-      <GoldDust />
+      <div className={equipe ? 'bg-cyber bg-parado' : 'bg-cyber'} />
+      {!equipe && <GoldDust />}
       <ScrollTop />
       <Toaster />
       <ErrorBoundary resetKey={pathname}>

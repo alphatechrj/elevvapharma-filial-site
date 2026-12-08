@@ -82,6 +82,8 @@ body {
   animation: dust 40s linear infinite;
   opacity: .8;
 }
+/* painel: mesmo fundo, sem movimento (o desfoque dos cartões não precisa ser recalculado a cada quadro) */
+.bg-parado::before, .bg-parado::after { animation: none; }
 @keyframes veil { to { transform: rotate(12deg) scale(1.1); } }
 @keyframes dust { to { background-position: 0 -420px; } }
 
@@ -130,6 +132,10 @@ body {
   animation: spin-angle 6s linear infinite;
 }
 .border-glow:hover::before { opacity: 1; }
+/* painel: o contorno dos cartões só gira com o mouse em cima */
+.bg-parado ~ * .border-glow:not(:hover)::before { animation-play-state: paused; }
+/* painel: o anel girando dos produtos sem foto também fica parado */
+.bg-parado ~ * .anel-girando { animation: none; }
 @keyframes spin-angle { to { --angle: 360deg; } }
 
 /* luz que segue o cursor */

@@ -23,7 +23,7 @@ export function ProductVisual({ product, icon, className, index = 0, sizes = '(m
     <div className={cx('relative flex h-full w-full items-center justify-center overflow-hidden', className)}
       style={{ background: `radial-gradient(circle at 50% 40%, ${product.cor}55, transparent 65%), linear-gradient(160deg, #1d0b2a, #0b0410)` }}>
       <div className="absolute inset-[18%] rounded-full opacity-60 blur-2xl" style={{ background: product.cor }} />
-      <div className="absolute inset-[12%] animate-[spin_18s_linear_infinite] rounded-full border border-dashed" style={{ borderColor: product.cor + '66' }} />
+      <div className="anel-girando absolute inset-[12%] animate-[spin_18s_linear_infinite] rounded-full border border-dashed" style={{ borderColor: product.cor + '66' }} />
       <Icon className="relative size-1/3 drop-shadow-[0_0_18px_rgba(255,255,255,.35)]" strokeWidth={1.2} style={{ color: '#fff' }} />
     </div>
   )
