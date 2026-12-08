@@ -10,7 +10,7 @@ export BASE_URL="http://127.0.0.1:${PORT}"
 export E2E_OUT="${E2E_OUT:-${TMPDIR:-/tmp}/elevva-e2e}"
 mkdir -p "$E2E_OUT"
 if ! node -e "require.resolve('playwright');require.resolve('axe-core/axe.min.js')" 2>/dev/null; then
-  echo "Falta instalar as ferramentas de teste (sem mexer no package.json):  npm install --no-save playwright axe-core"; exit 2
+  echo "Falta instalar as ferramentas de teste: npm ci"; exit 2
 fi
 # o modo demonstração é o que roda sem as chaves do Convex (VITE_DEMO libera o build sem elas)
 env VITE_DEMO=1 VITE_CONVEX_URL= VITE_CONVEX_SITE_URL= npx vite build --outDir "$E2E_OUT/dist" --emptyOutDir >/dev/null 2>&1 || { echo "A build falhou."; exit 2; }
