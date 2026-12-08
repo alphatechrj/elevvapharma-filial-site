@@ -3,10 +3,10 @@
 Branch `qa/auditoria-producao`, publicada na `main` com autorização do dono. Base da auditoria: `main` em `1cb4a9a`, 08/12/2026.
 Convex da filial e Vercel (`elevvapharmarj`, time alpha-tech7) não foram alterados. Nada da matriz foi tocado.
 
-## Veredito: ✅ Pronta para produção, com 1 conferência na Vercel
+## Veredito: ✅ Pronta para produção
 
 O código está sólido. Todos os testes passam (275 backend, 7 unidade, 28 arquivos de navegador). Não há segredos no código nem no histórico, nem referência à matriz.
-Falta só conferir na Vercel a variável `VITE_SUPABASE_URL` (sem ela as fotos saem sem otimização) e medir o desempenho no site real.
+A variável `VITE_SUPABASE_URL` já está na Vercel (Production). Falta só medir o desempenho no site real.
 
 ## Antes x depois
 
@@ -34,7 +34,7 @@ Falta só conferir na Vercel a variável `VITE_SUPABASE_URL` (sem ela as fotos s
 |---|---|---|---|---|
 | 1 | CRÍTICO | `supabase/functions/notify-admins/index.ts:19` | Padrão `https://elevvapharma.shop` (matriz) | ✅ pasta `supabase/` removida (`1970443`) |
 | 2 | CRÍTICO | `tests/backend/worker.test.ts:42,50,55` | Endereços da matriz nos testes | ✅ trocados por `.site` (`60925a2`) |
-| 3 | ALTO | Vercel › env (Production) | `VITE_SUPABASE_URL` não está na lista; sem ela `src/lib/imagem.ts:12` não otimiza as fotos (originais ~420 KB direto do Supabase, o que já derrubou o site) | ⏳ **conferir/adicionar na Vercel** (ver checklist) |
+| 3 | ALTO | Vercel › env (Production) | `VITE_SUPABASE_URL` não está na lista; sem ela `src/lib/imagem.ts:12` não otimiza as fotos (originais ~420 KB direto do Supabase, o que já derrubou o site) | ✅ adicionada pelo dono na Vercel (Production) |
 | 4 | ALTO | `wrangler.jsonc` | Configuração do Cloudflare com `CONVEX_SITE` provisório; `npm run deploy` publicaria no lugar errado | ✅ removido, scripts ajustados (`7d6fe5e`) |
 | 5 | ALTO | `tests/unit/valores-e-whatsapp.test.ts:1` | Importava arquivo apagado; suíte de unidade não compilava | ✅ (`b7e3816`) |
 | 6 | ALTO | `tests/e2e/acessibilidade-painel.test.cjs:6` + `tests/e2e/rodar.sh` | Teste quebrava na 1ª linha e o rodar.sh mostrava "0 falha(s)" | ✅ (`af63d07`, `616126a`) |
@@ -91,7 +91,7 @@ Falta só conferir na Vercel a variável `VITE_SUPABASE_URL` (sem ela as fotos s
 
 ## Ainda depende de você
 
-1. **Vercel:** conferir/adicionar `VITE_SUPABASE_URL` (item 3; ver checklist).
+1. ~~**Vercel:** conferir/adicionar `VITE_SUPABASE_URL`~~ ✅ feito.
 2. **Lint:** o projeto não tem eslint (decisão: só registrar).
 
 ## Comandos para repetir
@@ -111,7 +111,7 @@ npx lighthouse https://elevvapharma.site/ --form-factor=mobile --only-categories
 
 ## Checklist manual pós-deploy
 
-- [ ] **Vercel › elevvapharmarj › Settings › Environment Variables (Production):** existe `VITE_SUPABASE_URL` = `https://zhbjwllazdfnxwotaafz.supabase.co`?
+- [x] **Vercel › elevvapharmarj › Settings › Environment Variables (Production):** existe `VITE_SUPABASE_URL` = `https://zhbjwllazdfnxwotaafz.supabase.co`?
   - Se não existir, adicione e faça Redeploy.
   - Depois, numa foto de produto, botão direito › "Abrir imagem em nova guia": o endereço deve começar com `/_vercel/image?url=`.
 - [ ] **Convex da filial › Settings › Environment Variables (produção):**
