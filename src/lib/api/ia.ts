@@ -45,7 +45,7 @@ export function makeIaDemo(): IaApi {
               { rotulo: 'Preço', antes: '—', depois: 'R$ 89,90' }, { rotulo: 'Fotos', antes: '—', depois: '1 foto', imagens: ['/pwa-192x192.png'] }] },
         })
       }
-      return espera({ texto: 'Modo demonstração: o PK Assistente de verdade só funciona com o servidor. Experimente "aumente 10% os preços".', proposta: null })
+      return espera({ texto: 'Modo demonstração: a Elevva IA de verdade só funciona com o servidor. Experimente "aumente 10% os preços".', proposta: null })
     },
     async confirmar() { return espera([{ rotulo: 'Produto A', ok: true }, { rotulo: 'Produto B', ok: true }]) },
     async cancelar() { /* nada */ },

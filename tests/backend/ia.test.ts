@@ -91,7 +91,7 @@ describe('leitura', () => {
     expect(r).toEqual({ texto: 'O Produto Teste custa R$ 100,00.', proposta: null, modelo: 'gemini-flash-lite-latest' })
     expect(corpos[1].contents.at(-2).parts[0].functionCall.name).toBe('buscar_produtos')
     expect(ferr(corpos[1])[0].produtos).toEqual([expect.objectContaining({ nome: 'Produto Teste', preco_venda: 100, categoria: 'Cat' })])
-    expect(corpos[0].system_instruction.parts[0].text).toContain('PK Assistente')
+    expect(corpos[0].system_instruction.parts[0].text).toContain('Elevva IA')
     expect(corpos[0].system_instruction.parts[0].text).toContain('Ana ADM')
     // ferramentas no formato do Gemini
     const f = corpos[0].tools[0].function_declarations.find((t: any) => t.name === 'alterar_precos')
@@ -669,8 +669,8 @@ describe('Gemini', () => {
     )
     const r = await adm.como.action(api.ia.conversar, pergunta('cliente Maria quer o produto teste 10% mais caro'))
     expect(r.proposta!.itens[0]).toMatchObject({ rotulo: 'Produto Teste', depois: 'R$ 110,00' })
-    const linha = log.mock.calls.map((c) => c.join(' ')).find((l) => l.startsWith('PK Assistente:'))!
-    expect(linha).toMatch(/^PK Assistente: \d+\.\d s no total \(modelo \d+\.\d s, ferramentas \d+\.\d s\); gemini-flash-lite-latest; ferramentas: buscar_produtos, listar_categorias, alterar_precos$/)
+    const linha = log.mock.calls.map((c) => c.join(' ')).find((l) => l.startsWith('Elevva IA:'))!
+    expect(linha).toMatch(/^Elevva IA: \d+\.\d s no total \(modelo \d+\.\d s, ferramentas \d+\.\d s\); gemini-flash-lite-latest; ferramentas: buscar_produtos, listar_categorias, alterar_precos$/)
     expect(linha).not.toMatch(/Maria/)
   })
 

@@ -119,8 +119,8 @@ export function IAPage() {
     <div className="mx-auto flex min-h-[calc(100dvh-16rem)] max-w-3xl flex-col lg:min-h-[calc(100dvh-4rem)]">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 font-display text-2xl"><Sparkles className="size-5 text-cyan-300" /> PK Assistente</h1>
-          <p className="text-sm text-white/50">Peça ao PK em poucas palavras. Nada muda no site sem você confirmar a prévia.</p>
+          <h1 className="flex items-center gap-2 font-display text-2xl"><Sparkles className="size-5 text-cyan-300" /> Elevva IA</h1>
+          <p className="text-sm text-white/50">Peça à Elevva IA em poucas palavras. Nada muda no site sem você confirmar a prévia.</p>
         </div>
         {msgs.length > 0 && (
           <Button variant="ghost" size="sm" onClick={() => setMsgs([])} disabled={enviando}><RotateCcw className="size-4" /> Nova conversa</Button>
@@ -167,7 +167,7 @@ export function IAPage() {
 
         {enviando && (
           <div className="flex justify-start">
-            <div className="glass flex items-center gap-1.5 rounded-2xl rounded-bl-md px-4 py-3" aria-label="O PK Assistente está pensando">
+            <div className="glass flex items-center gap-1.5 rounded-2xl rounded-bl-md px-4 py-3" aria-label="A Elevva IA está pensando">
               {[0, 1, 2].map((i) => <span key={i} className="size-2 animate-bounce rounded-full bg-cyan-300/70" style={{ animationDelay: `${i * 0.15}s` }} />)}
             </div>
           </div>
@@ -196,7 +196,7 @@ export function IAPage() {
             <ImagePlus className="size-5" />
           </button>
           <textarea ref={campo} value={texto} onChange={(e) => setTexto(e.target.value)} onKeyDown={teclas} rows={1}
-            placeholder="Ex.: aumente 5% os preços de atacado da categoria Kits" aria-label="Mensagem para o PK Assistente"
+            placeholder="Ex.: aumente 5% os preços de atacado da categoria Kits" aria-label="Mensagem para a Elevva IA"
             className="max-h-40 min-h-10 flex-1 resize-none bg-transparent py-2 text-[15px] outline-none placeholder:text-white/30 [field-sizing:content]" />
           <Button size="sm" className="size-10 shrink-0 !px-0" onClick={() => enviar()} disabled={(!texto.trim() && !anexos.length) || subindo > 0} loading={enviando} aria-label="Enviar">
             {!enviando && <SendHorizontal className="size-4" />}

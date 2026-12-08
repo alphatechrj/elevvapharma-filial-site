@@ -1,5 +1,5 @@
 /**
- * PK Assistente: consultas e preparação das propostas (ferramentas de leitura e de escrita).
+ * Elevva IA: consultas e preparação das propostas (ferramentas de leitura e de escrita).
  * Nada aqui grava no banco: as escritas só montam a prévia. A gravação é feita em convex/ia.ts (confirmar).
  */
 import { ConvexError } from 'convex/values'

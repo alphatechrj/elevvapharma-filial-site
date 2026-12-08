@@ -1,5 +1,5 @@
 /**
- * PK Assistente: cliente do Gemini. Troca de modelo (principal → reserva), tempo máximo por modelo, tentativas
+ * Elevva IA: cliente do Gemini. Troca de modelo (principal → reserva), tempo máximo por modelo, tentativas
  * e mensagens de erro para o ADM. Nunca registra o conteúdo da conversa (só código e mensagem do Google).
  */
 import { ConvexError } from 'convex/values'
@@ -49,7 +49,7 @@ const TROCA = new Set([404, 429, 500, 502, 503, 504])
 
 export async function gemini(body: any): Promise<any> {
   const chave = process.env.GEMINI_API_KEY
-  if (!chave) throw new ConvexError('O PK Assistente ainda não foi configurado (falta a chave GEMINI_API_KEY no Convex).')
+  if (!chave) throw new ConvexError('A Elevva IA ainda não foi configurado (falta a chave GEMINI_API_KEY no Convex).')
   const lista = modelos()
   const falhas: number[] = []   // código de cada modelo que falhou (0 = demorou demais)
   for (const modelo of lista) {
@@ -63,12 +63,12 @@ export async function gemini(body: any): Promise<any> {
           method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': chave }, body: JSON.stringify(corpo), signal: ctl.signal,
         })
       } catch {
-        console.error(`PK Assistente: Gemini não respondeu em ${TEMPO_MODELO_MS / 1000} s (modelo ${modelo})`)
+        console.error(`Elevva IA: Gemini não respondeu em ${TEMPO_MODELO_MS / 1000} s (modelo ${modelo})`)
         falhas.push(0)
         break
       } finally { clearTimeout(timer) }
       if (r.ok) {
-        if (falhas.length) console.warn(`PK Assistente: respondido pelo modelo reserva ${modelo}`)
+        if (falhas.length) console.warn(`Elevva IA: respondido pelo modelo reserva ${modelo}`)
         const j: any = await r.json()
         return { ...j, modelVersion: j?.modelVersion ?? modelo }   // o rodapé mostra quem respondeu de fato
       }
@@ -77,26 +77,26 @@ export async function gemini(body: any): Promise<any> {
       const detalhe = String(j?.error?.message ?? '').slice(0, 300)
       // modelo que não aceita o nível de raciocínio pedido: repete no mesmo modelo sem ele
       if (r.status === 400 && corpo?.generationConfig?.thinkingConfig && /thinking/i.test(detalhe)) {
-        console.warn(`PK Assistente: modelo ${modelo} recusou thinkingConfig; seguindo sem ele`)
+        console.warn(`Elevva IA: modelo ${modelo} recusou thinkingConfig; seguindo sem ele`)
         const { thinkingConfig, ...resto } = corpo.generationConfig
         void thinkingConfig
         corpo = { ...corpo, generationConfig: resto }
         continue
       }
-      console.error(`PK Assistente: Gemini respondeu ${r.status} (modelo ${modelo})${detalhe ? ': ' + detalhe : ''}`)
+      console.error(`Elevva IA: Gemini respondeu ${r.status} (modelo ${modelo})${detalhe ? ': ' + detalhe : ''}`)
       if (TROCA.has(r.status)) { falhas.push(r.status); break }   // tenta o próximo modelo
       // erro do pedido ou da chave: trocar de modelo não resolve
       if ((r.status === 400 || r.status === 401 || r.status === 403) && /API key|permission|unauthenticated/i.test(detalhe)) {
         throw new ConvexError('A chave do Gemini (GEMINI_API_KEY) é inválida ou sem permissão.')
       }
-      throw new ConvexError('O PK Assistente não conseguiu atender esse pedido. Tente escrever de outro jeito.')
+      throw new ConvexError('A Elevva IA não conseguiu atender esse pedido. Tente escrever de outro jeito.')
     }
   }
   // todos os modelos falharam
-  if (falhas.every((s) => s === 429)) throw new ConvexError('O PK Assistente atingiu o limite de uso por agora. Espere alguns minutos e tente de novo.')
+  if (falhas.every((s) => s === 429)) throw new ConvexError('A Elevva IA atingiu o limite de uso por agora. Espere alguns minutos e tente de novo.')
   if (falhas.every((s) => s === 404)) {
     throw new ConvexError('O modelo do Gemini configurado não existe mais. Apague a variável GEMINI_MODEL no Convex (para usar o padrão) ou troque por um modelo atual.')
   }
-  if (falhas.every((s) => s === 0)) throw new ConvexError('O PK Assistente demorou para responder. Tente de novo.')
-  throw new ConvexError('O PK Assistente está indisponível agora. Tente de novo em instantes.')
+  if (falhas.every((s) => s === 0)) throw new ConvexError('A Elevva IA demorou para responder. Tente de novo.')
+  throw new ConvexError('A Elevva IA está indisponível agora. Tente de novo em instantes.')
 }

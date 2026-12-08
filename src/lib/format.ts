@@ -122,7 +122,7 @@ export const ENTREGA_LABEL = { motoboy: 'Motoboy', sedex: 'Sedex', a_combinar: '
 export const PAY_LABEL: Record<PayMethod, string> = { pix: 'Pix', credito: 'Cartão de crédito' }
 
 export const ACTION_LABEL: Record<string, string> = {
-  ia_executou: 'Confirmou alteração do PK Assistente',
+  ia_executou: 'Confirmou alteração da Elevva IA',
   confirmar_pagamento: 'Confirmou pagamento',
   alterar_estoque: 'Alterou estoque',
   alterar_preco: 'Alterou preço',

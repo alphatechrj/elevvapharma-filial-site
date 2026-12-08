@@ -1,5 +1,5 @@
 /**
- * PK Assistente (área IA do painel, só ADM): chat com o Gemini que consulta e prepara alterações.
+ * Elevva IA (área IA do painel, só ADM): chat com o Gemini que consulta e prepara alterações.
  *
  * Regra central: a IA NUNCA grava nada sozinha.
  *  • Ferramentas de LEITURA (produtos, pedidos, frete, vendas) rodam na hora, com as consultas que o painel já usa.
@@ -71,7 +71,7 @@ export const iniciarExecucao = internalMutation({
     if (p.status !== 'pendente') throw new ConvexError(p.status === 'executada' ? 'Esta alteração já foi feita' : 'Esta proposta não está mais disponível')
     if (p.expira_em < agora()) {
       await ctx.db.patch(p._id, { status: 'cancelada' })
-      throw new ConvexError('A prévia venceu (30 min). Peça de novo ao PK Assistente uma prévia atualizada.')
+      throw new ConvexError('A prévia venceu (30 min). Peça de novo aa Elevva IA uma prévia atualizada.')
     }
     await ctx.db.patch(p._id, { status: 'executando' })
     return { titulo: p.titulo, itens: p.itens }
@@ -254,7 +254,7 @@ export const conversar = action({
     }
 
     const seg = (ms: number) => (ms / 1000).toFixed(1) + ' s'
-    console.log(`PK Assistente: ${seg(Date.now() - t0)} no total (modelo ${seg(tModelo)}, ferramentas ${seg(tFerramentas)}); ${modeloUsado}; ferramentas: ${usadas.join(', ') || 'nenhuma'}`)
+    console.log(`Elevva IA: ${seg(Date.now() - t0)} no total (modelo ${seg(tModelo)}, ferramentas ${seg(tFerramentas)}); ${modeloUsado}; ferramentas: ${usadas.join(', ') || 'nenhuma'}`)
 
     let proposta = null
     if (pend.length) {
