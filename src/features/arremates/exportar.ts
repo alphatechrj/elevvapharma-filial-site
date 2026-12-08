@@ -31,7 +31,7 @@ export async function exportarXlsx(f: AcaoFinanceiro, e: Escopo) {
 
   const g = f.geral
   const resumo: C[][] = [
-    [{ value: 'Ações no grupo · Resumo financeiro', fontWeight: 'bold' }],
+    [{ value: 'Dinâmicas · Resumo financeiro', fontWeight: 'bold' }],
     [txt(e.titulo)],
     [txt(`Gerado em ${agoraBR()}`)],
     [],
@@ -91,7 +91,7 @@ export async function exportarPdf(f: AcaoFinanceiro, e: Escopo) {
   doc.setFillColor(...OURO); doc.rect(0, 30, W, 0.8, 'F')
   doc.setTextColor(245, 205, 107); doc.setFont('helvetica', 'bold'); doc.setFontSize(9)
   doc.text('ELEVVA PHARMA', M, 11, { charSpace: 1.2 })
-  doc.setTextColor(255, 255, 255); doc.setFontSize(17); doc.text('Ações no grupo · Resumo financeiro', M, 20)
+  doc.setTextColor(255, 255, 255); doc.setFontSize(17); doc.text('Dinâmicas · Resumo financeiro', M, 20)
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(220, 210, 230)
   doc.text(e.titulo, M, 26)
   doc.text(`Gerado em ${agoraBR()}`, W - M, 26, { align: 'right' })

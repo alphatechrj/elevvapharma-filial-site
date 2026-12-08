@@ -90,7 +90,7 @@ export function DashboardPage() {
   const origem = (a: string, b: string) => (
     <div className="space-y-0.5 text-[11px] text-white/55">
       <div className="flex justify-between gap-2"><span>Pedidos pagos</span><span>{a}</span></div>
-      <Link to="/painel/arremates" className="flex justify-between gap-2 text-cyan-200"><span>Ações no grupo</span><span>{b}</span></Link>
+      <Link to="/painel/arremates" className="flex justify-between gap-2 text-cyan-200"><span>Dinâmicas</span><span>{b}</span></Link>
     </div>
   )
   const activeProducts = products.filter((p) => p.ativo).sort((a, b) => a.estoque - b.estoque)
@@ -139,7 +139,7 @@ export function DashboardPage() {
           spark={(s.arremate_hoje ?? 0) > 0 ? (
             <div className="space-y-0.5 text-[11px] text-white/55">
               <div className="flex justify-between gap-2"><span>Site e WhatsApp</span><span>{brl(s.vendido_hoje)}</span></div>
-              <Link to="/painel/arremates" className="flex justify-between gap-2 text-cyan-200"><span>Ações no grupo ({s.arremate_linhas_hoje})</span><span>{brl(s.arremate_hoje ?? 0)}</span></Link>
+              <Link to="/painel/arremates" className="flex justify-between gap-2 text-cyan-200"><span>Dinâmicas ({s.arremate_linhas_hoje})</span><span>{brl(s.arremate_hoje ?? 0)}</span></Link>
             </div>
           ) : undefined} />
         <Kpi icon={<ShoppingCart />} label="Pedidos hoje" value={String(s.pedidos_hoje)} tone="violet" />
@@ -174,7 +174,7 @@ export function DashboardPage() {
         return (
           <>
             <div className="mt-2 flex items-center justify-between gap-3">
-              <h2 className="flex items-center gap-2 font-display text-lg"><Gavel className="size-5 text-cyan-300" /> Ações no grupo</h2>
+              <h2 className="flex items-center gap-2 font-display text-lg"><Gavel className="size-5 text-cyan-300" /> Dinâmicas</h2>
               <Link to="/painel/arremates" className="text-xs text-cyan-300">Ver dinâmicas</Link>
             </div>
 
@@ -186,10 +186,10 @@ export function DashboardPage() {
                 </div>
                 <Donut centerLabel="total" format={brl} centerFormat={short} slices={[
                   { label: 'Site e WhatsApp', value: site, color: SERIES.gold },
-                  { label: 'Ações no grupo', value: acoes.total, color: SERIES.violet },
+                  { label: 'Dinâmicas', value: acoes.total, color: SERIES.violet },
                 ]} />
               </ChartCard>
-              <ChartCard title="Ações por lista">
+              <ChartCard title="Dinâmicas por lista">
                 {acoes.por_grupo.length === 0 ? <p className="py-6 text-center text-sm text-white/40">Nenhuma ação confirmada no período.</p> : (
                   <Donut centerLabel="em ações" format={brl} centerFormat={short}
                     slices={acoes.por_grupo.map((g, i) => ({ label: `${g.grupo} · ${g.clientes} ${g.clientes === 1 ? 'nome' : 'nomes'} · ${g.itens} itens`, value: g.total, color: coresGrupo[i % coresGrupo.length] }))} />
@@ -206,18 +206,18 @@ export function DashboardPage() {
             </div>
 
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-              <ChartCard title="Ações: produtos">
+              <ChartCard title="Dinâmicas: produtos">
                 <HBars color={SERIES.violet} empty="Nenhuma ação confirmada no período."
                   rows={acoes.por_produto.map((p) => ({ label: nomeCurto(p.produto), value: p.total, sub: `${p.un} un.` }))} />
               </ChartCard>
-              <ChartCard title="Ações: clientes que mais compraram">
+              <ChartCard title="Dinâmicas: clientes que mais compraram">
                 <HBars color={SERIES.teal} empty="Nenhuma ação confirmada no período."
                   rows={acoes.top_clientes.map((c) => ({ label: c.cliente, value: c.total, sub: `${c.itens} ${c.itens === 1 ? 'item' : 'itens'}` }))} />
               </ChartCard>
             </div>
 
             {acoes.por_dia.length > 0 && (
-              <ChartCard title="Ações por dia">
+              <ChartCard title="Dinâmicas por dia">
                 <AreaChart data={diasAcoes.map((d) => ({ ...d, lucro: null }))} showProfit={false} />
               </ChartCard>
             )}

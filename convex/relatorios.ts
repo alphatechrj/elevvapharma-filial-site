@@ -118,7 +118,7 @@ export const caixa = query({
       if (p.status === 'pago' || p.status === 'entregue') juntar(p.pago_por ?? '', p.total)
     }
     for (const [quem, xs] of acoes) {
-      out.push({ seller_id: (quem || null) as Id<'profiles'> | null, vendedor: 'Ações no grupo', forma: null, pagamentos: xs.length,
+      out.push({ seller_id: (quem || null) as Id<'profiles'> | null, vendedor: 'Dinâmicas', forma: null, pagamentos: xs.length,
         valor_recebido: r2(xs.reduce((s, x) => s + x, 0)), frete_repasse: 0, confirmado_por: (await nome(quem as Id<'profiles'>)) })
     }
     return out.sort((x, y) => x.vendedor.localeCompare(y.vendedor) || String(x.forma ?? '~').localeCompare(String(y.forma ?? '~')))

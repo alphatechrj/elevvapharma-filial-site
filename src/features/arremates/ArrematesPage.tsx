@@ -71,7 +71,7 @@ export function ArrematesPage() {
     <div className="mx-auto max-w-2xl">
       <header className="mb-4 flex flex-col gap-3">
         <div className="flex items-baseline justify-between gap-3">
-          <h1 className="font-display text-2xl">Ações no grupo</h1>
+          <h1 className="font-display text-2xl">Dinâmicas</h1>
           {atual && (
             <div className="flex shrink-0 items-center gap-2">
             {atual.status === 'aberta' && atual.termina_em && <Temporizador termina={atual.termina_em} onFim={recarregar} />}

@@ -45,13 +45,13 @@ export function CashPage() {
             <Kpi label="Total recebido" value={brl(total)} hint={`${count} pagamento(s)`} />
             <Kpi label="Pix" value={brl(by('pix'))} tone="emerald" />
             <Kpi label="Crédito" value={brl(by('credito'))} tone="violet" />
-            <Kpi label="Ações no grupo" value={brl(acoes)} tone="violet" />
+            <Kpi label="Dinâmicas" value={brl(acoes)} tone="violet" />
             <Kpi label="Frete Sedex (repasse)" value={brl(frete)} hint="Fora do faturamento" tone="plain" />
           </div>
           <Panel title="Detalhe" right={<ExportButtons name={`caixa_${day}`} sheet={`Caixa ${day}`} rows={rows}
             columns={[
               { label: 'Vendedor', value: (r) => r.vendedor, width: 22 },
-              { label: 'Forma', value: (r) => r.forma ? PAY_LABEL[r.forma] : 'Ações', width: 18 },
+              { label: 'Forma', value: (r) => r.forma ? PAY_LABEL[r.forma] : 'Dinâmicas', width: 18 },
               { label: 'Pagamentos', value: (r) => r.pagamentos, width: 12 },
               { label: 'Recebido (produtos)', value: (r) => r.valor_recebido, money: true },
               { label: 'Frete (repasse)', value: (r) => r.frete_repasse ?? 0, money: true },
@@ -59,7 +59,7 @@ export function CashPage() {
             ]} />}>
             <Table rows={rows} empty="Nenhum pagamento confirmado neste dia" cols={[
               { label: 'Vendedor', cell: (r) => r.vendedor },
-              { label: 'Forma', cell: (r) => r.forma ? PAY_LABEL[r.forma] : <span className="text-fuchsia-200">Ações</span> },
+              { label: 'Forma', cell: (r) => r.forma ? PAY_LABEL[r.forma] : <span className="text-fuchsia-200">Dinâmicas</span> },
               { label: 'Pagamentos', num: true, cell: (r) => r.pagamentos },
               { label: 'Produtos', num: true, cell: (r) => <b>{brl(r.valor_recebido)}</b> },
               { label: 'Frete', num: true, cell: (r) => <span className="text-white/60">{brl(r.frete_repasse ?? 0)}</span> },

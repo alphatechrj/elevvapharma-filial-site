@@ -237,7 +237,7 @@ describe('ações no grupo: dashboard, metas e relatórios', () => {
     await vend.mutation(api.arremates.definirStatus, { id: p1.id, status: 'pago' })
     const hoje = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10)
     const caixa = await adm.query(api.relatorios.caixa, { dia: hoje }) as { vendedor: string; valor_recebido: number }[]
-    expect(caixa.find((x) => x.vendedor === 'Ações no grupo')?.valor_recebido).toBe(160)
+    expect(caixa.find((x) => x.vendedor === 'Dinâmicas')?.valor_recebido).toBe(160)
   })
 })
 

@@ -17,7 +17,7 @@ const ITEMS: Item[] = [
   { to: 'links', label: 'Links', icon: Link2, mobile: true },
   { to: 'relatorios', label: 'Relatórios', icon: TrendingUp, mobile: true },
   { to: 'ia', label: 'Elevva IA', short: 'IA', icon: Sparkles, admin: true },
-  { to: 'arremates', label: 'Ações no grupo', icon: Gavel },
+  { to: 'arremates', label: 'Dinâmicas', icon: Gavel },
   // ficam fora do /painel (endereço próprio), mas o ADM precisa achar pelo menu
   { to: '/rifinha-admin', label: 'Rifinha', icon: Ticket, admin: true },
   { to: '/sorteio-admin', label: 'Lista misteriosa', icon: Gift, admin: true },
