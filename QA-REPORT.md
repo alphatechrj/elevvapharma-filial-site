@@ -1,12 +1,12 @@
 # QA-REPORT: Elevva Pharma (filial), elevvapharma.site
 
-Branch `qa/auditoria-producao` (17 commits, sem merge, sem deploy). Base: `main` em `1cb4a9a`, 08/12/2026.
+Branch `qa/auditoria-producao`, publicada na `main` com autorização do dono. Base da auditoria: `main` em `1cb4a9a`, 08/12/2026.
 Convex da filial e Vercel (`elevvapharmarj`, time alpha-tech7) não foram alterados. Nada da matriz foi tocado.
 
-## Veredito: ⚠️ Pronta, com 2 conferências antes de considerar produção fechada
+## Veredito: ✅ Pronta para produção, com 1 conferência na Vercel
 
-O código está sólido. Todos os testes passam (279 backend, 6 unidade, 29 arquivos de navegador). Não há segredos no código nem no histórico, nem referência à matriz.
-Falta conferir na Vercel a variável `VITE_SUPABASE_URL`, sem a qual as fotos saem sem otimização. Falta também medir a nota de desempenho da página inicial no site real.
+O código está sólido. Todos os testes passam (275 backend, 7 unidade, 28 arquivos de navegador). Não há segredos no código nem no histórico, nem referência à matriz.
+Falta só conferir na Vercel a variável `VITE_SUPABASE_URL` (sem ela as fotos saem sem otimização) e medir o desempenho no site real.
 
 ## Antes x depois
 
@@ -16,12 +16,12 @@ Falta conferir na Vercel a variável `VITE_SUPABASE_URL`, sem a qual as fotos sa
 | Lint | não configurado | não configurado (decisão: só registrar) |
 | Build | ok, ~7 s | ok, ~7 s |
 | Tamanho dist / JS | 4,3 MB / 1,9 MB | 4,4 MB / 1,9 MB (+ logo de 31 KB) |
-| Testes backend (vitest) | 267/267 | **279/279** (+12 de frete) |
-| Testes de unidade | ❌ quebrados na compilação | ✅ 6/6 |
-| Testes de navegador | 28 arquivos, 1 quebrava sem aparecer | ✅ 29/29 (+ jornada de compra celular/computador) |
+| Testes backend (vitest) | 267/267 | **275/275** (+12 frete, +2 centro; −6 do Worker antigo removido) |
+| Testes de unidade | ❌ quebrados na compilação | ✅ 7/7 (+ mensagem do WhatsApp) |
+| Testes de navegador | 28 arquivos, 1 quebrava sem aparecer | ✅ 28/28 (+ jornada de compra, + recarga após publicação) |
 | Referências à matriz (.shop) | 4 | **0** |
-| npm audit | 14 (1 crítico, 9 altos, 4 moderados) | 12 (0 crítico, 9 altos, 3 moderados) |
-| npm audit só produção | 5 altos (ws via convex) | 5 altos (ws via convex, risco aceito) |
+| npm audit | 14 (1 crítico, 9 altos, 4 moderados) | 4 moderados (só ferramenta de build) |
+| npm audit só produção | 5 altos (ws via convex) | **0** |
 | Segredos (gitleaks, 75 commits + arquivos) | 0 | 0 |
 | Lighthouse mobile, início: Perf / A11y / SEO / BP | 59 / 98 / 100 / 100 | 65–78* / **100** / 100 / 100 |
 | Lighthouse mobile, produto: Perf / A11y / SEO / BP | 57 / 100 / 100 / 100 | **91** / 100 / 100 / 100 |
@@ -41,20 +41,20 @@ Falta conferir na Vercel a variável `VITE_SUPABASE_URL`, sem a qual as fotos sa
 | 7 | ALTO | `package-lock.json` | cross-spawn crítico + terser, convex e convex-helpers desatualizados | ✅ `npm audit fix` sem versão maior (`89baa9b`) |
 | 8 | MÉDIO | Painel: `ContentPage.tsx:17`, `SellersPage.tsx:16`, `CentersPage.tsx:22`, `NewOrderPage.tsx:20`, `ReportsPage.tsx:21,28`, `GoalsPage.tsx:16,17` | Carga sem `.catch`: tela presa no "carregando" se falhar | ✅ aviso de erro (`31ede1a`) |
 | 9 | MÉDIO | `public/_headers` | Formato do Cloudflare, a Vercel ignora; `noindex` de pedido/link/carrinho/checkout não valia | ✅ `noindex` copiado para `vercel.json` (`ed0f93c`) |
-| 10 | MÉDIO | `vercel.json` (headers) | CSP só parcial (sem `script-src`, `connect-src`…) | ⏳ pendente (decisão 1b) |
-| 11 | MÉDIO | `src/features/catalog/PublicLayout.tsx` (`<main>`) | Enquanto os dados carregam o `<main>` é baixo; quando chegam, empurra o rodapé (CLS de até 0,9 medido no celular) | ⏳ decisão: altura mínima no conteúdo |
-| 12 | MÉDIO | `index.html:33` | Fontes do Google bloqueiam a primeira pintura (~0,8–1,1 s) | ⏳ decisão: hospedar as fontes no próprio site |
-| 13 | MÉDIO | Nome da loja | "Elevva Pharma Rio" só aparece no texto da logo; título, descrição, og, manifest e dados estruturados dizem "Elevva Pharma" e "envio para todo o Brasil" | ⏳ decisão: textos da marca |
+| 10 | MÉDIO | `vercel.json` (headers) | CSP só parcial (sem `script-src`, `connect-src`…) | ✅ CSP completa, testada sem violações na loja, checkout, rifinha, sorteio e painel (`b967072`) |
+| 11 | MÉDIO | `src/features/catalog/PublicLayout.tsx` (`<main>`) | Enquanto os dados carregam o `<main>` é baixo; quando chegam, empurra o rodapé (CLS de até 0,9 medido no celular) | ✅ altura mínima: CLS ~0,05 (`513d066`) |
+| 12 | MÉDIO | `index.html:33` | Fontes do Google bloqueiam a primeira pintura (~0,8–1,1 s) | ✅ fontes no próprio site (`e1c6205`) |
+| 13 | MÉDIO | Nome da loja | "Elevva Pharma Rio" só aparecia no texto da logo | ✅ nome em título, descrições, redes, app, páginas e mensagens (`ab4cb4b`); o nome salvo no painel continua valendo |
 | 14 | BAIXO | `src/features/catalog/HomePage.tsx:109,296`, `PublicLayout.tsx:18` | Ordem de títulos e nomes acessíveis diferentes do texto visível | ✅ (`fe0b1e7`) |
 | 15 | BAIXO | `PublicLayout.tsx:22,123` | Logo de 512 px / 95 KB exibida com 40 e 80 px | ✅ versão de 256 px / 31 KB (`1e15acd`) |
 | 16 | BAIXO | `convex/ia.ts:19-21`, `convex/lib/iaPrepara.ts:8-9`, `convex/lib/iaPrompt.ts:4`, `src/features/arremates/comum.ts:28`, `src/lib/api/convexApi.ts:314` | Imports e funções sem uso | ✅ (`3bbae6c`, `ef48b03`) |
 | 17 | BAIXO | `.env.example` | Faltavam variáveis (Supabase, deploy key, todas as do Convex) | ✅ (`63c0963`) |
-| 18 | BAIXO | `convex/admin.ts:430` | Ao apagar um centro, lê todos os pedidos (sem índice) | ⏳ anotado (precisa índice novo) |
-| 19 | BAIXO | `src/features/staff/LinksPage.tsx:19` | Erro ao carregar links é ignorado (lista vazia) | ⏳ anotado |
-| 20 | BAIXO | Após cada publicação | Painel aberto pode mostrar "Algo deu errado" ao trocar de tela (arquivo antigo); "Recarregar" resolve | ⏳ anotado (recarregar sozinho muda comportamento) |
-| 21 | BAIXO | `ws` (dentro do `convex`) | DoS no WebSocket do Node; não vai para o navegador | ⏳ risco aceito (decisão 2a) |
-| 22 | BAIXO | `sharp` / `vite-plugin-pwa` | Vulnerabilidades só na geração de ícones (dev) | ⏳ pendente, exige plugin 2.0 (decisão 3a) |
-| 23 | INFO | `public/_headers`, `public/_redirects`, `worker/index.ts` | Sobras do Cloudflare; `worker/ip.ts` é usado pelo proxy | ⏳ anotado |
+| 18 | BAIXO | `convex/admin.ts:430` | Ao apagar um centro, lê todos os pedidos (sem índice) | ✅ índice `orders.por_centro` + teste (`fb38a07`) |
+| 19 | BAIXO | `src/features/staff/LinksPage.tsx:19` | Erro ao carregar links é ignorado (lista vazia) | ✅ aviso de erro |
+| 20 | BAIXO | Após cada publicação | Painel aberto mostrava "Algo deu errado" ao trocar de tela (arquivo antigo) | ✅ recarrega sozinho uma vez; teste falha 3/3 sem a correção e passa 3/3 com ela (`c4e9fdb`) |
+| 21 | BAIXO | `ws` (dentro do `convex`) | DoS no WebSocket do Node; não vai para o navegador | ✅ forçado 8.23.1 (`b995af4`) |
+| 22 | BAIXO | `sharp` / `vite-plugin-pwa` | Vulnerabilidades só na geração de ícones (dev) | ✅ plugin 2.0; mesmo manifest e mesmo cache do app (`b995af4`). Restam 4 moderadas só na ferramenta de build (glob/minimatch) |
+| 23 | INFO | `public/_headers`, `public/_redirects`, `worker/index.ts` | Sobras do Cloudflare | ✅ removidas; `worker/ip.ts` e seus testes ficam (`e7b933b`) |
 | 24 | INFO | Margem de R$ 5,00 no frete | Não existe no código | Teste retirado (decisão 1b) |
 
 ## O que foi verificado e está OK
@@ -83,15 +83,16 @@ Falta conferir na Vercel a variável `VITE_SUPABASE_URL`, sem a qual as fotos sa
   - `sitemap.xml` com elevvapharma.site;
   - redirecionamento www → raiz no `vercel.json`.
 
-## Pendências que precisam da sua decisão
+## Aplicado depois da auditoria (pedido do dono)
 
-1. **CSP completa na Vercel** (item 10). Hoje está pendente. Ativar exige conferir o site logo depois de publicar.
-2. **Altura mínima do conteúdo enquanto carrega** (item 11): evita o rodapé "pular". Muda levemente o visual durante o carregamento.
-3. **Fontes no próprio site** (item 12): ganha cerca de 1 s na primeira pintura. Precisa conferir visualmente.
-4. **Textos da marca "Elevva Pharma Rio"** (item 13): título, descrição, redes sociais, app instalado. A descrição atual diz "envio para todo o Brasil".
-5. **Plugin do app 2.0 / sharp** (item 22) e **ws** (item 21): mantidos como estão por decisão.
-6. **Lint:** o projeto não tem eslint (decisão: só registrar).
-7. **Merge desta branch:** a `main` já tem o commit `c953625` (envio só Motoboy/Sedex), que esta branch não tem. Os arquivos não se sobrepõem.
+- Todas as decisões pendentes (CSP, altura mínima, fontes locais, nome "Elevva Pharma Rio", pacotes) e os itens anotados.
+- **Elevva IA:** o antigo "PK Assistente" mudou de nome (menu, tela, mensagens, instruções); endereço `/painel/ia`, com `/painel/pk` redirecionando. Feito também na matriz.
+- **Mensagem do botão "Chamar no WhatsApp":** pede para conferir os dados, avisa que os dados do pagamento vêm a seguir e pede o comprovante na mesma conversa. Se as Configurações tinham o texto padrão antigo salvo, passa a valer o novo; texto editado pela equipe continua valendo.
+
+## Ainda depende de você
+
+1. **Vercel:** conferir/adicionar `VITE_SUPABASE_URL` (item 3; ver checklist).
+2. **Lint:** o projeto não tem eslint (decisão: só registrar).
 
 ## Comandos para repetir
 
