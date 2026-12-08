@@ -1,4 +1,4 @@
-import { Bell, BellOff, Smartphone } from 'lucide-react'
+import { Bell, BellOff, Smartphone, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, isDemo } from '../../lib/api'
 import { Button, Card, toast } from '../../components/ui'
@@ -10,12 +10,21 @@ function b64ToBytes(b64: string) {
   const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'))
   return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)))
 }
+/** No Dashboard o aviso pode ser fechado; fica guardado neste aparelho (em Configurações ele continua aparecendo). */
+const CHAVE_OCULTO = 'elevva:aviso-push-oculto'
+const lerOculto = () => { try { return localStorage.getItem(CHAVE_OCULTO) === '1' } catch { return false } }
+
 const isStandalone = () =>
   window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true
 
 /** Push só para ADM e só no PWA instalado na tela inicial. */
 export function PushCard({ compact }: { compact?: boolean }) {
   const [state, setState] = useState<'checking' | 'on' | 'off' | 'unsupported' | 'not-installed' | 'denied'>('checking')
+  const [oculto, setOculto] = useState(lerOculto)
+  function fechar() {
+    try { localStorage.setItem(CHAVE_OCULTO, '1') } catch { /* sem armazenamento: fecha só agora */ }
+    setOculto(true)
+  }
 
   useEffect(() => {
     (async () => {
@@ -41,7 +50,7 @@ export function PushCard({ compact }: { compact?: boolean }) {
     } catch (e) { toast.err(e) }
   }
 
-  if (state === 'checking' || (compact && state === 'on')) return null
+  if (state === 'checking' || (compact && (state === 'on' || oculto))) return null
   return (
     <Card className="flex items-center gap-3">
       {state === 'on' ? <Bell className="size-6 text-emerald-300" /> : state === 'not-installed' ? <Smartphone className="size-6 text-cyan-300" /> : <BellOff className="size-6 text-amber-300" />}
@@ -55,6 +64,12 @@ export function PushCard({ compact }: { compact?: boolean }) {
         )}
       </div>
       {state === 'off' && <Button size="sm" onClick={enable}>Ativar</Button>}
+      {compact && (
+        <button type="button" onClick={fechar} aria-label="Fechar aviso" title="Não mostrar mais aqui (continua em Configurações)"
+          className="-mr-1 grid size-9 shrink-0 place-items-center self-start rounded-full text-white/45 hover:bg-white/10 hover:text-white/80">
+          <X className="size-4" />
+        </button>
+      )}
     </Card>
   )
 }
