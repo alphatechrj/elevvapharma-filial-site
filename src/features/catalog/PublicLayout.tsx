@@ -1,7 +1,7 @@
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { isStandaloneApp } from '../../lib/pwa'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ShoppingBag, ChevronRight, Sparkles, Instagram } from 'lucide-react'
+import { ShoppingBag, ChevronRight, LayoutGrid, Instagram } from 'lucide-react'
 import { WhatsAppIcon } from '../../components/BrandIcons'
 import { useContent } from '../../lib/content'
 import { waLink } from '../../lib/whatsapp'
@@ -27,7 +27,7 @@ export function Logo({ small, solid, to = '/' }: { small?: boolean; solid?: bool
             ? <><span className="text-[#ffd977]">ELE</span><span className="text-[#d7b4ff]">VVA</span></>
             : <><span className="text-gold">ELE</span><span className="bg-gradient-to-b from-fuchsia-300 to-violet-500 bg-clip-text text-transparent">VVA</span></>}
         </span>
-        <span className={cx('mt-1 text-[8px] font-semibold tracking-[0.5em]', solid ? 'text-[#ffe7a8]' : 'text-cyan-300/80')}>PHARMA RIO</span>
+        <span className={cx('mt-1 whitespace-nowrap text-[8px] font-semibold tracking-[0.5em]', solid ? 'text-[#ffe7a8]' : 'text-cyan-300/80')}>PHARMA RIO</span>
       </span>
     </Link>
   )
@@ -80,9 +80,8 @@ export function PublicLayout() {
           <Logo solid />
           <div className="flex items-center gap-2">
             <Link to="/#catalogo" onClick={() => setTimeout(() => document.getElementById('catalogo')?.scrollIntoView({ behavior: 'smooth' }), 50)}
-              aria-label="Ver produtos"
-              className="btn-neon shine flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold min-[400px]:px-4">
-              <Sparkles className="size-3.5" /> <span className="hidden min-[400px]:inline">Ver produtos</span>
+              className="btn-neon shine flex shrink-0 items-center gap-1 rounded-full px-2.5 py-2 text-xs font-semibold min-[380px]:gap-1.5 min-[380px]:px-3 min-[400px]:px-4">
+              <LayoutGrid className="size-3.5" /> <span><span className="hidden min-[400px]:inline">Ver </span>Produtos</span>
             </Link>
             <Link to="/carrinho" className="relative grid size-10 place-items-center rounded-xl ring-1 ring-white/10 transition hover:bg-white/10 hover:ring-cyan-400/40" aria-label="Carrinho">
               <ShoppingBag className="size-5" />
