@@ -14,8 +14,11 @@ if ! node -e "require.resolve('playwright');require.resolve('axe-core/axe.min.js
 fi
 # o modo demonstração é o que roda sem as chaves do Convex (VITE_DEMO libera o build sem elas)
 env VITE_DEMO=1 VITE_CONVEX_URL= VITE_CONVEX_SITE_URL= npx vite build --outDir "$E2E_OUT/dist" --emptyOutDir >/dev/null 2>&1 || { echo "A build falhou."; exit 2; }
-npx vite preview --outDir "$E2E_OUT/dist" --port "$PORT" --host 127.0.0.1 >"$E2E_OUT/preview.log" 2>&1 &
-PID=$!; trap 'kill $PID 2>/dev/null' EXIT
+curl -sf "$BASE_URL/" >/dev/null 2>&1 && { echo "A porta $PORT já está em uso por outro servidor (feche-o ou use PORT=outra)."; exit 2; }
+# --strictPort: se a porta estiver ocupada, falha em vez de subir em outra porta (o teste falaria com um servidor velho).
+# setsid + kill no grupo: encerra o vite de verdade no fim (matar só o npx deixava o servidor no ar, ocupando a porta).
+setsid npx vite preview --outDir "$E2E_OUT/dist" --port "$PORT" --strictPort --host 127.0.0.1 >"$E2E_OUT/preview.log" 2>&1 &
+PID=$!; trap 'kill -- -$PID 2>/dev/null' EXIT
 for i in $(seq 1 30); do curl -sf "$BASE_URL/" >/dev/null 2>&1 && break; sleep 1; done
 total=0; falhas=0
 arquivos=()
