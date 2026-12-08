@@ -15,7 +15,7 @@ import { cx } from '../../components/ui'
 /** `solid`: cores chapadas (sem texto em degradê) — o Safari do iPhone apaga texto em degradê sob vidro desfocado. */
 export function Logo({ small, solid, to = '/' }: { small?: boolean; solid?: boolean; to?: string }) {
   return (
-    <Link to={to} className="group flex items-center gap-2.5" aria-label="Elevva Pharma — início">
+    <Link to={to} className="group flex items-center gap-2.5" aria-label="Elevva Pharma Rio — início">
       <span className="relative">
         {!solid && <span className="absolute -inset-1 rounded-full bg-gradient-to-tr from-cyan-400/50 to-violet-500/50 opacity-0 blur-md transition group-hover:opacity-100" />}
         {/* solid: sem brilho desfocado em volta (no iPhone parecia borrado) */}

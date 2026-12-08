@@ -23,9 +23,9 @@ const COORD = { '20040020': { latitude: -22.9035, longitude: -43.1729 }, '690100
   await p.screenshot({ path: E2E_OUT + 'frete_botao_home.png' })
 
   // 2) selo "Entregas" abre a cotação
-  const selo = p.getByRole('button', { name: /ver o frete pelo CEP/ })
+  const selo = p.getByRole('button', { name: /Ver frete$/ })
   ok('P05 o selo de entregas é clicável e mostra "Ver frete"', (await selo.count()) === 1 && /Ver frete/.test(await selo.innerText()))
-  ok('P06 os outros selos continuam só informativos', (await p.locator('section button[aria-label*="ver o frete"]').count()) === 1)
+  ok('P06 os outros selos continuam só informativos', (await p.locator('section button', { hasText: 'Ver frete' }).count()) === 1)
   await p.evaluate(() => window.scrollTo(0, 0)); await selo.click(); await p.waitForTimeout(900)
   const foco = await p.evaluate(() => { const e = document.activeElement; const r = e?.getBoundingClientRect(); return [e?.id, r ? r.top >= 0 && r.bottom <= innerHeight : false] })
   ok('P07 tocar no selo abre o campo de CEP, focado e visível', foco[0] === 'frete-cep' && foco[1] === true && (await botao.getAttribute('aria-expanded')) === 'true', JSON.stringify(foco))
