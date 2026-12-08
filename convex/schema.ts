@@ -108,7 +108,7 @@ export default defineSchema({
     observacao: texto, created_at: v.string(), updated_at: v.string(), legado_id: legado,
   }).index('por_codigo', ['codigo']).index('por_status', ['status']).index('por_criacao', ['created_at'])
     .index('por_pago_em', ['pago_em']).index('por_telefone', ['cliente_telefone']).index('por_legado', ['legado_id'])
-    .index('por_atualizacao', ['updated_at']),
+    .index('por_atualizacao', ['updated_at']).index('por_centro', ['envio_centro_id']),
   order_items: defineTable({
     order_id: v.id('orders'), product_id: nulo(v.id('products')), nome: v.string(), qtd: v.number(), preco_unit: v.number(), custo_unit: numero,
     /** Total negociado da linha (na oferta progressiva, o pacote). Vazio nos pedidos antigos: vale preco_unit × qtd. */

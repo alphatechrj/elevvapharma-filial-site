@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { api } from '../../convex/_generated/api'
-import { equipe, novoBanco, semear } from './base'
+import { api, internal } from '../../convex/_generated/api'
+import { equipe, novoBanco, pedidoPublico, semear } from './base'
 
 async function comoAdm() { const t = novoBanco(); const adm = await equipe(t, 'admin'); return { t, adm } }
 const centro = (extra: Record<string, unknown> = {}) => ({ nome: 'Centro RJ', cep: '20040020', logradouro: 'Rua A', cidade: 'Rio de Janeiro', uf: 'rj', ...extra })
@@ -51,6 +51,28 @@ describe('painel: centros de envio (antes lat/ordem inválidos viravam NaN e que
   it('só o ADM altera centros', async () => {
     const t = novoBanco(); const vendedor = await equipe(t, 'vendedor')
     await expect(vendedor.como.mutation(api.admin.salvarCentro, { centro: centro() })).rejects.toThrow(/Sem permissão/)
+  })
+})
+
+describe('painel: excluir centro de envio', () => {
+  it('centro sem pedidos é apagado; centro usado em pedido só é desativado', async () => {
+    const { t, adm } = await comoAdm()
+    const { produto } = await semear(t)
+    const usado = await salvarCentro(adm, centro({ nome: 'Centro usado' })) as string
+    const livre = await salvarCentro(adm, centro({ nome: 'Centro livre' })) as string
+    await t.mutation(internal.loja.criarPedido, { pedido: pedidoPublico(produto as string) as never, ip: '203.0.113.9' })
+    const pedido = await t.run(async (ctx) => (await ctx.db.query('orders').first())!._id)
+    await t.run((ctx) => ctx.db.patch(pedido, { envio_centro_id: usado as never }))
+    await adm.como.mutation(api.admin.excluirCentro, { id: livre })
+    await adm.como.mutation(api.admin.excluirCentro, { id: usado })
+    expect(await t.run((ctx) => ctx.db.get(livre as never))).toBeNull()
+    expect(await t.run((ctx) => ctx.db.get(usado as never))).toMatchObject({ ativo: false })
+  })
+  it('vendedor não pode excluir centro', async () => {
+    const { t, adm } = await comoAdm()
+    const id = await salvarCentro(adm, centro()) as string
+    const vend = await equipe(t, 'vendedor')
+    await expect(vend.como.mutation(api.admin.excluirCentro, { id })).rejects.toThrow()
   })
 })
 

@@ -427,7 +427,7 @@ export const excluirCentro = mutation({
     await exigirAdmin(ctx)
     const cid = ctx.db.normalizeId('shipping_centers', a.id)
     if (!cid) return
-    const usado = (await ctx.db.query('orders').collect()).some((o) => o.envio_centro_id === cid)
+    const usado = !!(await ctx.db.query('orders').withIndex('por_centro', (q) => q.eq('envio_centro_id', cid)).first())
     if (usado) await ctx.db.patch(cid, { ativo: false, updated_at: agora() })
     else await ctx.db.delete(cid)
   },
