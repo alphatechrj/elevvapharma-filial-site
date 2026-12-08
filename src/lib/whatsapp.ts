@@ -2,13 +2,15 @@ import { brl, digits, waDigits, maskCep, maskPhone, PAY_LABEL, totalLinha } from
 import type { CustomerData, Delivery, Order, PayMethod } from './types'
 
 export const DEFAULT_CONTACT_TEMPLATE =
-  'Olá, {primeiro_nome}! Aqui é {atendente}, da Elevva Pharma Rio 💜\n\n' +
-  'Recebemos o seu pedido *#{pedido}* 🛍️\n\n{itens}\n\n' +
-  'Produtos: {produtos}\nFrete: {frete}\n*Total: {total}*\nForma de pagamento: {pagamento}\n\n' +
-  '📍 *Entrega em:*\n{endereco}\n\n' +
-  'Por favor, confira se está tudo certo. Confirmando, eu te envio os dados para o pagamento.\n\n' +
-  '📎 Assim que pagar, *envie o comprovante aqui nesta conversa* para liberarmos o seu pedido o quanto antes.\n\n' +
-  'Qualquer dúvida, é só chamar! 😊'
+  'Olá, {primeiro_nome}! Tudo bem? 😊\n' +
+  'Aqui é {atendente}, da *Elevva Pharma Rio* 💜\n\n' +
+  'Recebemos o seu pedido *#{pedido}*. Confira o resumo:\n\n' +
+  '🛍️ *Itens*\n{itens}\n\n' +
+  '💰 *Valores*\nProdutos: {produtos}\nFrete: {frete}\n*Total: {total}*\nPagamento: {pagamento}\n\n' +
+  '📍 *Endereço de entrega*\n{endereco}\n\n' +
+  '✅ Está tudo certinho? Me responde *OK* que eu já te envio os dados para o pagamento.\n\n' +
+  '📎 Depois de pagar, é só mandar o *comprovante* aqui mesmo, nesta conversa. Assim que confirmarmos, seu pedido segue para separação e envio 🚚\n\n' +
+  'Qualquer dúvida, estou à disposição!'
 
 /** Textos padrão antigos: se o salvo nas Configurações for um deles (ninguém editou), vale o padrão atual. */
 const MODELOS_ANTIGOS = ['Elevva Pharma 💜', 'Elevva Pharma Rio 💜'].map((loja) =>

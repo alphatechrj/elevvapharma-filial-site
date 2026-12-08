@@ -12,10 +12,10 @@ const pedido: any = {
   endereco: { logradouro: 'Rua A', numero: '10', bairro: 'Centro', cidade: 'Rio de Janeiro', uf: 'RJ', cep: '20040020' },
 }
 const m = contactMessage(undefined, pedido, 'Ana')
-eq('começa pelo primeiro nome e atendente', m.startsWith('Olá, Maria! Aqui é Ana, da Elevva Pharma Rio'), true)
+eq('começa pelo primeiro nome e atendente', m.startsWith('Olá, Maria! Tudo bem? 😊\nAqui é Ana, da *Elevva Pharma Rio*'), true)
 eq('traz o número do pedido', m.includes('*#A1B2C3*'), true)
-eq('pede o comprovante', /envie o comprovante aqui nesta conversa/.test(m), true)
-eq('pede para conferir os dados', /confira se está tudo certo/.test(m), true)
+eq('pede o comprovante', /mandar o \*comprovante\* aqui mesmo, nesta conversa/.test(m), true)
+eq('pede para conferir os dados', /Está tudo certinho\? Me responde \*OK\*/.test(m), true)
 eq('nenhuma variável sobrando', /\{[a-z_]+\}/.test(m), false)
 eq('mensagem antiga salva também sai nova', contactMessage(antigo('Elevva Pharma 💜'), pedido, 'Ana'), m)
 console.log(f ? 'FALHAS ' + f : 'TUDO OK'); process.exit(f ? 1 : 0)
