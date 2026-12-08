@@ -211,6 +211,8 @@ export default defineSchema({
     data: v.string(), nome: v.string(), status: v.string(), criado_por: nulo(v.id('profiles')), padrao_id: nulo(v.id('arremate_padroes')),
     /** temporizador opcional (ISO): ao chegar a hora, a dinâmica é encerrada sozinha e para de aceitar pedidos novos */
     termina_em: v.optional(v.union(v.string(), v.null())),
+    /** maior número de pedido já usado (cancelar apaga o pedido; o número não se repete) */
+    ultimo_numero: v.optional(v.number()),
     created_at: v.string(), legado_id: legado,
   }).index('por_data', ['data']).index('por_legado', ['legado_id']),
   arremate_itens: defineTable({
@@ -243,7 +245,7 @@ export default defineSchema({
     data: v.string(), produto_id: v.id('grupo_produtos'), caixas: v.number(), unidades_avulsas: v.number(), custo_caixa: v.number(),
     unidades: v.number(), custo_unitario: v.number(), criado_por: nulo(v.id('profiles')), created_at: v.string(),
   }).index('por_produto', ['produto_id']).index('por_data', ['data']),
-  /** Pedido de uma dinâmica ("eu quero"). Reservado já baixa o estoque; cancelado devolve. */
+  /** Pedido de uma dinâmica ("eu quero"). Reservado já baixa o estoque; cancelar apaga o pedido e devolve. */
   arremate_pedidos: defineTable({
     dinamica_id: v.id('arremate_dinamicas'), numero: v.number(), data: v.string(),
     customer_id: v.id('customers'), cliente_nome: v.string(), cliente_telefone: v.string(),

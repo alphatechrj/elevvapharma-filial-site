@@ -27,7 +27,8 @@ export interface ArrematesApi {
   cadastrarCliente(nome: string, telefone: string): Promise<AcaoCliente>
   criarPedido(p: { dinamica_id: string; customer_id: string; itens: ItemPedido[]; envio?: AcaoEnvio | null; obs?: string | null }): Promise<AcaoPedido>
   editarPedido(id: string, mudancas: { itens?: ItemPedido[]; envio?: AcaoEnvio | null; obs?: string | null }): Promise<AcaoPedido>
-  definirStatus(id: string, status: AcaoStatus): Promise<AcaoPedido>
+  /** Cancelar APAGA o pedido (devolve as unidades) e devolve null. */
+  definirStatus(id: string, status: AcaoStatus): Promise<AcaoPedido | null>
   financeiro(filtro?: { dinamica_id?: string; com_pedidos?: boolean }): Promise<AcaoFinanceiro>
   config(): Promise<AcoesConfig>
   salvarConfig(c: AcoesConfig): Promise<void>
@@ -52,6 +53,8 @@ export function makeArrematesDemo(ehAdmin: () => boolean): ArrematesApi {
   const prods: Prod[] = []
   const ents: (GrupoEntrada & { custo_unitario: number })[] = []
   const peds: Ped[] = []
+  /** maior número já usado por dinâmica (cancelar apaga o pedido; o número não se repete) */
+  const ultimoNum = new Map<string, number>()
   const clis: AcaoCliente[] = [
     { id: 'c1', nome: 'Maria Silva', telefone: '21988887777' },
     { id: 'c2', nome: 'João Souza', telefone: '11977776666' },
@@ -235,7 +238,8 @@ export function makeArrematesDemo(ehAdmin: () => boolean): ArrematesApi {
       const c = clis.find((y) => y.id === x.customer_id); if (!c) throw new Error('Cliente não encontrado')
       const m = normalizar(x.itens)
       trocar(new Map(), m)
-      const numero = Math.max(0, ...peds.filter((p) => p.dinamica_id === d.id).map((p) => p.numero)) + 1
+      const numero = Math.max(ultimoNum.get(d.id) ?? 0, ...peds.filter((p) => p.dinamica_id === d.id).map((p) => p.numero)) + 1
+      ultimoNum.set(d.id, numero)
       const p: Ped = { id: uid(), dinamica_id: d.id, numero, data: d.data, customer_id: c.id, cliente_nome: c.nome, cliente_telefone: c.telefone,
         status: 'reservado', envio: x.envio ?? null, obs: x.obs?.trim() || null, total: 0, custo_total: 0, unidades: 0,
         pago_em: null, entregue_em: null, cancelado_em: null, created_at: agora(), updated_at: agora(), itens: [] }
@@ -259,17 +263,16 @@ export function makeArrematesDemo(ehAdmin: () => boolean): ArrematesApi {
     },
     async definirStatus(id, status) {
       const p = ped(id), t = agora()
-      if (p.status === status) return espera(pedSaida(p))
-      if (status === 'cancelado') { trocar(mapa(p), new Map()); p.cancelado_em = t }
-      else {
-        if (p.status === 'cancelado') {
-          if (din(p.dinamica_id).status !== 'aberta') throw new Error('Esta dinâmica está encerrada: o pedido cancelado não pode ser reaberto')
-          trocar(new Map(), mapa(p)); p.cancelado_em = null
-        }
-        if (status === 'reservado') Object.assign(p, { pago_em: null, entregue_em: null })
-        if (status === 'pago') Object.assign(p, { entregue_em: null, pago_em: p.pago_em ?? t })
-        if (status === 'entregue') Object.assign(p, { entregue_em: t, pago_em: p.pago_em ?? t })
+      if (status === 'cancelado') {
+        if (p.status !== 'cancelado') trocar(mapa(p), new Map())
+        peds.splice(peds.indexOf(p), 1)
+        return espera(null)
       }
+      if (p.status === status) return espera(pedSaida(p))
+      if (p.status === 'cancelado') throw new Error('Este pedido foi cancelado e não pode ser reaberto')
+      if (status === 'reservado') Object.assign(p, { pago_em: null, entregue_em: null })
+      if (status === 'pago') Object.assign(p, { entregue_em: null, pago_em: p.pago_em ?? t })
+      if (status === 'entregue') Object.assign(p, { entregue_em: t, pago_em: p.pago_em ?? t })
       p.status = status; p.updated_at = t
       return espera(pedSaida(p))
     },

@@ -430,8 +430,11 @@ export const criarPedido = mutation({
     const itens = await normalizarItens(ctx, a.itens)
     await trocarEstoque(ctx, new Map(), itens)
     const ultimo = await ctx.db.query('arremate_pedidos').withIndex('por_dinamica', (q) => q.eq('dinamica_id', d._id)).order('desc').first()
+    // cancelar apaga o pedido: o número segue de onde parou para não repetir um número já passado ao cliente
+    const numero = Math.max(ultimo?.numero ?? 0, d.ultimo_numero ?? 0) + 1
+    await ctx.db.patch(d._id, { ultimo_numero: numero })
     const t = agora()
-    const id = await ctx.db.insert('arremate_pedidos', { dinamica_id: d._id, numero: (ultimo?.numero ?? 0) + 1, data: d.data,
+    const id = await ctx.db.insert('arremate_pedidos', { dinamica_id: d._id, numero, data: d.data,
       customer_id: c._id, cliente_nome: c.nome, cliente_telefone: c.telefone, status: 'reservado', envio: a.envio ?? null,
       obs: a.obs?.trim().slice(0, 200) || null, total: 0, custo_total: 0, unidades: 0,
       pago_em: null, pago_por: null, entregue_em: null, cancelado_em: null, criado_por: eu._id, created_at: t, updated_at: t })
@@ -470,34 +473,33 @@ export const editarPedido = mutation({
   },
 })
 
-/** Reservado → Pago → Entregue (e volta), Cancelado devolve as unidades, reabrir um cancelado confere o estoque de novo. */
+/** Reservado → Pago → Entregue (e volta). Cancelar APAGA o pedido por completo e devolve as unidades ao estoque (devolve null). */
 export const definirStatus = mutation({
   args: { id: v.string(), status: STATUS },
   handler: async (ctx, a) => {
     const eu = await exigirEquipe(ctx)
     const p = await pedidoDe(ctx, a.id)
     const de: Status = p.status, para: Status = a.status
+    const linhas = await itensDe(ctx, p._id)
+    if (para === 'cancelado') {
+      // pedidos cancelados antes desta regra já devolveram o estoque
+      if (de !== 'cancelado') await trocarEstoque(ctx, mapaDosItens(linhas), new Map())
+      for (const i of linhas) await ctx.db.delete(i._id)
+      await ctx.db.delete(p._id)
+      await registrar(ctx, eu, 'acao_pedido_excluido', 'arremate', p.dinamica_id,
+        { pedido: p.numero, cliente: p.cliente_nome, status: de, total: p.total }, { excluido: true })
+      await metasDepois(ctx)
+      return null
+    }
     if (de === para) return await pedidoSaida(ctx, p, ehAdmin(eu))
-    const itens = mapaDosItens(await itensDe(ctx, p._id))
+    if (de === 'cancelado') throw new ConvexError('Este pedido foi cancelado e não pode ser reaberto')
     const t = agora()
     const patch: Partial<Doc<'arremate_pedidos'>> = { status: para, updated_at: t }
-    if (para === 'cancelado') {
-      await trocarEstoque(ctx, itens, new Map())
-      patch.cancelado_em = t
-    } else {
-      if (de === 'cancelado') {
-        const d = (await ctx.db.get(p.dinamica_id))!
-        if (d.status !== 'aberta') throw new ConvexError('Esta dinâmica está encerrada: o pedido cancelado não pode ser reaberto')
-        await trocarEstoque(ctx, new Map(), itens)
-        patch.cancelado_em = null
-      }
-      if (para === 'reservado') Object.assign(patch, { pago_em: null, pago_por: null, entregue_em: null })
-      if (para === 'pago') Object.assign(patch, { entregue_em: null, ...(p.pago_em ? {} : { pago_em: t, pago_por: eu._id }) })
-      if (para === 'entregue') Object.assign(patch, { entregue_em: t, ...(p.pago_em ? {} : { pago_em: t, pago_por: eu._id }) })
-    }
+    if (para === 'reservado') Object.assign(patch, { pago_em: null, pago_por: null, entregue_em: null })
+    if (para === 'pago') Object.assign(patch, { entregue_em: null, ...(p.pago_em ? {} : { pago_em: t, pago_por: eu._id }) })
+    if (para === 'entregue') Object.assign(patch, { entregue_em: t, ...(p.pago_em ? {} : { pago_em: t, pago_por: eu._id }) })
     await ctx.db.patch(p._id, patch)
     await registrar(ctx, eu, 'acao_pedido_status', 'arremate', p.dinamica_id, { pedido: p.numero, status: de }, { pedido: p.numero, status: para })
-    if (para === 'cancelado' || de === 'cancelado') await metasDepois(ctx)
     return await pedidoSaida(ctx, (await ctx.db.get(p._id))!, ehAdmin(eu))
   },
 })

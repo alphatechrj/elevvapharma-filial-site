@@ -1,4 +1,4 @@
-import { Ban, Copy, Package, Pencil, RotateCcw, Search } from 'lucide-react'
+import { Ban, Copy, Package, Pencil, Search, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { api } from '../../lib/api'
 import { MotoIcon, WhatsAppIcon } from '../../components/BrandIcons'
@@ -41,9 +41,13 @@ export function Conferencia({ detalhe, produtos, cfg, onMudou }: {
   }, [pedidos, filtro, busca])
 
   async function status(p: AcaoPedido, s: AcaoStatus) {
-    if (s === 'cancelado' && !confirm(`Cancelar o pedido #${p.numero} de ${p.cliente_nome}? As unidades voltam ao estoque.`)) return
+    if (s === 'cancelado' && !confirm(`Cancelar e APAGAR o pedido #${p.numero} de ${p.cliente_nome}? As unidades voltam ao estoque e o pedido some da conferência e dos relatórios. Não dá para desfazer.`)) return
     setOcupado(p.id)
-    try { await api.arremates.definirStatus(p.id, s); onMudou() } catch (e) { toast.err(e) } finally { setOcupado(null) }
+    try {
+      await api.arremates.definirStatus(p.id, s)
+      if (s === 'cancelado') toast.ok('Pedido cancelado e apagado')
+      onMudou()
+    } catch (e) { toast.err(e) } finally { setOcupado(null) }
   }
   async function envio(p: AcaoPedido, v: AcaoPedido['envio']) {
     setOcupado(p.id)
@@ -100,9 +104,7 @@ export function Conferencia({ detalhe, produtos, cfg, onMudou }: {
             {cancelado ? (
               <div className="flex items-center justify-between gap-2">
                 <span className={cx('rounded-full px-3 py-1 text-xs ring-1', STATUS_ACAO.cancelado.cls)}>Cancelado</span>
-                {dinamica.status === 'aberta' && (
-                  <Button size="sm" variant="ghost" loading={ocup} onClick={() => status(p, 'reservado')}><RotateCcw className="size-4" /> Reabrir</Button>
-                )}
+                <Button size="sm" variant="ghost" loading={ocup} onClick={() => status(p, 'cancelado')}><Trash2 className="size-4" /> Apagar</Button>
               </div>
             ) : (
               <>

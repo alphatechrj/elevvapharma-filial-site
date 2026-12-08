@@ -57,7 +57,7 @@ describe('ações no grupo: teste de aceitação', () => {
     const { adm, vend, a, d1, c1 } = await aceitacao()
     await expect(pedido(vend, d1, c1.id, [{ produto_id: a, qtd: 8 }])).rejects.toThrow('Só há 7 unidades de Produto A')
     expect(await estoqueDe(adm, a)).toBe(7)
-    expect((await vend.query(api.arremates.detalhe, { id: d1 })).pedidos).toHaveLength(3)
+    expect((await vend.query(api.arremates.detalhe, { id: d1 })).pedidos).toHaveLength(2)   // o cancelado foi apagado
     // 7 ainda passa
     await pedido(vend, d1, c1.id, [{ produto_id: a, qtd: 7 }])
     expect(await estoqueDe(adm, a)).toBe(0)
@@ -95,13 +95,23 @@ describe('ações no grupo: regras', () => {
     expect((await adm.query(api.arremates.produtos, {})).find((x) => x.id === w)).toMatchObject({ estoque: 6, custo_medio: 140 })
   })
 
-  it('cancelar devolve e reabrir confere o estoque de novo', async () => {
-    const { adm, vend, a, d1, c1, p2 } = await aceitacao()
-    await vend.mutation(api.arremates.definirStatus, { id: p2.id, status: 'cancelado' })
+  it('cancelar apaga o pedido por completo, devolve o estoque e não repete o número', async () => {
+    const { t, adm, vend, a, d1, c1, p2 } = await aceitacao()
+    await vend.mutation(api.arremates.definirStatus, { id: p2.id, status: 'pago' })
+    expect(await vend.mutation(api.arremates.definirStatus, { id: p2.id, status: 'cancelado' })).toBeNull()
     expect(await estoqueDe(adm, a)).toBe(10)
-    await pedido(vend, d1, c1.id, [{ produto_id: a, qtd: 8 }])   // agora cabe
-    await expect(vend.mutation(api.arremates.definirStatus, { id: p2.id, status: 'reservado' })).rejects.toThrow('Só há 2 unidades de Produto A')
+    const det = await vend.query(api.arremates.detalhe, { id: d1 })
+    expect(det.pedidos.map((p) => p.numero)).toEqual([1])
+    await t.run(async (ctx) => {
+      expect(await ctx.db.query('arremate_pedidos').collect()).toHaveLength(1)
+      expect(await ctx.db.query('arremate_pedido_itens').collect()).toHaveLength(1)
+    })
+    const f = (await adm.query(api.arremates.financeiro, {})).por_dinamica.find((x) => x.dinamica_id === d1)!
+    expect(f).toMatchObject({ pedidos: 1, faturamento: 160, recebido: 0 })
+    // os pedidos 2 e 3 foram apagados: o próximo é o 4
+    expect(await pedido(vend, d1, c1.id, [{ produto_id: a, qtd: 8 }])).toMatchObject({ numero: 4 })
     expect(await estoqueDe(adm, a)).toBe(2)
+    await expect(vend.mutation(api.arremates.definirStatus, { id: p2.id, status: 'reservado' })).rejects.toThrow()
   })
 
   it('Reservado → Pago → Entregue e volta; recebido e falta receber batem', async () => {
