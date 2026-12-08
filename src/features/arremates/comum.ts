@@ -25,6 +25,5 @@ export function mensagemPedido(p: AcaoPedido, dinamica: string, cfg: AcoesConfig
   return linhas.join('\n')
 }
 
-export const unidades = (n: number) => `${n} ${n === 1 ? 'unidade' : 'unidades'}`
 export const faltaPagar = (p: AcaoPedido) => p.status === 'reservado'
 export const faltaEntregar = (p: AcaoPedido) => p.status === 'reservado' || p.status === 'pago'

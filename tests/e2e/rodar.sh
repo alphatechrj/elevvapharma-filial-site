@@ -10,7 +10,7 @@ export BASE_URL="http://127.0.0.1:${PORT}"
 export E2E_OUT="${E2E_OUT:-${TMPDIR:-/tmp}/elevva-e2e}"
 mkdir -p "$E2E_OUT"
 if ! node -e "require.resolve('playwright');require.resolve('axe-core/axe.min.js')" 2>/dev/null; then
-  echo "Falta instalar as ferramentas de teste (sem mexer no package.json):  npm install --no-save playwright axe-core"; exit 2
+  echo "Falta instalar as ferramentas de teste: npm ci"; exit 2
 fi
 # o modo demonstração é o que roda sem as chaves do Convex (VITE_DEMO libera o build sem elas)
 env VITE_DEMO=1 VITE_CONVEX_URL= VITE_CONVEX_SITE_URL= npx vite build --outDir "$E2E_OUT/dist" --emptyOutDir >/dev/null 2>&1 || { echo "A build falhou."; exit 2; }
@@ -24,8 +24,10 @@ else for a in "$@"; do for f in tests/e2e/*"$a"*.test.cjs; do [ -e "$f" ] && [[ 
 [ ${#arquivos[@]} -gt 0 ] || { echo "Nenhum teste com esse nome."; exit 2; }
 for f in "${arquivos[@]}"; do
   nome=$(basename "$f" .test.cjs)
-  timeout 170 node "$f" >"$E2E_OUT/$nome.out" 2>&1
+  timeout 170 node "$f" >"$E2E_OUT/$nome.out" 2>&1; saida=$?
   r=$(grep -h "^TOTAL" "$E2E_OUT/$nome.out" | tail -1); n=$(grep -c '^FALHA' "$E2E_OUT/$nome.out"); e=$(grep -c '^ERRO' "$E2E_OUT/$nome.out")
+  # teste que quebrou (exceção) ou passou do tempo também conta como erro, mesmo sem linha FALHA/ERRO
+  [ "$saida" = 0 ] || { [ "$e" = 0 ] && [ "$n" = 0 ] && e=1; [ "$saida" = 124 ] && r="${r:-tempo esgotado}"; }
   printf "%-34s %s | %s falha(s) %s erro(s)\n" "$nome" "${r:-sem total}" "$n" "$e"; total=$((total+1)); [ "$n" != 0 ] || [ "$e" != 0 ] && falhas=$((falhas+1))
 done
 echo "---- $total arquivos, $falhas com problema. Saídas em $E2E_OUT"

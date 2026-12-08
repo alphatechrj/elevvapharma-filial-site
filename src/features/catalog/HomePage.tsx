@@ -106,7 +106,7 @@ export function HomePage() {
                         <div className="absolute inset-0 rounded-2xl bg-cyan-400/10 blur-xl" />
                         <Icon className="relative size-6 text-cyan-300" />
                       </div>
-                      <h3 className="font-display text-lg font-semibold">{p.titulo}</h3>
+                      <h2 className="font-display text-lg font-semibold">{p.titulo}</h2>
                       <p className="mt-2 text-sm leading-relaxed text-white/60">{p.texto}</p>
                     </TiltCard>
                   </motion.div>
@@ -293,7 +293,7 @@ function Hero({ ct }: { ct: SiteContent }) {
                 // o selo de entregas também abre a cotação de frete (o cliente procura o frete ali)
                 if (ct.hero_frete_titulo && seloDeEntrega(b))
                   return (
-                    <button key={i} type="button" onClick={abrirFrete} aria-label={`${b.titulo} ${b.sub}: ver o frete pelo CEP`}
+                    <button key={i} type="button" onClick={abrirFrete}
                       className="rounded-2xl bg-white/[.03] p-3 text-left ring-1 ring-[#f5cd6b]/30 backdrop-blur transition hover:bg-white/[.07] hover:ring-[#f5cd6b]/70">
                       {corpo}
                       <div className="mt-1 flex items-center gap-0.5 text-[10px] font-semibold text-gold">Ver frete <ChevronRight className="size-3" aria-hidden="true" /></div>

@@ -13,8 +13,8 @@ export function GoalsPage() {
   const [form, setForm] = useState<Goal | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const refresh = () => Promise.all([api.goalsProgress(true), api.goalsProgress(false)]).then(([c, a]) => { setCurrent(c); setAll(a) })
-  useEffect(() => { refresh(); api.listStaff().then(setStaff) }, [])
+  const refresh = () => Promise.all([api.goalsProgress(true), api.goalsProgress(false)]).then(([c, a]) => { setCurrent(c); setAll(a) }).catch(toast.err)
+  useEffect(() => { refresh(); api.listStaff().then(setStaff).catch(toast.err) }, [])
 
   const blank = (): Goal => ({ seller_id: null, periodo: 'mes', metrica: 'faturamento', inicio: today().slice(0, 8) + '01', valor_meta: 10000 })
 

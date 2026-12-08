@@ -6,7 +6,7 @@ import { api } from '../../lib/api'
 import { useCatalog } from '../../lib/store'
 import { brl, digits, maskCep } from '../../lib/format'
 import { fetchViaCep } from '../../lib/geo'
-import { Button, Card, Input, Sheet } from '../../components/ui'
+import { Button, Card, Input, Sheet, toast } from '../../components/ui'
 import { CheckoutForm, type CheckoutResult } from '../checkout/CheckoutForm'
 import { useMe } from './StaffLayout'
 import { ProductPicker } from './ProductPicker'
@@ -17,7 +17,7 @@ import type { CartLine, Profile } from '../../lib/types'
 export function NewOrderPage() {
   const me = useMe()
   const [staff, setStaff] = useState<Profile[]>([])
-  useEffect(() => { if (me.role === 'admin') api.listStaff().then(setStaff) }, [me.role])
+  useEffect(() => { if (me.role === 'admin') api.listStaff().then(setStaff).catch(toast.err) }, [me.role])
   return me.role === 'admin' ? <NovoPedidoAdm me={me} staff={staff} /> : <NovoPedidoVendedor me={me} />
 }
 
