@@ -51,7 +51,7 @@ export function Pilulas<T extends string>({ itens, valor, onChange, rotulo }: {
   itens: { id: T; rotulo: ReactNode; extra?: ReactNode; icone?: ReactNode }[]; valor: T; onChange: (v: T) => void; rotulo: string
 }) {
   return (
-    <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]" role="tablist" aria-label={rotulo}>
+    <div className="-mx-1 -my-1 flex gap-1.5 overflow-x-auto px-1 py-1 [scrollbar-width:none]" role="tablist" aria-label={rotulo}>
       {itens.map((x) => (
         <button key={x.id} type="button" role="tab" aria-selected={valor === x.id} onClick={() => onChange(x.id)}
           className={cx('flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium ring-1 transition',
