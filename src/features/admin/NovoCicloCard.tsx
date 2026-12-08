@@ -42,7 +42,9 @@ export function NovoCicloCard() {
     return ts.some((t) => (prev?.tabelas[t] ?? 0) > (prev?.limite ?? Infinity)) ? `${prev!.limite}+` : String(total)
   }
 
+  // a janela fica FORA do Card: o efeito de vidro do Card prende elementos "fixed" dentro dele
   return (
+    <>
     <Card className="text-sm">
       <h2 className="mb-2 flex items-center gap-2 font-display text-sm tracking-wider text-white/80"><RotateCcw className="size-4" /> Novo ciclo</h2>
       <p className="mb-3 text-white/60">
@@ -50,6 +52,7 @@ export function NovoCicloCard() {
         os produtos (preços, fotos e custos), as configurações, as metas e o registro de auditoria.
       </p>
       <Button variant="danger" size="sm" loading={busy && !aberto} onClick={abrir}>Começar novo ciclo…</Button>
+    </Card>
 
       <Sheet open={aberto} onClose={() => !busy && setAberto(false)} title="Começar um novo ciclo?">
         <p className="text-sm text-white/75">Isto será apagado:</p>
@@ -70,6 +73,6 @@ export function NovoCicloCard() {
           <Button variant="danger" className="flex-1" onClick={confirmar} loading={busy} disabled={frase.trim().toUpperCase() !== FRASE}>Apagar e zerar</Button>
         </div>
       </Sheet>
-    </Card>
+    </>
   )
 }

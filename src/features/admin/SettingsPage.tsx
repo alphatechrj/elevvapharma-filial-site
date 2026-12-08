@@ -162,7 +162,7 @@ export function SettingsPage() {
 
       <Button loading={busy} onClick={save}>Salvar configurações</Button>
 
-      {!isDemo && <NovoCicloCard />}
+      <NovoCicloCard />
 
       {isDemo && (
         <Card className="text-sm">
