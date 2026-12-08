@@ -16,6 +16,8 @@
   },
   "dependencies": {
     "@convex-dev/auth": "^2.1.0",
+    "@fontsource/cinzel": "5.3.1",
+    "@fontsource/montserrat": "5.3.1",
     "convex": "^1.51.0",
     "framer-motion": "^11.11.17",
     "jspdf": "^4.2.1",
