@@ -1,5 +1,5 @@
 /**
- * Proxy público na Vercel (Edge Function em /api/*): substitui worker/index.ts do Cloudflare.
+ * Proxy público na Vercel (Edge Function em /api/*).
  * Repassa as rotas públicas da loja (/api/loja/*, /api/rifinha/*, /api/sorteio/*) para o Convex
  * acrescentando o IP real de quem acessa e o segredo compartilhado (PROXY_SECRET).
  */
