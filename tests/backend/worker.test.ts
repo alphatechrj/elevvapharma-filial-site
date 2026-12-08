@@ -39,7 +39,7 @@ describe('Worker /api/*', () => {
     PROXY_SECRET: 'segredo-do-teste',
   })
   const post = (corpo: BodyInit = '{}', headers: Record<string, string> = {}, caminho = '/api/loja/cliente') =>
-    new Request('https://elevvapharma.shop' + caminho, { method: 'POST', body: corpo, headers })
+    new Request('https://elevvapharma.site' + caminho, { method: 'POST', body: corpo, headers })
 
   afterEach(() => { vi.unstubAllGlobals(); chamadas.length = 0 })
   const falsoConvex = (resposta = new Response('{"ok":true}', { headers: { 'content-type': 'application/json' } })) =>
@@ -47,12 +47,12 @@ describe('Worker /api/*', () => {
 
   it('fora de /api/ entrega o arquivo do site', async () => {
     const e = env()
-    const r = await worker.fetch(new Request('https://elevvapharma.shop/p/produto/'), e)
+    const r = await worker.fetch(new Request('https://elevvapharma.site/p/produto/'), e)
     expect(await r.text()).toBe('arquivo do site')
     expect(e.ASSETS.fetch).toHaveBeenCalledOnce()
   })
   it('só aceita POST em /api/', async () => {
-    const r = await worker.fetch(new Request('https://elevvapharma.shop/api/loja/cliente'), env())
+    const r = await worker.fetch(new Request('https://elevvapharma.site/api/loja/cliente'), env())
     expect(r.status).toBe(405)
   })
   it('sem segredo configurado devolve 500 e não chama o Convex', async () => {
