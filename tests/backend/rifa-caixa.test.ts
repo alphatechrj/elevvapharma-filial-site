@@ -86,4 +86,17 @@ describe('caixa do dia inclui a rifa', () => {
     const linhas = await adm.como.query(api.relatorios.caixa, { dia: DIA })
     expect(linhas.find((l: any) => l.vendedor === 'Rifinha')).toBeUndefined()
   })
+
+  it('liberar (cancelar) um número pago apaga a reserva por completo e tira do caixa', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(MEIO_DO_DIA))
+    const t = novoBanco()
+    const adm = await equipe(t, 'admin')
+    await reservar(t, 4)
+    await adm.como.mutation(api.rifinha.marcarPago, { numero: 4, pago: true })
+    expect(await adm.como.mutation(api.rifinha.liberar, { numero: 4 })).toBe(true)
+    expect(await t.run((ctx) => ctx.db.query('rifinha_numeros').collect())).toHaveLength(0)
+    const linhas = await adm.como.query(api.relatorios.caixa, { dia: DIA })
+    expect(linhas.find((l: any) => l.vendedor === 'Rifinha')).toBeUndefined()
+  })
 })

@@ -516,7 +516,7 @@ export function RifinhaAdminPage() {
 
       <Sheet open={!!liberar} onClose={() => !agindo && setLiberar(null)} title={`Liberar o número ${liberar ? pad2(liberar.numero) : ''}?`}>
         <p className="text-sm leading-relaxed text-white/75">
-          O número {liberar && pad2(liberar.numero)} de <strong className="text-white">{liberar?.nome}</strong> volta a ficar disponível para qualquer pessoa reservar.
+          O número {liberar && pad2(liberar.numero)} de <strong className="text-white">{liberar?.nome}</strong> volta a ficar disponível para qualquer pessoa reservar. A reserva é apagada por completo (nome, telefone e pagamento saem do caixa). <strong className="text-rose-200">Não dá para desfazer.</strong>
         </p>
         <div className="mt-5 flex gap-2">
           <Button variant="ghost" className="flex-1" onClick={() => setLiberar(null)} disabled={agindo}>Cancelar</Button>
