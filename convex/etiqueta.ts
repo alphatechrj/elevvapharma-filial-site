@@ -110,7 +110,7 @@ export const montar = internalQuery({
         return { quantity: i.qtd, height: Number(p.altura_cm), width: Number(p.largura_cm), length: Number(p.comprimento_cm), weight: Number(p.peso_g) / 1000 }
       })
     }
-    const lojaNome = (st.nome_loja || 'Elevva Pharma').trim()
+    const lojaNome = (st.nome_loja || 'Elevva Pharma Rio').trim()
     const remetente = REMETENTE_POR_UF[(c.uf ?? '').toUpperCase()] ?? (lojaNome.split(/\s+/).length > 1 ? lojaNome : `Loja ${lojaNome}`)
     return {
       o: { id: o._id, codigo: o.codigo, status: o.status, cliente_nome: o.cliente_nome, cliente_telefone: o.cliente_telefone, rastreio: o.rastreio ?? null,

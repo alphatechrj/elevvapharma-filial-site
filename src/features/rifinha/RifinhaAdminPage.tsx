@@ -44,7 +44,7 @@ async function copiar(texto: string) {
 
 /** Painel da Rifinha — só ADM logado (mesma sessão do painel). */
 export function RifinhaAdminPage() {
-  usePagina('Rifinha (admin) | Elevva Pharma')
+  usePagina('Rifinha (admin) | Elevva Pharma Rio')
   const { profile, loading } = useSession()
   const [oculto, alternarSaldo] = useSaldoOculto()
   const [dados, setDados] = useState<RifinhaNumero[] | null>(null)

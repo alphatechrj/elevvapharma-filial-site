@@ -33,7 +33,7 @@ function Selo() {
 
 /** Página pública da "lista misteriosa": só nome e telefone, sem nada da loja. */
 export function SorteioPage() {
-  usePagina('Lista misteriosa | Elevva Pharma')
+  usePagina('Lista misteriosa | Elevva Pharma Rio')
   const [nome, setNome] = useState('')
   const [tel, setTel] = useState('')
   const [enviando, setEnviando] = useState(false)

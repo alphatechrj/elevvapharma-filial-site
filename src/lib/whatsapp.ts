@@ -2,7 +2,7 @@ import { brl, digits, waDigits, maskCep, maskPhone, PAY_LABEL, totalLinha } from
 import type { CustomerData, Delivery, Order, PayMethod } from './types'
 
 export const DEFAULT_CONTACT_TEMPLATE =
-  'Olá, {primeiro_nome}! Aqui é {atendente}, da Elevva Pharma 💜\n\nRecebi o seu pedido *#{pedido}*:\n\n{itens}\n\nProdutos: {produtos}\nFrete: {frete}\n*Total: {total}*\nPagamento: {pagamento}\n\n📍 Entrega em:\n{endereco}\n\nEstá tudo certo com os dados? Se estiver, me responde "ok" que seguimos com o pagamento 😊'
+  'Olá, {primeiro_nome}! Aqui é {atendente}, da Elevva Pharma Rio 💜\n\nRecebi o seu pedido *#{pedido}*:\n\n{itens}\n\nProdutos: {produtos}\nFrete: {frete}\n*Total: {total}*\nPagamento: {pagamento}\n\n📍 Entrega em:\n{endereco}\n\nEstá tudo certo com os dados? Se estiver, me responde "ok" que seguimos com o pagamento 😊'
 
 /** Variáveis aceitas no modelo da mensagem (painel ADM › Configurações). */
 export const CONTACT_VARS: [string, string][] = [

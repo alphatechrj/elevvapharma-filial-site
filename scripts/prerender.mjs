@@ -10,7 +10,7 @@ import { join } from 'node:path'
 
 const SITE = (process.env.SITE ?? 'https://elevvapharma.site').replace(/\/$/, '')
 const DIST = 'dist'
-const NOME = 'Elevva Pharma'
+const NOME = 'Elevva Pharma Rio'
 
 function convexUrl() {
   if (process.env.VITE_CONVEX_URL) return process.env.VITE_CONVEX_URL
@@ -85,8 +85,8 @@ const grava = (caminho, html) => {
 // home (sobrescreve dist/index.html: continua sendo o fallback do site)
 writeFileSync(join(DIST, 'index.html'), pagina(modelo, {
   titulo: `${NOME} | Tirzepatida e Peptídeos com Envio Rápido`,
-  descricao: 'Catálogo Elevva Pharma com tirzepatida, peptídeos e mais. Procedência verificada, pedido online, Pix ou cartão e envio para todo o Brasil.',
-  caminho: '/',  ogTitulo: 'Elevva Pharma | Tirzepatida e Peptídeos',  ogDescricao: 'Tirzepatida, peptídeos e mais. Peça online e receba em todo o Brasil.',
+  descricao: 'Catálogo Elevva Pharma Rio com tirzepatida, peptídeos e mais. Procedência verificada, pedido online, Pix ou cartão e envio para todo o Brasil.',
+  caminho: '/',  ogTitulo: 'Elevva Pharma Rio | Tirzepatida e Peptídeos',  ogDescricao: 'Tirzepatida, peptídeos e mais. Peça online e receba em todo o Brasil.',
   corpo: `<main><h1>${esc(NOME)}</h1><p>Catálogo e pedidos online, com atendimento pelo WhatsApp.</p>`
     + (categorias.length ? `<nav><ul>${categorias.map((c) => `<li><a href="/c/${so(c.slug)}/">${esc(c.nome)}</a></li>`).join('')}</ul></nav>` : '')
     + lista(produtos) + '</main>',
@@ -122,7 +122,7 @@ for (const c of categorias) {
   const doGrupo = produtos.filter((p) => p.category_id === c.id)
   grava(join('c', c.slug), pagina(modelo, {
     titulo: `${corta(c.nome, 50)} | ${NOME}`,
-    descricao: corta(`${c.nome} na Elevva Pharma: veja preços, peça online e receba em todo o Brasil.`, 158),
+    descricao: corta(`${c.nome} na Elevva Pharma Rio: veja preços, peça online e receba em todo o Brasil.`, 158),
     caminho: `/c/${so(c.slug)}/`,
     corpo: `<main><nav><a href="/">${esc(NOME)}</a></nav><h1>${esc(c.nome)}</h1>${lista(doGrupo)}</main>`,
   }))

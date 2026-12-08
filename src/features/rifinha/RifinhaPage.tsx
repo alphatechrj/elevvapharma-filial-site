@@ -51,7 +51,7 @@ function mensagemErro(r: { erro: string; ocupados?: number[]; restantes?: number
 
 /** Página pública da Rifinha: escolha os números, informe nome e telefone. Número reservado some para os outros. */
 export function RifinhaPage() {
-  usePagina('Rifinha | Elevva Pharma')
+  usePagina('Rifinha | Elevva Pharma Rio')
   const [ocupados, setOcupados] = useState<number[]>([])
   const [carregou, setCarregou] = useState(false)       // só vira true quando os números chegaram de verdade
   const [semConexao, setSemConexao] = useState(false)
@@ -224,7 +224,7 @@ export function RifinhaPage() {
   return (
     <main className="mx-auto min-h-dvh w-full max-w-md px-4 py-10">
       <header className="text-center">
-        <img src="/elevva-512.webp" alt="Elevva Pharma" width={96} height={96} className="gold-ring mx-auto size-24 rounded-full" />
+        <img src="/elevva-512.webp" alt="Elevva Pharma Rio" width={96} height={96} className="gold-ring mx-auto size-24 rounded-full" />
         <h1 className="mt-6 font-display text-4xl font-bold tracking-wide text-gold">Rifinha</h1>
         <p className="mt-2 text-lg text-white/90">{brl(preco)} por número</p>
       </header>

@@ -24,7 +24,7 @@ async function copiar(texto: string) {
 
 /** Lista da "lista misteriosa" — só ADM logado (mesma sessão do painel). */
 export function SorteioAdminPage() {
-  usePagina('Lista misteriosa (admin) | Elevva Pharma')
+  usePagina('Lista misteriosa (admin) | Elevva Pharma Rio')
   const { profile, loading } = useSession()
   const [lista, setLista] = useState<SorteioParticipante[] | null>(null)
   const [busy, setBusy] = useState(false)

@@ -31,7 +31,7 @@ export default defineConfig({
     devOptions: { enabled: true, type: 'module' },
     includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png', 'elevva-512.webp'],
     manifest: {
-      name: 'Elevva Pharma',
+      name: 'Elevva Pharma Rio',
       short_name: 'Elevva',
       description: 'Sua evolução começa com uma escolha.',
       lang: 'pt-BR',
