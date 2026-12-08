@@ -13,6 +13,17 @@ import '@fontsource/montserrat/latin-600.css'
 import '@fontsource/montserrat/latin-700.css'
 import './index.css'
 
+// Depois de uma publicação, quem estava com a página aberta pode pedir um arquivo de tela que não existe mais
+// (o nome muda a cada versão). Em vez de mostrar "Algo deu errado", recarrega a página uma vez para pegar a versão nova.
+window.addEventListener('vite:preloadError', (e) => {
+  const CHAVE = 'elevva:recarregou-versao'
+  const ultima = Number(sessionStorage.getItem(CHAVE) ?? 0)
+  if (Date.now() - ultima < 30_000) return   // já recarregou agora há pouco: deixa a tela de erro aparecer (evita laço)
+  sessionStorage.setItem(CHAVE, String(Date.now()))
+  e.preventDefault()
+  location.reload()
+})
+
 // Atualização automática: quando sai versão nova no site, o app recarrega sozinho (uma vez)
 // e procura novidades sempre que volta a ficar visível na tela.
 if ('serviceWorker' in navigator) {
