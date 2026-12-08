@@ -24,22 +24,20 @@ export function mensagemPedido(p: AcaoPedido, dinamica: string, cfg: AcoesConfig
   }
 
   if (p.status === 'pago') {
-    L.push(`Olá, ${nome}!`, '', `Recebemos o seu pagamento ✅ O pedido *#${p.numero}* da *${dinamica}* está confirmado.`, '')
+    L.push(`Olá, ${nome}!`, '', `Pagamento recebido ✅ Seu pedido *#${p.numero}* da *${dinamica}* está confirmado.`, '')
     itens()
-    L.push('', 'Qualquer dúvida, é só chamar. 😊')
   } else if (p.status === 'entregue') {
     L.push(`Olá, ${nome}!`, '', `Seu pedido *#${p.numero}* da *${dinamica}* foi entregue ✅`, '',
-      'Se puder, conta pra gente o que achou. Até a próxima dinâmica! 😊')
+      'Conta pra gente o que achou. Até a próxima dinâmica!')
   } else {
-    L.push(`Olá, ${nome}! Tudo bem?`, '', `Aqui está o resumo do seu pedido *#${p.numero}* na *${dinamica}*:`, '')
+    L.push(`Olá, ${nome}! Tudo bem?`, '', `Segue o resumo do seu pedido *#${p.numero}* da *${dinamica}*:`, '')
     itens()
     L.push('')
     if (cfg?.pix_chave) {
-      L.push('💳 *Pagamento por Pix*', `Chave: ${cfg.pix_chave}`)
+      L.push('💳 *Pagamento via Pix*', `Chave: ${cfg.pix_chave}`)
       if (cfg.pix_recebedor) L.push(`Nome: ${cfg.pix_recebedor}`)
-    } else L.push('💳 Já te envio aqui os dados para o pagamento.')
-    L.push('', `📎 Depois de pagar, *envie o comprovante aqui nesta conversa*. Assim que confirmarmos, seu pedido fica garantido.`,
-      '', 'Qualquer dúvida, é só chamar. 😊')
+    } else L.push('💳 Em seguida envio os dados para o pagamento.')
+    L.push('', '📎 Após o pagamento, *envie o comprovante por aqui* para confirmarmos e garantir o seu pedido.')
   }
   return L.join('\n')
 }
