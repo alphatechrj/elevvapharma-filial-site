@@ -14,7 +14,7 @@ export function ContentPage() {
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    api.getSettings().then((s) => { const m = mergeContent(s.conteudo); setC(m); setSaved(JSON.stringify(m)) })
+    api.getSettings().then((s) => { const m = mergeContent(s.conteudo); setC(m); setSaved(JSON.stringify(m)) }).catch(toast.err)
   }, [])
   if (!c) return <Spinner />
   const dirty = JSON.stringify(c) !== saved

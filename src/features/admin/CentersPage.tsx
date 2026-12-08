@@ -19,7 +19,7 @@ export function CentersPage() {
   const [busy, setBusy] = useState(false)
 
   const refresh = () => api.listCenters().then(setList).catch((e) => { toast.err(e); setList([]) })
-  useEffect(() => { refresh(); api.getSettings().then(setSettings) }, [])
+  useEffect(() => { refresh(); api.getSettings().then(setSettings).catch(toast.err) }, [])
 
   if (!list || !settings) return <Spinner />
 

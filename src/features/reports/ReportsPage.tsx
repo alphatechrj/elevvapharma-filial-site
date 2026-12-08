@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../lib/api'
 import { brl } from '../../lib/format'
-import { Select, Spinner } from '../../components/ui'
+import { Select, Spinner, toast } from '../../components/ui'
 import { useMe } from '../staff/StaffLayout'
 import { DailyBars, ExportButtons, GoalBar, Kpi, Panel, PeriodPicker, Table, initialPeriod, type Period } from './parts'
 import type { GoalProgress, ProductReportRow, Profile, ReportSummary, SellerReportRow } from '../../lib/types'
@@ -18,14 +18,14 @@ export function ReportsPage() {
   const [sellers, setSellers] = useState<SellerReportRow[]>([])
   const [goals, setGoals] = useState<GoalProgress[]>([])
 
-  useEffect(() => { if (adm) api.listStaff().then(setStaff) }, [adm])
+  useEffect(() => { if (adm) api.listStaff().then(setStaff).catch(toast.err) }, [adm])
   useEffect(() => {
     const s = seller || null
     setSum(null)
     Promise.all([
       api.reportSummary(period.from, period.to, s), api.reportProducts(period.from, period.to, s),
       api.reportSellers(period.from, period.to), api.goalsProgress(true),
-    ]).then(([a, b, c, d]) => { setSum(a); setProds(b); setSellers(c); setGoals(d) })
+    ]).then(([a, b, c, d]) => { setSum(a); setProds(b); setSellers(c); setGoals(d) }).catch(toast.err)
   }, [period, seller])
 
   const tag = `${period.from}_a_${period.to}`

@@ -13,7 +13,7 @@ export function SellersPage() {
   const [open, setOpen] = useState(false)
   const [f, setF] = useState({ nome: '', email: '', password: '', whatsapp: '', role: 'vendedor' as Role })
   const [busy, setBusy] = useState(false)
-  const refresh = () => api.listStaff().then(setList)
+  const refresh = () => api.listStaff().then(setList).catch(toast.err)
   useEffect(() => { refresh() }, [])
 
   async function act(fn: () => Promise<void>, ok: string) {
