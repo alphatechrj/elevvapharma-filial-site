@@ -114,11 +114,11 @@ export function Conferencia({ detalhe, produtos, cfg, onMudou }: {
                     </button>
                   ))}
                 </div>
-                <div className="flex gap-1" role="group" aria-label={`Envio do pedido ${p.numero}`}>
-                  {([null, 'motoboy', 'sedex'] as const).map((v) => (
-                    <button key={v ?? 'x'} type="button" disabled={ocup} onClick={() => envio(p, v)} aria-pressed={p.envio === v}
+                <div className="flex gap-1" role="group" aria-label={`Envio do pedido ${p.numero} (toque de novo para desmarcar)`}>
+                  {(['motoboy', 'sedex'] as const).map((v) => (
+                    <button key={v} type="button" disabled={ocup} onClick={() => envio(p, p.envio === v ? null : v)} aria-pressed={p.envio === v}
                       className={cx('h-9 flex-1 rounded-lg text-xs ring-1 transition', p.envio === v ? 'bg-white/10 text-white ring-white/30' : 'text-white/45 ring-white/10')}>
-                      {v ? ENVIO[v] : 'Envio a definir'}
+                      {ENVIO[v]}
                     </button>
                   ))}
                 </div>

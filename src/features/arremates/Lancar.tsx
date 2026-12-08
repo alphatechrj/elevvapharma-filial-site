@@ -88,11 +88,11 @@ export function Lancar({ dinamica, produtos, cfg, onSalvo }: {
 
 export function EscolherEnvio({ valor, onChange }: { valor: AcaoEnvio | null; onChange: (v: AcaoEnvio | null) => void }) {
   return (
-    <div className="flex gap-2" role="radiogroup" aria-label="Envio">
-      {([null, 'motoboy', 'sedex'] as const).map((v) => (
-        <button key={v ?? 'nenhum'} type="button" role="radio" aria-checked={valor === v} onClick={() => onChange(v)}
+    <div className="flex gap-2" role="group" aria-label="Envio (toque de novo para desmarcar)">
+      {(['motoboy', 'sedex'] as const).map((v) => (
+        <button key={v} type="button" aria-pressed={valor === v} onClick={() => onChange(valor === v ? null : v)}
           className={cx('h-11 flex-1 rounded-xl text-sm font-medium ring-1 transition', valor === v ? 'bg-gold/15 text-cyan-100 ring-gold/50' : 'bg-white/[0.04] text-white/55 ring-white/10')}>
-          {v ? ENVIO[v] : 'A definir'}
+          {ENVIO[v]}
         </button>
       ))}
     </div>

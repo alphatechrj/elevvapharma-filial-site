@@ -64,7 +64,7 @@ export async function exportarXlsx(f: AcaoFinanceiro, e: Escopo) {
   const pedidos: C[][] = [
     ['Data', 'Dinâmica', 'Nº', 'Cliente', 'Telefone', 'Itens', 'Unidades', 'Status', 'Envio', 'Total', 'Custo', 'Lucro'].map(cab),
     ...(f.pedidos ?? []).map((p) => [txt(dataBR(p.data)), txt(p.dinamica), num(p.numero, INT), txt(p.cliente_nome), txt(maskPhone(p.cliente_telefone)), txt(p.itens),
-      num(p.unidades, INT), txt(STATUS_ACAO[p.status].rotulo), txt(p.envio ? ENVIO[p.envio] : 'A definir'), num(p.total, DIN), num(p.custo, DIN), num(p.lucro, DIN)]),
+      num(p.unidades, INT), txt(STATUS_ACAO[p.status].rotulo), txt(p.envio ? ENVIO[p.envio] : ''), num(p.total, DIN), num(p.custo, DIN), num(p.lucro, DIN)]),
   ]
 
   await writeXlsxFile([
