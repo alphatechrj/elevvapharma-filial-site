@@ -28,7 +28,7 @@ export function mensagemPedido(p: AcaoPedido, dinamica: string, cfg: AcoesConfig
     itens()
   } else if (p.status === 'entregue') {
     L.push(`Olá, ${nome}!`, '', `Seu pedido *#${p.numero}* da *${dinamica}* foi entregue ✅`, '',
-      'Conta pra gente o que achou. Até a próxima dinâmica!')
+      'Se puder, poste o seu feedback no grupo. Até a próxima dinâmica!')
   } else {
     L.push(`Olá, ${nome}! Tudo bem?`, '', `Segue o resumo do seu pedido *#${p.numero}* da *${dinamica}*:`, '')
     itens()

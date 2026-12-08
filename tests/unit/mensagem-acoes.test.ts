@@ -17,6 +17,7 @@ eq('pago: confirma o pagamento', /Pagamento recebido ✅/.test(pago), true)
 eq('pago: não pede Pix nem comprovante', /Chave:|comprovante/.test(pago), false)
 const ent = mensagemPedido({ ...base, status: 'entregue' }, 'X', cfg)
 eq('entregue: avisa', /foi entregue ✅/.test(ent), true)
+eq('entregue: pede o feedback no grupo', /poste o seu feedback no grupo/.test(ent), true)
 eq('sem espaço especial do Intl (cola certo no WhatsApp)', / /.test(r), false)
 for (const [n, m] of [['reservado', r], ['pago', pago], ['entregue', ent]]) {
   eq(n + ': sem coração', /💜/.test(m), false)
