@@ -13,7 +13,7 @@ export const ENVIO: Record<AcaoEnvio, string> = { motoboy: 'Motoboy', sedex: 'Se
 /** Valor em R$ sem o espaço especial do Intl (cola certo no WhatsApp). */
 const real = (v: number) => brl(v).replace(/ /g, ' ')
 
-/** Texto pronto para o privado do cliente. Muda conforme o status: reservado pede o Pix e o comprovante; pago confirma; entregue agradece. */
+/** Texto pronto para o privado do cliente. Muda conforme o status: reservado pede o Pix e o comprovante; pago confirma; entregue avisa. */
 export function mensagemPedido(p: AcaoPedido, dinamica: string, cfg: AcoesConfig | null) {
   const nome = primeiroNome(p.cliente_nome) || p.cliente_nome
   const L: string[] = []
@@ -22,29 +22,24 @@ export function mensagemPedido(p: AcaoPedido, dinamica: string, cfg: AcoesConfig
     for (const i of p.itens) L.push(`• ${i.qtd}x ${i.produto_nome} — ${real(i.valor)}`)
     L.push('', `*Total: ${real(p.total)}*`)
   }
-  const envio = () => {
-    if (p.envio === 'motoboy') L.push('', '🛵 *Entrega por motoboy:* vamos combinar aqui o melhor dia e horário para você.')
-    else if (p.envio === 'sedex') L.push('', '📦 *Envio por Sedex:* assim que postarmos, te mando o código de rastreio aqui.')
-  }
 
   if (p.status === 'pago') {
-    L.push(`Olá, ${nome}! 💜`, '', `Recebemos o seu pagamento ✅ O pedido *#${p.numero}* da *${dinamica}* está confirmado.`, '')
-    itens(); envio()
-    L.push('', 'Obrigado pela compra! Qualquer dúvida, é só chamar. 😊')
+    L.push(`Olá, ${nome}!`, '', `Recebemos o seu pagamento ✅ O pedido *#${p.numero}* da *${dinamica}* está confirmado.`, '')
+    itens()
+    L.push('', 'Qualquer dúvida, é só chamar. 😊')
   } else if (p.status === 'entregue') {
-    L.push(`Olá, ${nome}! 💜`, '', `Seu pedido *#${p.numero}* da *${dinamica}* foi entregue ✅`, '',
-      'Muito obrigado pela confiança! Se puder, conta pra gente o que achou. Até a próxima dinâmica! 😊')
+    L.push(`Olá, ${nome}!`, '', `Seu pedido *#${p.numero}* da *${dinamica}* foi entregue ✅`, '',
+      'Se puder, conta pra gente o que achou. Até a próxima dinâmica! 😊')
   } else {
-    L.push(`Olá, ${nome}! Tudo bem? 💜`, '', `Aqui está o resumo do seu pedido *#${p.numero}* na *${dinamica}*:`, '')
+    L.push(`Olá, ${nome}! Tudo bem?`, '', `Aqui está o resumo do seu pedido *#${p.numero}* na *${dinamica}*:`, '')
     itens()
     L.push('')
     if (cfg?.pix_chave) {
       L.push('💳 *Pagamento por Pix*', `Chave: ${cfg.pix_chave}`)
       if (cfg.pix_recebedor) L.push(`Nome: ${cfg.pix_recebedor}`)
     } else L.push('💳 Já te envio aqui os dados para o pagamento.')
-    L.push('', `📎 Depois de pagar, *envie o comprovante aqui nesta conversa*. Assim que confirmarmos, seu pedido fica garantido.`)
-    envio()
-    L.push('', 'Obrigado por participar! Qualquer dúvida, é só chamar. 😊')
+    L.push('', `📎 Depois de pagar, *envie o comprovante aqui nesta conversa*. Assim que confirmarmos, seu pedido fica garantido.`,
+      '', 'Qualquer dúvida, é só chamar. 😊')
   }
   return L.join('\n')
 }
