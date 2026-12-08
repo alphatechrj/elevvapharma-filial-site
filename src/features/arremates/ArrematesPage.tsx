@@ -13,6 +13,7 @@ import { Estoque } from './Estoque'
 import { Produtos } from './Produtos'
 import { Resumo } from './Resumo'
 import { Dinamicas } from './Dinamicas'
+import { Temporizador } from './Temporizador'
 
 type Aba = 'lancar' | 'conferencia' | 'estoque' | 'produtos' | 'resumo' | 'dinamicas'
 const ic = 'size-4'
@@ -72,11 +73,14 @@ export function ArrematesPage() {
         <div className="flex items-baseline justify-between gap-3">
           <h1 className="font-display text-2xl">Ações no grupo</h1>
           {atual && (
+            <div className="flex shrink-0 items-center gap-2">
+            {atual.status === 'aberta' && atual.termina_em && <Temporizador termina={atual.termina_em} onFim={recarregar} />}
             <span className={cx('flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs ring-1',
               atual.status === 'aberta' ? 'bg-emerald-400/10 text-emerald-200 ring-emerald-400/30' : 'bg-white/5 text-white/50 ring-white/10')}>
               <span className={cx('size-1.5 rounded-full', atual.status === 'aberta' ? 'bg-emerald-400' : 'bg-white/40')} />
               {atual.status === 'aberta' ? 'Aberta' : 'Encerrada'}
             </span>
+            </div>
           )}
         </div>
 

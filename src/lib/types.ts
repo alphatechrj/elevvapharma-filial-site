@@ -281,6 +281,8 @@ export interface AcaoDinamica {
   nome: string
   status: 'aberta' | 'encerrada'
   created_at: string
+  /** temporizador (ISO): ao chegar a hora, a dinâmica encerra sozinha */
+  termina_em?: string | null
   /** calculados na listagem: pedidos não cancelados, vendas do histórico antigo e o total das duas */
   pedidos?: number
   linhas?: number

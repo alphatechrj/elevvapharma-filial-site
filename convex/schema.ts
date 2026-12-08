@@ -209,6 +209,8 @@ export default defineSchema({
   }).index('por_legado', ['legado_id']),
   arremate_dinamicas: defineTable({
     data: v.string(), nome: v.string(), status: v.string(), criado_por: nulo(v.id('profiles')), padrao_id: nulo(v.id('arremate_padroes')),
+    /** temporizador opcional (ISO): ao chegar a hora, a dinâmica é encerrada sozinha e para de aceitar pedidos novos */
+    termina_em: v.optional(v.union(v.string(), v.null())),
     created_at: v.string(), legado_id: legado,
   }).index('por_data', ['data']).index('por_legado', ['legado_id']),
   arremate_itens: defineTable({

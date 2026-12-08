@@ -9,7 +9,7 @@
  * - `arremate_itens`, `arremate_folhas` e `arremate_vendas` são o histórico da versão anterior: só leitura.
  */
 import { ConvexError, v } from 'convex/values'
-import { mutation, query, type MutationCtx, type QueryCtx } from './_generated/server'
+import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from './_generated/server'
 import type { Doc, Id } from './_generated/dataModel'
 import { agora, ehAdmin, exigirAdmin, exigirEquipe, registrar } from './lib/acesso'
 import { saida } from './lib/doc'
@@ -56,6 +56,8 @@ async function pedidoDe(ctx: Ctx, id: string): Promise<Doc<'arremate_pedidos'>> 
   if (!p) throw new ConvexError('Pedido não encontrado')
   return p
 }
+/** O temporizador da dinâmica já chegou ao fim? (o encerramento agendado pode levar alguns instantes) */
+const tempoAcabou = (d: Doc<'arremate_dinamicas'>) => !!d.termina_em && Date.parse(d.termina_em) <= Date.now()
 const itensDe = (ctx: Ctx, pedido: Id<'arremate_pedidos'>) =>
   ctx.db.query('arremate_pedido_itens').withIndex('por_pedido', (q) => q.eq('pedido_id', pedido)).collect()
 
@@ -181,7 +183,7 @@ export const dinamicas = query({
       const ps = (await ctx.db.query('arremate_pedidos').withIndex('por_dinamica', (q) => q.eq('dinamica_id', d._id)).collect())
         .filter((p) => p.status !== 'cancelado')
       const antigas = await ctx.db.query('arremate_vendas').withIndex('por_dinamica', (q) => q.eq('dinamica_id', d._id)).collect()
-      return { id: d._id as string, nome: d.nome, data: d.data, status: d.status as 'aberta' | 'encerrada', created_at: d.created_at,
+      return { id: d._id as string, nome: d.nome, data: d.data, status: d.status as 'aberta' | 'encerrada', created_at: d.created_at, termina_em: d.termina_em ?? null,
         pedidos: ps.length, linhas: antigas.length,
         total: cent(ps.reduce((s, p) => s + p.total, 0) + antigas.reduce((s, x) => s + x.valor, 0)) }
     }))
@@ -201,7 +203,7 @@ export const detalhe = query({
         .sort((x, y) => x.created_at.localeCompare(y.created_at)).map(saida)
       : []
     return {
-      dinamica: { id: d._id as string, nome: d.nome, data: d.data, status: d.status as 'aberta' | 'encerrada', created_at: d.created_at },
+      dinamica: { id: d._id as string, nome: d.nome, data: d.data, status: d.status as 'aberta' | 'encerrada', created_at: d.created_at, termina_em: d.termina_em ?? null },
       pedidos: await Promise.all(ps.sort((x, y) => x.numero - y.numero).map((p) => pedidoSaida(ctx, p, adm))),
       vendas_antigas: antigas,
     }
@@ -209,13 +211,33 @@ export const detalhe = query({
 })
 
 export const salvarDinamica = mutation({
-  args: { id: v.optional(v.string()), nome: v.string(), data: v.string(), status: v.optional(v.union(v.literal('aberta'), v.literal('encerrada'))) },
+  args: {
+    id: v.optional(v.string()), nome: v.string(), data: v.string(), status: v.optional(v.union(v.literal('aberta'), v.literal('encerrada'))),
+    /** temporizador: hora em que a dinâmica encerra sozinha (ISO). Ausente = mantém o atual; null = sem temporizador. */
+    termina_em: v.optional(v.union(v.string(), v.null())),
+  },
   handler: async (ctx, a) => {
     const eu = await exigirAdmin(ctx)
     if (!/^\d{4}-\d{2}-\d{2}$/.test(a.data)) throw new ConvexError('Data inválida')
-    const campos = { nome: nomeLimpo(a.nome, 'Nome da dinâmica').slice(0, 80), data: a.data, status: a.status ?? 'aberta' }
-    if (a.id) {
-      const d = await dinamicaDe(ctx, a.id)
+    const status = a.status ?? 'aberta'
+    const antes = a.id ? await dinamicaDe(ctx, a.id) : null
+    let termina_em = a.termina_em === undefined ? (antes?.termina_em ?? null) : a.termina_em
+    if (a.termina_em) {
+      const ms = Date.parse(a.termina_em)
+      if (!Number.isFinite(ms)) throw new ConvexError('Horário do temporizador inválido')
+      if (status === 'aberta' && ms <= Date.now()) throw new ConvexError('O horário do temporizador já passou')
+      termina_em = new Date(ms).toISOString()
+    } else if (termina_em && status === 'aberta' && Date.parse(termina_em) <= Date.now()) {
+      termina_em = null   // reabrir depois que o tempo acabou: a dinâmica volta sem temporizador
+    }
+    const campos = { nome: nomeLimpo(a.nome, 'Nome da dinâmica').slice(0, 80), data: a.data, status, termina_em }
+    const agendar = async (id: Id<'arremate_dinamicas'>) => {
+      if (termina_em && status === 'aberta' && termina_em !== antes?.termina_em) {
+        await ctx.scheduler.runAt(Date.parse(termina_em), internal.arremates.encerrarPorTempo, { id, termina_em })
+      }
+    }
+    if (antes) {
+      const d = antes
       if (d.data !== a.data && (await ctx.db.query('arremate_pedidos').withIndex('por_dinamica', (q) => q.eq('dinamica_id', d._id)).first())) {
         // a data da dinâmica é a data das vendas: muda junto nos pedidos, para o dashboard e as metas continuarem certos
         for (const p of await ctx.db.query('arremate_pedidos').withIndex('por_dinamica', (q) => q.eq('dinamica_id', d._id)).collect()) {
@@ -223,12 +245,25 @@ export const salvarDinamica = mutation({
         }
       }
       await ctx.db.patch(d._id, campos)
-      await registrar(ctx, eu, 'acao_dinamica_editada', 'arremate', d._id, { nome: d.nome, data: d.data, status: d.status }, campos)
+      await agendar(d._id)
+      await registrar(ctx, eu, 'acao_dinamica_editada', 'arremate', d._id, { nome: d.nome, data: d.data, status: d.status, termina_em: d.termina_em ?? null }, campos)
       return d._id as string
     }
     const id = await ctx.db.insert('arremate_dinamicas', { ...campos, padrao_id: null, criado_por: eu._id, created_at: agora() })
+    await agendar(id)
     await registrar(ctx, eu, 'acao_dinamica_criada', 'arremate', id, null, campos)
     return id as string
+  },
+})
+
+/** Agendado pelo temporizador: encerra a dinâmica, se ela ainda estiver aberta com o mesmo horário (o ADM pode ter mudado ou tirado). */
+export const encerrarPorTempo = internalMutation({
+  args: { id: v.id('arremate_dinamicas'), termina_em: v.string() },
+  handler: async (ctx, a) => {
+    const d = await ctx.db.get(a.id)
+    if (!d || d.status !== 'aberta' || d.termina_em !== a.termina_em) return
+    await ctx.db.patch(d._id, { status: 'encerrada' })
+    await registrar(ctx, null, 'acao_dinamica_encerrada_tempo', 'arremate', d._id, { status: 'aberta' }, { status: 'encerrada', termina_em: d.termina_em })
   },
 })
 
@@ -388,6 +423,7 @@ export const criarPedido = mutation({
     const eu = await exigirEquipe(ctx)
     const d = await dinamicaDe(ctx, a.dinamica_id)
     if (d.status !== 'aberta') throw new ConvexError('Esta dinâmica está encerrada e não aceita pedidos novos')
+    if (tempoAcabou(d)) throw new ConvexError('O tempo desta dinâmica acabou e ela não aceita pedidos novos')
     const cid = ctx.db.normalizeId('customers', a.customer_id)
     const c = cid && (await ctx.db.get(cid))
     if (!c) throw new ConvexError('Cliente não encontrado')

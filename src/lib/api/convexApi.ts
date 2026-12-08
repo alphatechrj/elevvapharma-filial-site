@@ -316,7 +316,8 @@ export function createConvexApi(url: string, siteUrl: string): Api {
     async listDinamicas() { return q(fn.arremates.dinamicas) },
     async getDinamica(id) { return q(fn.arremates.detalhe, { id }) },
     async saveDinamica(d) {
-      return soAdm(m(fn.arremates.salvarDinamica, { ...(d.id ? { id: d.id } : {}), nome: d.nome, data: d.data, ...(d.status ? { status: d.status } : {}) }))
+      return soAdm(m(fn.arremates.salvarDinamica, { ...(d.id ? { id: d.id } : {}), nome: d.nome, data: d.data, ...(d.status ? { status: d.status } : {}),
+        ...(d.termina_em !== undefined ? { termina_em: d.termina_em } : {}) }))
     },
     async deleteDinamica(id) { await soAdm(m(fn.arremates.excluirDinamica, { id })) },
     async listProdutos() { return q(fn.arremates.produtos) },

@@ -15,7 +15,8 @@ export interface ArrematesApi {
   resumo(from: string, to: string): Promise<DashboardAcoes>
   listDinamicas(): Promise<AcaoDinamica[]>
   getDinamica(id: string): Promise<AcaoDetalhe>
-  saveDinamica(d: { id?: string; nome: string; data: string; status?: 'aberta' | 'encerrada' }): Promise<string>
+  /** `termina_em`: ausente mantém o temporizador atual; null tira; ISO define a hora em que a dinâmica encerra sozinha */
+  saveDinamica(d: { id?: string; nome: string; data: string; status?: 'aberta' | 'encerrada'; termina_em?: string | null }): Promise<string>
   deleteDinamica(id: string): Promise<void>
   listProdutos(): Promise<GrupoProduto[]>
   saveProduto(p: { id?: string; nome: string; unidades_por_caixa: number; preco_venda: number; estoque_minimo: number; ativo: boolean }): Promise<string>
@@ -72,7 +73,9 @@ export function makeArrematesDemo(ehAdmin: () => boolean): ArrematesApi {
     return { ...resto, itens: p.itens.map(({ custo_unit, custo, ...i }) => { void custo_unit; void custo; return i }) }
   }
   const prod = (id: string) => { const p = prods.find((x) => x.id === id); if (!p) throw new Error('Produto não encontrado'); return p }
-  const din = (id: string) => { const d = ds.find((x) => x.id === id); if (!d) throw new Error('Dinâmica não encontrada'); return d }
+  // temporizador: no servidor quem encerra é o agendador; aqui a dinâmica se encerra ao ser lida depois da hora
+  const vencer = (d: AcaoDinamica) => { if (d.status === 'aberta' && d.termina_em && Date.parse(d.termina_em) <= Date.now()) d.status = 'encerrada'; return d }
+  const din = (id: string) => { const d = ds.find((x) => x.id === id); if (!d) throw new Error('Dinâmica não encontrada'); return vencer(d) }
   const ped = (id: string) => { const p = peds.find((x) => x.id === id); if (!p) throw new Error('Pedido não encontrado'); return p }
 
   function normalizar(itens: ItemPedido[]) {
@@ -134,7 +137,7 @@ export function makeArrematesDemo(ehAdmin: () => boolean): ArrematesApi {
       })
     },
     async listDinamicas() {
-      return espera(ds.map((d) => {
+      return espera(ds.map(vencer).map((d) => {
         const ps = peds.filter((p) => p.dinamica_id === d.id && p.status !== 'cancelado')
         return { ...d, pedidos: ps.length, linhas: 0, total: cent(ps.reduce((s, p) => s + p.total, 0)) }
       }).sort((a, b) => b.data.localeCompare(a.data) || b.created_at.localeCompare(a.created_at)))
@@ -146,13 +149,21 @@ export function makeArrematesDemo(ehAdmin: () => boolean): ArrematesApi {
     async saveDinamica(d) {
       exigirAdm()
       if (d.nome.trim().length < 2) throw new Error('Nome da dinâmica: informe pelo menos 2 letras')
-      if (d.id) {
-        const x = din(d.id)
-        Object.assign(x, { nome: d.nome.trim(), data: d.data, status: d.status ?? 'aberta' })
+      const status = d.status ?? 'aberta'
+      const x = d.id ? din(d.id) : null
+      let termina_em = d.termina_em === undefined ? (x?.termina_em ?? null) : d.termina_em
+      if (d.termina_em) {
+        const ms = Date.parse(d.termina_em)
+        if (!Number.isFinite(ms)) throw new Error('Horário do temporizador inválido')
+        if (status === 'aberta' && ms <= Date.now()) throw new Error('O horário do temporizador já passou')
+        termina_em = new Date(ms).toISOString()
+      } else if (termina_em && status === 'aberta' && Date.parse(termina_em) <= Date.now()) termina_em = null
+      if (x) {
+        Object.assign(x, { nome: d.nome.trim(), data: d.data, status, termina_em })
         for (const p of peds) if (p.dinamica_id === x.id) p.data = d.data
-        return d.id
+        return x.id
       }
-      const id = uid(); ds.push({ id, nome: d.nome.trim(), data: d.data, status: 'aberta', created_at: agora() }); return id
+      const id = uid(); ds.push({ id, nome: d.nome.trim(), data: d.data, status: 'aberta', termina_em, created_at: agora() }); return id
     },
     async deleteDinamica(id) {
       exigirAdm()
