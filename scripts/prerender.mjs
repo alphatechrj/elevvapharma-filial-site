@@ -65,17 +65,22 @@ const base = convexUrl()
 const falhou = (msg) => { console.warn('prerender: ' + msg + (process.env.PRERENDER_OBRIGATORIO ? '' : '; mantendo as páginas genéricas.')); process.exit(process.env.PRERENDER_OBRIGATORIO ? 1 : 0) }
 if (!base) falhou('VITE_CONVEX_URL não encontrado')
 
-let produtos, categorias
+let produtos, categorias, configuracoes
 try {
   produtos = (await consulta(base, 'loja:produtos')).filter((p) => p.ativo && p.slug)
   categorias = (await consulta(base, 'loja:categorias')).filter((c) => c.ativo && c.slug)
+  configuracoes = await consulta(base, 'loja:configuracoes').catch(() => null)
 } catch (e) {
   falhou('não foi possível ler os dados do Convex (' + e.message + ')')
 }
 if (process.env.PRERENDER_OBRIGATORIO && !produtos.length) falhou('o Convex devolveu 0 produtos')
 
 // o modelo das páginas é a home ORIGINAL do build (lida antes de a home ser sobrescrita)
-const modelo = readFileSync(join(DIST, 'index.html'), 'utf8')
+const original = readFileSync(join(DIST, 'index.html'), 'utf8')
+// o preload da logo padrão (index.html) só vale na home e só se o topo usa a logo padrão (imagem própria passa pelo otimizador da Vercel)
+const PRELOAD_LOGO = /\s*<link rel="preload" as="image" href="\/elevva-512\.webp"[^>]*>/
+const modelo = original.replace(PRELOAD_LOGO, '')
+const comLogo = (h) => (configuracoes?.conteudo?.hero_imagem ? h : h.replace('</head>', `    <link rel="preload" as="image" href="/elevva-512.webp" fetchpriority="high" />\n  </head>`))
 const grava = (caminho, html) => {
   const dir = join(DIST, caminho)
   mkdirSync(dir, { recursive: true })
@@ -83,14 +88,14 @@ const grava = (caminho, html) => {
 }
 
 // home (sobrescreve dist/index.html: continua sendo o fallback do site)
-writeFileSync(join(DIST, 'index.html'), pagina(modelo, {
+writeFileSync(join(DIST, 'index.html'), comLogo(pagina(modelo, {
   titulo: `${NOME} | Tirzepatida e Peptídeos com Envio Rápido`,
   descricao: 'Catálogo Elevva Pharma Rio com tirzepatida, peptídeos e mais. Procedência verificada, pedido online, Pix ou cartão e envio para todo o Brasil.',
   caminho: '/',  ogTitulo: 'Elevva Pharma Rio | Tirzepatida e Peptídeos',  ogDescricao: 'Tirzepatida, peptídeos e mais. Peça online e receba em todo o Brasil.',
   corpo: `<main><h1>${esc(NOME)}</h1><p>Catálogo e pedidos online, com atendimento pelo WhatsApp.</p>`
     + (categorias.length ? `<nav><ul>${categorias.map((c) => `<li><a href="/c/${so(c.slug)}/">${esc(c.nome)}</a></li>`).join('')}</ul></nav>` : '')
     + lista(produtos) + '</main>',
-}))
+})))
 
 // dinâmicas (rifinha e lista misteriosa): cada uma com o próprio cartão de prévia no WhatsApp/redes, separado da loja
 const dinamicas = [

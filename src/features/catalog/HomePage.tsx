@@ -1,6 +1,7 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion'
 import { ArrowRight, ArrowUpDown, ChevronDown, ChevronRight, Eye, Plus, Search, Sparkles } from 'lucide-react'
+import { conteudoSalvo } from '../../lib/conteudoSalvo'
 import { useContent, type SiteContent, type Badge } from '../../lib/content'
 import { siteIcon } from '../../components/siteIcons'
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
@@ -77,7 +78,7 @@ export function HomePage() {
   const offers = useMemo(() => buildOffers(products, categories), [products, categories])
 
   // a tela inicial aparece assim que os textos do site chegam; os produtos carregam logo abaixo
-  if (!loaded && !(home && settings)) return <Spinner label="Carregando catálogo…" />
+  if (!loaded && !(home && (settings || conteudoSalvo()))) return <Spinner label="Carregando catálogo…" />
   if (error) return <Empty title="Não foi possível carregar o catálogo">{error}</Empty>
   const catOf = (p: Product | null) => categories.find((c) => c.id === p?.category_id)
 
@@ -234,13 +235,14 @@ function Hero({ ct }: { ct: SiteContent }) {
       <div className="relative grid items-center gap-8 md:grid-cols-[1.15fr_.85fr]">
         {/* orbe do logo (topo no celular, direita no desktop) */}
         <motion.div style={{ x: orbX, y: orbY }} className="order-first mx-auto hidden md:order-last md:block">
-          <motion.div initial={reduz ? false : { scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          {/* a logo aparece já visível (sem começar transparente): só um leve crescimento */}
+          <motion.div initial={reduz ? false : { scale: 0.94 }} animate={{ scale: 1 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
             className="relative size-44 sm:size-72">
             <div className="orbit orbit-3" />
             <div className="orbit orbit-2"><span className="orbit-dot" /></div>
             <div className="orbit orbit-1"><span className="orbit-dot" /></div>
             <div className="absolute inset-[6%] rounded-full bg-gradient-to-br from-cyan-400/40 via-violet-600/40 to-fuchsia-600/40 blur-2xl" />
-            <motion.img src={ct.hero_imagem ? fotoOtimizada(ct.hero_imagem, 640) : '/elevva-512.webp'} alt="Elevva Pharma Rio" width={288} height={288} decoding="async"
+            <motion.img src={ct.hero_imagem ? fotoOtimizada(ct.hero_imagem, 640) : '/elevva-512.webp'} alt="Elevva Pharma Rio" width={288} height={288} fetchPriority="high"
               animate={reduz ? undefined : { y: [0, -8, 0] }} transition={{ repeat: Infinity, duration: 6, ease: 'easeInOut' }}
               className="relative size-full rounded-full object-cover gold-ring" />
           </motion.div>

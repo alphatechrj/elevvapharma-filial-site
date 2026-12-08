@@ -1,6 +1,7 @@
 // Conteúdo editável do site (Painel ADM › Conteúdo do site). Tudo tem um padrão;
 // o que o ADM salvar sobrescreve campo a campo.
 import { useCatalog } from './store'
+import { conteudoSalvo } from './conteudoSalvo'
 
 interface Pillar { icone: string; titulo: string; texto: string }
 export interface Badge { icone: string; titulo: string; sub: string }
@@ -83,5 +84,5 @@ export function mergeContent(saved?: Partial<SiteContent> | null): SiteContent {
 
 export function useContent(): SiteContent {
   const settings = useCatalog((s) => s.settings)
-  return mergeContent(settings?.conteudo)
+  return mergeContent(settings ? settings.conteudo : conteudoSalvo())
 }

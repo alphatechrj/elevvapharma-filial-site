@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { useEffect, useState, useCallback } from 'react'
 import { api } from './api'
+import { salvarConteudo } from './conteudoSalvo'
 import type { CartLine, Category, Product, Profile, Reservation, Settings } from './types'
 
 // ---------- carrinho ----------
@@ -54,7 +55,7 @@ export const useCatalog = create<CatalogState>((set) => ({
     try {
       // os textos do site chegam primeiro e já liberam o topo da tela inicial; o resto vem em paralelo
       const pSettings = api.getSettings()
-      pSettings.then((settings) => set((st) => (st.loaded ? {} : { settings }))).catch(() => { /* o erro aparece pelo Promise.all */ })
+      pSettings.then((settings) => { salvarConteudo(settings?.conteudo); set((st) => (st.loaded ? {} : { settings })) }).catch(() => { /* o erro aparece pelo Promise.all */ })
       const [settings, categories, products, reservations] = await Promise.all([
         pSettings, api.listCategories(), api.listProducts(), api.listReservations(),
       ])
