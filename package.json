@@ -6,12 +6,11 @@
   "scripts": {
     "dev": "vite --host",
     "build": "vite build && node scripts/prerender.mjs",
-    "preview": "npm run build && wrangler dev",
+    "preview": "npm run build && vite preview",
     "typecheck": "tsc --noEmit && tsc --noEmit -p convex",
     "test": "vitest run",
     "smoke": "node scripts/smoke.mjs",
-    "icons": "pwa-assets-generator --preset minimal-2023 public/logo.svg",
-    "deploy": "convex deploy --yes && npm run build && wrangler deploy"
+    "icons": "pwa-assets-generator --preset minimal-2023 public/logo.svg"
   },
   "dependencies": {
     "@convex-dev/auth": "^2.1.0",
@@ -45,7 +44,6 @@
     "vitest": "^5.1.2",
     "workbox-core": "^7.3.0",
     "workbox-precaching": "^7.3.0",
-    "workbox-routing": "^7.3.0",
-    "wrangler": "^4.168.0"
+    "workbox-routing": "^7.3.0"
   }
 }
