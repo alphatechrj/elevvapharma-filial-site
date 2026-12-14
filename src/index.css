@@ -87,6 +87,12 @@ body {
 @keyframes veil { to { transform: rotate(12deg) scale(1.1); } }
 @keyframes dust { to { background-position: 0 -420px; } }
 
+/* site de compras (fora do painel): arte roxa e dourada com DNA e moléculas; o painel mantém o fundo de antes */
+.bg-loja {
+  background: url(/fundo-loja.webp) center / cover no-repeat, var(--color-ink);
+}
+.bg-loja::before, .bg-loja::after { display: none; }
+
 .glass {
   background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
   border: 1px solid rgba(255,255,255,.08);

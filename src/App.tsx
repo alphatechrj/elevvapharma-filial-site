@@ -69,7 +69,7 @@ export default function App() {
   const equipe = TELA_DA_EQUIPE.test(pathname)
   return (
     <>
-      <div className={equipe ? 'bg-cyber bg-parado' : 'bg-cyber'} />
+      <div className={equipe ? 'bg-cyber bg-parado' : 'bg-cyber bg-loja'} />
       {!equipe && <GoldDust />}
       <ScrollTop />
       <Toaster />
