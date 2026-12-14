@@ -246,7 +246,7 @@ function Hero({ ct }: { ct: SiteContent }) {
             <motion.img src={ct.hero_imagem ? fotoOtimizada(ct.hero_imagem, 640) : '/elevva-512.webp'} alt="Elevva Pharma Rio" width={288} height={288} fetchPriority="high"
               animate={reduz ? undefined : { y: [0, -8, 0] }} transition={{ repeat: Infinity, duration: 6, ease: 'easeInOut' }}
               // enquanto a imagem grande baixa, o círculo já mostra a logo pequena (a mesma do cabeçalho, já carregada)
-              style={{ backgroundImage: 'url(/elevva-256.webp)', backgroundSize: 'cover', backgroundPosition: 'center' }}
+              style={{ backgroundImage: 'url(/elevva-512.webp)', backgroundSize: 'cover', backgroundPosition: 'center' }}
               className="relative size-full rounded-full object-cover gold-ring" />
           </motion.div>
         </motion.div>
