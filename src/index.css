@@ -92,6 +92,10 @@ body {
   background: url(/fundo-loja.webp) center / cover no-repeat, var(--color-ink);
 }
 .bg-loja::before, .bg-loja::after { display: none; }
+/* computador e telas deitadas: versão horizontal da mesma arte */
+@media (min-aspect-ratio: 1/1) {
+  .bg-loja { background-image: url(/fundo-loja-wide.webp); }
+}
 
 .glass {
   background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
