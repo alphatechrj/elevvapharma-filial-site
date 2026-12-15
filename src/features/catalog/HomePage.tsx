@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion'
+import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from 'framer-motion'
 import { ArrowRight, ArrowUpDown, Check, ChevronDown, ChevronRight, Eye, Search, ShoppingBag, Sparkles } from 'lucide-react'
 import { conteudoSalvo } from '../../lib/conteudoSalvo'
 import { useContent, type SiteContent, type Badge } from '../../lib/content'
@@ -21,7 +21,8 @@ import { FreteProduto } from './FreteProduto'
 type Sort = 'destaque' | 'menor' | 'maior' | 'nome'
 const SORT_LABEL: Record<Sort, string> = { destaque: 'Mais relevantes', menor: 'Menor preço primeiro', maior: 'Maior preço primeiro', nome: 'Nome (A–Z)' }
 
-const fadeUp = { initial: { opacity: 0, y: 28 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: '-60px' } }
+/** sem animação de entrada: o conteúdo já aparece pronto (carrega mais leve) */
+const fadeUp = {}
 
 /** Ofertas da home: produtos em destaque ou com preço por quantidade (sem nenhum, os primeiros do catálogo). */
 function buildOffers(products: Product[], categories: Category[]): Offer[] {
@@ -128,7 +129,7 @@ export function HomePage() {
 
           {ct.mostrar_role && <a href="#catalogo" className="mb-10 flex flex-col items-center gap-3 text-center text-[10px] uppercase tracking-[0.35em] text-white/60 transition hover:text-white/80">
             {ct.role_texto}
-            <motion.span animate={{ y: [0, 7, 0] }} transition={{ repeat: Infinity, duration: 1.8 }}
+            <motion.span
               className="grid size-11 place-items-center rounded-full ring-1 ring-cyan-400/40 shadow-[0_0_24px_-6px_rgba(233,185,73,.8)]">
               <ChevronDown className="size-5 text-cyan-300" />
             </motion.span>
@@ -205,13 +206,12 @@ const seloDeEntrega = (b: Badge) => b.icone === 'truck' || /entreg|envio|frete/i
 function Hero({ ct }: { ct: SiteContent }) {
   const inicio = ct.hero_titulo_inicio.split(/\s+/).filter(Boolean)
   const meio = ct.hero_titulo_meio.split(/\s+/).filter(Boolean)
-  const reduz = useReducedMotion()
   // cotação de frete: aberta pelo botão ou pelo selo de entregas (pedido conta os toques no selo, para rolar e focar)
   const [freteAberto, setFreteAberto] = useState(false)
   const [fretePedido, setFretePedido] = useState(0)
   const abrirFrete = () => { setFreteAberto(true); setFretePedido((n) => n + 1) }
   // entrada rápida e discreta: tudo visível em menos de meio segundo (antes o botão e o frete esperavam ~1,3 s)
-  const entra = (delay: number) => (reduz ? {} : { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: { delay, duration: 0.35 } })
+  const entra = (_delay: number) => ({})
   const mx = useMotionValue(0), my = useMotionValue(0)
   const sx = useSpring(mx, { stiffness: 60, damping: 15 }), sy = useSpring(my, { stiffness: 60, damping: 15 })
   const orbX = useTransform(sx, (v) => v * 22), orbY = useTransform(sy, (v) => v * 22)
@@ -237,14 +237,14 @@ function Hero({ ct }: { ct: SiteContent }) {
         {/* orbe do logo (topo no celular, direita no desktop) */}
         <motion.div style={{ x: orbX, y: orbY }} className="order-first mx-auto hidden md:order-last md:block">
           {/* a logo aparece já visível (sem começar transparente): só um leve crescimento */}
-          <motion.div initial={reduz ? false : { scale: 0.94 }} animate={{ scale: 1 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+          <motion.div
             className="relative size-44 sm:size-72">
             <div className="orbit orbit-3" />
             <div className="orbit orbit-2"><span className="orbit-dot" /></div>
             <div className="orbit orbit-1"><span className="orbit-dot" /></div>
             <div className="absolute inset-[6%] rounded-full bg-gradient-to-br from-cyan-400/40 via-violet-600/40 to-fuchsia-600/40 blur-2xl" />
             <motion.img src={ct.hero_imagem ? fotoOtimizada(ct.hero_imagem, 640) : '/elevva-512.webp'} alt="Elevva Pharma Rio" width={288} height={288} fetchPriority="high"
-              animate={reduz ? undefined : { y: [0, -8, 0] }} transition={{ repeat: Infinity, duration: 6, ease: 'easeInOut' }}
+              
               // enquanto a imagem grande baixa, o círculo já mostra a logo pequena (a mesma do cabeçalho, já carregada)
               style={{ backgroundImage: 'url(/elevva-512.webp)', backgroundSize: 'cover', backgroundPosition: 'center' }}
               className="relative size-full rounded-full object-cover gold-ring" />
@@ -370,7 +370,7 @@ function ProductCard({ p, i, icon, catName, reservations, onDetails }: {
   useEffect(() => { if (!added) return; const t = setTimeout(() => setAdded(false), 1500); return () => clearTimeout(t) }, [added])
   const onAdd = (e: React.MouseEvent) => { e.stopPropagation(); add(); setAdded(true) }
   return (
-    <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-40px' }}
+    <motion.div
       transition={{ delay: (i % 4) * 0.07, duration: 0.55, ease: [0.16, 1, 0.3, 1] }}>
       <TiltCard className="group flex h-full flex-col overflow-hidden rounded-3xl bg-gradient-to-b from-white/[.06] to-white/[.015] ring-1 ring-white/10 backdrop-blur" max={5}>
         <button onClick={onDetails} className="relative block aspect-square overflow-hidden text-left" aria-label={`Ver detalhes de ${p.nome}`}>
