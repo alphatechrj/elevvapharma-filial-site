@@ -235,7 +235,7 @@ function Hero({ ct }: { ct: SiteContent }) {
 
       <div className="relative grid items-center gap-8 md:grid-cols-[1.15fr_.85fr]">
         {/* orbe do logo (topo no celular, direita no desktop) */}
-        <motion.div style={{ x: orbX, y: orbY }} className="order-first mx-auto hidden md:order-last md:block">
+        <motion.div style={{ x: orbX, y: orbY }} className="order-first mx-auto md:order-last md:block">
           {/* a logo aparece já visível (sem começar transparente): só um leve crescimento */}
           <motion.div
             className="relative size-44 sm:size-72">
