@@ -1,6 +1,6 @@
 // Efeitos visuais da marca: poeira dourada, cartões com profundidade, ornamentos e faixa animada.
-import { motion, useMotionValue, useSpring, useTransform, useReducedMotion } from 'framer-motion'
-import { useEffect, useRef, type ReactNode, type PointerEvent } from 'react'
+import { motion } from 'framer-motion'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { cx } from './ui'
 
 const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -47,28 +47,9 @@ export function GoldDust({ density = 0.00009 }: { density?: number }) {
   return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 z-[-1] h-full w-full" />
 }
 
-/** Cartão com inclinação 3D e brilho que segue o cursor (só em aparelhos com mouse). */
-export function TiltCard({ children, className, max = 7 }: { children: ReactNode; className?: string; max?: number }) {
-  const prefersReduced = useReducedMotion()
-  const mx = useMotionValue(0.5), my = useMotionValue(0.5)
-  const rx = useSpring(useTransform(my, [0, 1], [max, -max]), { stiffness: 200, damping: 20 })
-  const ry = useSpring(useTransform(mx, [0, 1], [-max, max]), { stiffness: 200, damping: 20 })
-  const ref = useRef<HTMLDivElement>(null)
-  const move = (e: PointerEvent) => {
-    if (e.pointerType !== 'mouse' || prefersReduced) return
-    const r = ref.current!.getBoundingClientRect()
-    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height
-    mx.set(x); my.set(y)
-    ref.current!.style.setProperty('--mx', `${x * 100}%`); ref.current!.style.setProperty('--my', `${y * 100}%`)
-  }
-  const leave = () => { mx.set(0.5); my.set(0.5) }
-  return (
-    <motion.div ref={ref} onPointerMove={move} onPointerLeave={leave}
-      style={{ rotateX: rx, rotateY: ry, transformPerspective: 900 }}
-      className={cx('spotlight border-glow', className)}>
-      {children}
-    </motion.div>
-  )
+/** Cartão da vitrine: sem inclinação 3D nem molas (deixavam a página pesada); o contorno dourado continua. */
+export function TiltCard({ children, className }: { children: ReactNode; className?: string; max?: number }) {
+  return <div className={cx('border-glow', className)}>{children}</div>
 }
 
 /** Ornamento dourado — linha · lótus · linha (eco do logo). */

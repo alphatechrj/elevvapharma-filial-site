@@ -58,7 +58,7 @@ export function ProductPage() {
             </div>
           )}
         </div>
-        <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4">
           {cat && <Link to={`/c/${cat.slug}`} className="text-xs uppercase tracking-[0.25em] text-cyan-300">{cat.nome}</Link>}
           <h1 className="font-display text-2xl font-bold leading-tight">{p.nome}</h1>
           {p.apresentacao && <div className="-mt-2 text-sm text-white/60">Apresentação: {p.apresentacao}</div>}
@@ -130,7 +130,7 @@ export function ProductPage() {
               </Button>
             </div>
           )}
-        </motion.div>
+        </div>
       </div>
     </div>
   )

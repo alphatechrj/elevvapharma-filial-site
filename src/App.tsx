@@ -2,7 +2,6 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { lazy, Suspense, useEffect, type ComponentType } from 'react'
 import { Spinner, Toaster } from './components/ui'
 import { ErrorBoundary } from './components/ErrorBoundary'
-import { GoldDust } from './components/fx'
 import { PublicLayout } from './features/catalog/PublicLayout'
 import { HomePage } from './features/catalog/HomePage'
 import { ProductPage } from './features/catalog/ProductPage'
@@ -70,7 +69,6 @@ export default function App() {
   return (
     <>
       <div className={equipe ? 'bg-cyber bg-parado' : 'bg-cyber bg-loja'} />
-      {!equipe && <GoldDust />}
       <ScrollTop />
       <Toaster />
       <ErrorBoundary resetKey={pathname}>
