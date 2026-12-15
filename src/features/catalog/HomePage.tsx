@@ -215,7 +215,6 @@ function Hero({ ct }: { ct: SiteContent }) {
   const mx = useMotionValue(0), my = useMotionValue(0)
   const sx = useSpring(mx, { stiffness: 60, damping: 15 }), sy = useSpring(my, { stiffness: 60, damping: 15 })
   const orbX = useTransform(sx, (v) => v * 22), orbY = useTransform(sy, (v) => v * 22)
-  const glowX = useTransform(sx, (v) => v * -40), glowY = useTransform(sy, (v) => v * -40)
   const move = (e: PointerEvent<HTMLElement>) => {
     if (e.pointerType !== 'mouse') return
     const r = e.currentTarget.getBoundingClientRect()
@@ -225,14 +224,7 @@ function Hero({ ct }: { ct: SiteContent }) {
   return (
     <section onPointerMove={move} onPointerLeave={() => { mx.set(0); my.set(0) }}
       className="relative overflow-hidden rounded-[2rem] border-glow px-5 pb-8 pt-7 sm:px-12 sm:py-16"
-      style={{ background: 'radial-gradient(120% 90% at 80% 10%, rgba(155,48,255,.22), transparent 55%), radial-gradient(80% 60% at 0% 100%, rgba(233,185,73,.10), transparent 60%), linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.01))' }}>
-      {/* luzes de fundo */}
-      <motion.div style={{ x: glowX, y: glowY }} className="pointer-events-none absolute -right-24 -top-24 size-64 rounded-full bg-violet-600/30 blur-[70px] md:size-96 md:blur-[100px]" />
-      <motion.div style={{ x: orbX, y: orbY }} className="pointer-events-none absolute -bottom-32 -left-20 hidden size-80 rounded-full bg-cyan-500/15 blur-[90px] md:block" />
-      {/* grade em perspectiva */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 opacity-40 [mask-image:linear-gradient(to_top,black,transparent)]"
-        style={{ backgroundImage: 'linear-gradient(rgba(233,185,73,.25) 1px, transparent 1px), linear-gradient(90deg, rgba(233,185,73,.25) 1px, transparent 1px)', backgroundSize: '48px 48px', transform: 'perspective(500px) rotateX(60deg)', transformOrigin: 'bottom' }} />
-
+      style={{ background: 'rgba(20, 12, 27, .55)' }}>
       <div className="relative grid items-center gap-8 md:grid-cols-[1.15fr_.85fr]">
         {/* orbe do logo (topo no celular, direita no desktop) */}
         <motion.div style={{ x: orbX, y: orbY }} className="order-first mx-auto md:order-last md:block">
