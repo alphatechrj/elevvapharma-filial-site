@@ -109,11 +109,11 @@ export function PublicLayout() {
         <footer className="mx-4 mt-4 flex flex-col items-center gap-3 border-t border-white/5 pb-8 pt-5 text-center safe-bottom">
           {settings?.whatsapp_loja && (
             <a href={waLink(settings.whatsapp_loja, 'Olá! Tenho uma dúvida sobre a minha compra.')} target="_blank" rel="noreferrer"
-              className="flex items-center gap-2 rounded-full px-4 py-2 text-xs text-white/60 ring-1 ring-white/10 transition hover:text-white">
-              <WhatsAppIcon className="size-4 text-[#25D366]" /> Dúvidas? Fale com a loja
+              className="flex items-center gap-2 rounded-full bg-[#120818]/90 px-5 py-3 text-sm font-semibold text-white ring-1 ring-[#f5cd6b]/60 transition hover:bg-[#1d0b2a] hover:ring-[#f5cd6b]">
+              <WhatsAppIcon className="size-5 text-[#25D366]" /> Dúvidas? Fale com a loja
             </a>
           )}
-          <p className="text-[11px] tracking-widest text-white/55">© {new Date().getFullYear()} {ct.rodape_nome}</p>
+          <p className="rounded-full bg-[#120818]/80 px-3 py-1 text-xs font-medium tracking-widest text-white/90">© {new Date().getFullYear()} {ct.rodape_nome}</p>
         </footer>
       ) : (
       <footer className={cx('relative mx-4 mt-4 pt-4 text-center sm:pb-14', showBar ? 'pb-28' : 'pb-8')} /* folgas menores: antes sobravam ~150px vazios depois do último produto */>

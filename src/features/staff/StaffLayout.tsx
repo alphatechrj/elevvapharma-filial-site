@@ -130,7 +130,7 @@ export function StaffLayout() {
         {isAdmin && (
           <nav className="no-scrollbar safe-x flex gap-2 overflow-x-auto pb-2 pt-2 lg:hidden" /* pb: a borda dos botões não é cortada pela rolagem lateral */>
             {items.filter((i) => !i.mobile).map((i) => (
-              <NavLink key={i.to} to={i.to} className={({ isActive }) => cx('shrink-0 rounded-full px-3 py-1.5 text-xs ring-1', isActive ? 'bg-cyan-400/20 text-cyan-100 ring-cyan-300' : 'bg-white/[.03] ring-white/15 text-white/80')}>{i.label}</NavLink>
+              <NavLink key={i.to} to={i.to} className={({ isActive }) => cx('shrink-0 rounded-full px-3 py-1.5 text-xs ring-1', isActive ? 'bg-cyan-400/20 text-cyan-100 ring-cyan-300' : 'bg-[#120818]/85 ring-white/20 text-white/90')}>{i.label}</NavLink>
             ))}
           </nav>
         )}

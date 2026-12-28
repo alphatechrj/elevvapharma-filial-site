@@ -87,7 +87,7 @@ body {
 @keyframes veil { to { transform: rotate(12deg) scale(1.1); } }
 @keyframes dust { to { background-position: 0 -420px; } }
 
-/* site de compras (fora do painel): arte roxa e dourada com DNA e moléculas; o painel mantém o fundo de antes */
+/* site e telas da equipe: arte roxa e dourada com DNA e moléculas */
 .bg-loja {
   background: url(/fundo-loja.webp) center / cover no-repeat, var(--color-ink);
 }
@@ -98,6 +98,10 @@ body {
 /* loja: sem desfoque de fundo nos cartões (pesado em celular); um tom escuro translúcido mantém o texto legível sobre a arte */
 .bg-loja ~ *, .bg-loja ~ * *, .bg-loja ~ * *::before, .bg-loja ~ * *::after { -webkit-backdrop-filter: none; backdrop-filter: none; }
 .bg-loja ~ * .glass { background: rgba(20, 12, 27, .55); }
+/* telas da equipe: cartões e menu lateral quase opacos, para tabelas e números continuarem fáceis de ler */
+.bg-parado::after { display: block; content: ""; position: absolute; inset: 0; background: rgba(8, 3, 12, .55); opacity: 1; }
+.bg-parado ~ * .glass { background: rgba(20, 12, 27, .88); }
+.bg-parado ~ * aside { background: rgba(18, 8, 24, .9); }
 /* computador e telas deitadas: versão horizontal da mesma arte */
 @media (min-aspect-ratio: 1/1) {
   /* camada preta a 5%: fundo 5% menos brilhante no computador */

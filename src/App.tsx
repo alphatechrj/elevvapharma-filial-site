@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { lazy, Suspense, useEffect, type ComponentType } from 'react'
-import { Spinner, Toaster } from './components/ui'
+import { cx, Spinner, Toaster } from './components/ui'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { PublicLayout } from './features/catalog/PublicLayout'
 import { HomePage } from './features/catalog/HomePage'
@@ -60,7 +60,7 @@ function ScrollTop() {
   return null
 }
 
-/** Telas da equipe: fundo parado (as animações redesenham a tela inteira o tempo todo e deixam o painel lento). */
+/** Telas da equipe: mesma arte de fundo da loja, com cartões mais escuros e sem animações (as animações redesenham a tela inteira o tempo todo e deixam o painel lento). */
 const TELA_DA_EQUIPE = /^\/(painel|rifinha-admin|sorteio-admin|login)(\/|$)/
 
 export default function App() {
@@ -68,7 +68,7 @@ export default function App() {
   const equipe = TELA_DA_EQUIPE.test(pathname)
   return (
     <>
-      <div className={equipe ? 'bg-cyber bg-parado' : 'bg-cyber bg-loja'} />
+      <div className={cx('bg-cyber bg-loja', equipe && 'bg-parado')} />
       <ScrollTop />
       <Toaster />
       <ErrorBoundary resetKey={pathname}>
