@@ -618,7 +618,6 @@ export function CheckoutForm({ lines, mode, link, staff, me, onCreated, cep: cep
             </Field>
           </div>
         )}
-        <p className="mt-3 text-xs text-white/40">Nenhum pagamento é feito no site. Nossa equipe confirma o pedido e o pagamento com você pelo WhatsApp.</p>
       </Section>
 
       {mode === 'caixa' && staff && staff.length > 0 && (
