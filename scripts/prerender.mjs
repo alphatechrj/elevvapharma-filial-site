@@ -91,7 +91,7 @@ const grava = (caminho, html) => {
 writeFileSync(join(DIST, 'index.html'), comLogo(pagina(modelo, {
   titulo: `${NOME} | Tirzepatida e Peptídeos com Envio Rápido`,
   descricao: 'Catálogo Elevva Pharma Rio com tirzepatida, peptídeos e mais. Procedência verificada, pedido online, Pix ou cartão e envio para todo o Brasil.',
-  caminho: '/',  ogTitulo: 'Elevva Pharma Rio | Tirzepatida e Peptídeos',  ogDescricao: 'Tirzepatida, peptídeos e mais. Peça online e receba em todo o Brasil.',
+  caminho: '/',  ogTitulo: 'Elevva Pharma Rio | Tirzepatida e Peptídeos',  ogDescricao: 'Conheça nosso catálogo, faça seu pedido online e receba em todo o Brasil.',
   corpo: `<main><h1>${esc(NOME)}</h1><p>Catálogo e pedidos online, com atendimento pelo WhatsApp.</p>`
     + (categorias.length ? `<nav><ul>${categorias.map((c) => `<li><a href="/c/${so(c.slug)}/">${esc(c.nome)}</a></li>`).join('')}</ul></nav>` : '')
     + lista(produtos) + '</main>',
