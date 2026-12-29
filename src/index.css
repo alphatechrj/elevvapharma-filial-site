@@ -96,6 +96,14 @@ body {
 }
 /* botão dourado do catálogo: texto escuro sobre o ouro (contraste alto) */
 .btn-ouro { background: linear-gradient(135deg, #f8da83, #d29c35); color: #1a0d05; box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 8px 18px -10px #f0c75e; }
+/* card do 1º lugar: a foto fica inteira e só a beirada (direita e embaixo) se dissolve no fundo do card */
+.foto-fundida {
+  -webkit-mask-image: linear-gradient(to right, #000 86%, transparent), linear-gradient(to bottom, #000 86%, transparent);
+  mask-image: linear-gradient(to right, #000 86%, transparent), linear-gradient(to bottom, #000 86%, transparent);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+/* escurece só atrás do texto e do preço, para a leitura continuar fácil */
+.veu-destaque { background: linear-gradient(to right, transparent 34%, rgba(14,6,22,.62) 52%), linear-gradient(to bottom, transparent 45%, rgba(14,6,22,.62) 80%); }
 /* na loja, todo botão principal usa o mesmo dourado do catálogo (o painel e a rifinha seguem com o deles) */
 .loja .btn-neon { background: linear-gradient(135deg, #f8da83, #d29c35); color: #1a0d05; text-shadow: none; box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 8px 18px -10px #f0c75e; }
 /* teclado: contorno dourado visível em links e botões da loja */

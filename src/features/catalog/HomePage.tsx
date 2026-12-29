@@ -210,16 +210,19 @@ function useBotao(p: Product, reservations: Reservation[]) {
 function CardDestaque({ p, posicao, icon, catName, reservations, onDetails }: CardProps) {
   const { added, disponivel, bloqueado, onAdd } = useBotao(p, reservations)
   return (
-    <article className="col-span-2 flex h-full flex-col overflow-hidden rounded-3xl bg-gradient-to-br from-[#150b1e] to-[#2a123d] ring-1 ring-cyan-300/60">
+    <article className="relative isolate col-span-2 flex h-full flex-col overflow-hidden rounded-3xl bg-[#1d0d2b]/50 ring-1 ring-cyan-300/60">
+      {/* fundo translúcido: a própria foto desfocada passa por trás do card inteiro, e a borda da foto se dissolve nela (sem emenda) */}
+      {p.images?.length > 0 && <div aria-hidden="true" className="absolute inset-0 -z-10 scale-150 opacity-70 blur-[44px] saturate-[1.7]"><ProductVisual product={p} icon={icon} /></div>}
+      <div aria-hidden="true" className="veu-destaque absolute inset-0 -z-10" />
       <div className="flex">
-        <button onClick={onDetails} className="relative aspect-square w-[calc(50%-6px)] shrink-0 overflow-hidden rounded-br-3xl sm:w-[calc(50%-10px)]" aria-label={`Ver detalhes de ${p.nome}`}>
-          <FotoInteira p={p} icon={icon} prioridade />
+        <button onClick={onDetails} className="relative aspect-square w-[calc(50%-6px)] shrink-0 self-start sm:w-[calc(50%-10px)]" aria-label={`Ver detalhes de ${p.nome}`}>
+          <span className="foto-fundida absolute inset-0 block overflow-hidden"><FotoInteira p={p} icon={icon} prioridade semSobra /></span>
         </button>
         <div className="min-w-0 flex-1 p-3 pl-4 sm:p-5">
           <Medalha posicao={posicao} className="float-right -mr-1 -mt-3 mb-1 ml-1 h-auto w-11 min-[380px]:w-14 sm:-mt-5 sm:w-24" />
           {catName && <span className="block pt-1 text-[10px] uppercase leading-tight tracking-[0.04em] text-cyan-300 min-[380px]:tracking-[0.1em]">{catName}</span>}
           <Link to={`/p/${p.slug}`} className="mt-1.5 block break-words text-[15px] font-bold leading-snug transition hover:text-cyan-200 sm:text-xl">{p.nome}</Link>
-          {p.apresentacao && <span className="mt-1 block text-xs text-white/65">{p.apresentacao}</span>}
+          {p.apresentacao && <span className="mt-1 block text-xs text-white/80">{p.apresentacao}</span>}
           <div className="mt-2 flex flex-col items-start gap-1.5"><StockTag product={p} reservations={reservations} /><PriceTier p={p} /></div>
         </div>
       </div>
