@@ -210,10 +210,10 @@ function useBotao(p: Product, reservations: Reservation[]) {
 const semQuebra = (nome: string) => nome.replace(/(\d) (?=\p{L})/gu, '$1\u00a0')
 
 /** Marca em cima e detalhe embaixo, com o mesmo tamanho em todos os cards. */
-function NomeProduto({ p }: { p: Product }) {
+function NomeProduto({ p, inteiro }: { p: Product; inteiro?: boolean }) {
   const { marca, detalhe } = linhasDoCard(p)
   // nome comprido encolhe um pouco para caber em uma linha no celular
-  return <><span className={marca.length > 20 ? 'max-sm:text-[.88em] max-sm:tracking-tight' : undefined}>{semQuebra(marca)}</span>{detalhe && <><span className="sr-only"> — </span><span className="mt-0.5 line-clamp-1 text-[.86em] font-medium text-white/75">{semQuebra(detalhe)}</span></>}</>
+  return <><span className={marca.length > 20 ? 'max-sm:text-[.88em] max-sm:tracking-tight' : undefined}>{semQuebra(marca)}</span>{detalhe && <><span className="sr-only"> — </span><span className={cx('mt-0.5 text-[.86em] font-medium text-white/75', inteiro ? 'line-clamp-2' : 'line-clamp-1')}>{semQuebra(detalhe)}</span></>}</>
 }
 
 /** "3+ por R$ X cada", numa linha só, logo abaixo do preço. */
@@ -266,7 +266,7 @@ function CardDestaque({ p, posicao, icon, catName, reservations, onDetails }: Ca
         </div>
         <div className="flex min-w-0 flex-1 flex-col justify-center p-3 pl-4 sm:p-5">
           {catName && <span className="block break-words text-[10px] uppercase leading-tight tracking-[0.08em] text-cyan-300 sm:text-[11px] sm:tracking-[0.12em]">{catName}</span>}
-          <Link to={`/p/${p.slug}`} className="mt-1.5 block text-balance break-words text-[17px] font-bold leading-snug transition hover:text-cyan-200 sm:mt-2 sm:text-xl"><NomeProduto p={p} /></Link>
+          <Link to={`/p/${p.slug}`} className="mt-1.5 block text-balance break-words text-[17px] font-bold leading-snug transition hover:text-cyan-200 sm:mt-2 sm:text-xl"><NomeProduto p={p} inteiro /></Link>
           <AvisoEstoque p={p} reservations={reservations} className="mt-3 self-start" />
         </div>
       </div>
