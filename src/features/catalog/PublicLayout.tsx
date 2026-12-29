@@ -12,7 +12,7 @@ import { useCart, useCatalog } from '../../lib/store'
 import { brl, valorLinha } from '../../lib/format'
 import { api, isDemo } from '../../lib/api'
 import { Ornament } from '../../components/fx'
-import { DURACAO } from '../../lib/voarParaSacola'
+import { esperaDoVoo } from '../../lib/voarParaSacola'
 import { cx } from '../../components/ui'
 
 /** `solid`: cores chapadas (sem texto em degradê) — o Safari do iPhone apaga texto em degradê sob vidro desfocado. */
@@ -75,7 +75,7 @@ export function PublicLayout() {
   const count = lines.reduce((s, l) => s + l.qtd, 0)
   // o número da sacola muda quando a foto do produto chega nela, não antes (ver `voarParaSacola`)
   const [visto, setVisto] = useState(count)
-  useEffect(() => { const t = setTimeout(() => setVisto(count), count > visto ? DURACAO : 0); return () => clearTimeout(t) }, [count, visto])
+  useEffect(() => { const t = setTimeout(() => setVisto(count), count > visto ? esperaDoVoo() : 0); return () => clearTimeout(t) }, [count, visto])
   const total = lines.reduce((s, l) => { const p = products.find((x) => x.id === l.product_id); return s + (p ? valorLinha(p, l.qtd) : 0) }, 0)
   const compra = ['/carrinho', '/checkout'].includes(pathname) || pathname.startsWith('/f/') || pathname.startsWith('/pedido')
   const catalogo = pathname === '/' || pathname.startsWith('/c/')
@@ -119,7 +119,7 @@ export function PublicLayout() {
             </button>
           )}
           <Link to="/carrinho" className="relative -mr-1.5 grid size-11 shrink-0 place-items-center rounded-full transition hover:bg-white/10" aria-label="Carrinho">
-            <span data-sacola="topo" className="grid"><ShoppingBag className="size-[23px]" /></span>
+            <span data-sacola className="grid"><ShoppingBag className="size-[23px]" /></span>
             <AnimatePresence>
               {visto > 0 && (
                 <motion.span key={visto} initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}
@@ -129,6 +129,8 @@ export function PublicLayout() {
               )}
             </AnimatePresence>
           </Link>
+          {/* só para leitor de tela: a animação é visual */}
+          <span role="status" className="sr-only">{visto > 0 ? `${visto} ${visto === 1 ? 'item' : 'itens'} no carrinho` : ''}</span>
         </div>
       </header>
 
@@ -185,9 +187,9 @@ export function PublicLayout() {
 
       <AnimatePresence>
         {showBar && (
-          <motion.div initial={{ y: 100 }} animate={{ y: 0 }} exit={{ y: 100 }} data-barra className="fixed inset-x-0 bottom-0 z-40 px-3 safe-bottom">
+          <motion.div initial={{ y: 100 }} animate={{ y: 0 }} exit={{ y: 100 }} className="fixed inset-x-0 bottom-0 z-40 px-3 safe-bottom">
             <Link to="/carrinho" className="btn-neon shine mx-auto flex max-w-xl items-center justify-between rounded-2xl px-5 py-4 shadow-[0_20px_60px_-15px_rgba(155,48,255,.9)]">
-              <span className="flex items-center gap-2 font-semibold"><span data-sacola="barra" className="grid"><ShoppingBag className="size-5" /></span> {count} {count === 1 ? 'item' : 'itens'}</span>
+              <span className="flex items-center gap-2 font-semibold"><ShoppingBag className="size-5" /> {count} {count === 1 ? 'item' : 'itens'}</span>
               <span className="flex items-center gap-1 font-display">{brl(total)} <ChevronRight className="size-5" /></span>
             </Link>
           </motion.div>

@@ -1,4 +1,3 @@
-import { voarParaSacola, type Destino } from '../../lib/voarParaSacola'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Check, Search, ShoppingBag, X, Flame, Lock } from 'lucide-react'
@@ -14,7 +13,8 @@ import { ProductVisual, ICONS } from '../../components/ProductVisual'
 import { linhasDoCard } from '../../lib/nomeCard'
 import { PROPORCAO_PADRAO, useProporcao } from '../../lib/proporcao'
 import { FotoFundida, FotoInteira } from '../../components/FotoInteira'
-import { Button, Empty, Sheet, Spinner, cx, toast } from '../../components/ui'
+import { voarParaSacola } from '../../lib/voarParaSacola'
+import { Button, Empty, Sheet, Spinner, cx } from '../../components/ui'
 import { TiltCard } from '../../components/fx'
 import { StockTag } from './StockTag'
 import { PriceTier } from './PriceTier'
@@ -236,11 +236,10 @@ function AvisoEstoque({ p, reservations, className }: { p: Product; reservations
   )
 }
 
-const AN = (new URLSearchParams(location.search).get('an') ?? 'topo') as Destino
 /** Botão de compra, igual em todos os cards. */
 function BotaoAdicionar({ p, added, esgotado, className, ...rest }: { p: Product; added: boolean; esgotado: boolean; disabled: boolean; onClick: () => void; className?: string }) {
   return (
-    <button {...rest} onClick={(e) => { const b = e.currentTarget; rest.onClick(); requestAnimationFrame(() => requestAnimationFrame(() => voarParaSacola(b, AN))) }} aria-label={`Adicionar ${p.nome} ao carrinho`}
+    <button {...rest} onClick={(e) => { rest.onClick(); voarParaSacola(e.currentTarget) }} aria-label={`Adicionar ${p.nome} ao carrinho`}
       className={cx('relative flex h-11 items-center justify-center gap-1.5 rounded-full text-sm font-bold transition active:scale-[.97]',
         esgotado ? 'bg-[#1a0f24]/80 text-white/70 ring-1 ring-inset ring-white/15' : 'btn-ouro cta-brilho cta-reflexo disabled:opacity-40', className)}>
       {added ? <><Check className="size-[18px]" strokeWidth={2.75} aria-hidden="true" /> Adicionado</> : esgotado ? 'Esgotado'
@@ -331,7 +330,7 @@ function QuickViewBody({ p, icon, catName, reservations, onClose }: { p: Product
   const { canAdd, add } = useAdd(p, reservations)
   const { proporcao, medir } = useProporcao(p)
   return (
-    <div className="flex flex-col gap-4">
+    <div data-voo className="flex flex-col gap-4">
       {catName && <p className="text-[10px] uppercase tracking-[0.3em] text-cyan-300/80">{catName}</p>}
       <div onLoadCapture={medir} style={{ aspectRatio: proporcao }} className="relative max-h-[45vh] w-full overflow-hidden rounded-3xl ring-1 ring-white/10"><FotoInteira p={p} icon={icon} /></div>
       <div className="grid grid-cols-2 gap-3 rounded-2xl bg-white/[.03] p-4 ring-1 ring-white/10">
@@ -342,7 +341,7 @@ function QuickViewBody({ p, icon, catName, reservations, onClose }: { p: Product
       <div className="-mt-1 flex"><StockTag product={p} reservations={reservations} full /></div>
       <FreteProduto productId={p.id} qtd={1} />
       <p className="whitespace-pre-line text-sm leading-relaxed text-white/70">{p.descricao}</p>
-      <Button size="lg" className="shine" disabled={!canAdd} onClick={() => { add(); onClose() }}>Adicionar à seleção</Button>
+      <Button size="lg" className="shine" disabled={!canAdd} onClick={(e) => { add(); voarParaSacola(e.currentTarget); onClose() }}>Adicionar à seleção</Button>
       <Link to={`/p/${p.slug}`} onClick={onClose} className="text-center text-xs text-white/50 underline-offset-4 hover:underline">Abrir página do produto</Link>
     </div>
   )
