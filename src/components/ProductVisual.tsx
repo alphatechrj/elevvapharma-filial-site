@@ -1,5 +1,5 @@
 import {
-  Battery, Gamepad2, Headphones, Lamp, Package, Watch, Smartphone, Camera, Sparkles, Pill, Droplet, Dumbbell, Leaf,
+  Battery, Gamepad2, Headphones, Lamp, Package, Watch, Smartphone, Camera, Crown, Pill, Droplet, Dumbbell, Leaf,
   Heart, Flower2, FlaskConical, Gem, type LucideIcon,
 } from 'lucide-react'
 import type { Product } from '../lib/types'
@@ -7,7 +7,7 @@ import { cx } from './ui'
 import { Foto } from './Foto'
 
 export const ICONS: Record<string, LucideIcon> = {
-  pill: Pill, droplet: Droplet, sparkles: Sparkles, dumbbell: Dumbbell, leaf: Leaf, heart: Heart, flower: Flower2,
+  pill: Pill, droplet: Droplet, sparkles: Crown, dumbbell: Dumbbell, leaf: Leaf, heart: Heart, flower: Flower2,
   flask: FlaskConical, gem: Gem, package: Package, headphones: Headphones, watch: Watch, 'battery-charging': Battery,
   lamp: Lamp, 'gamepad-2': Gamepad2, smartphone: Smartphone, camera: Camera,
 }

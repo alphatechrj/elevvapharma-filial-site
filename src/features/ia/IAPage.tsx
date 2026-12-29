@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { Check, CircleAlert, ImagePlus, RotateCcw, SendHorizontal, Sparkles, X } from 'lucide-react'
+import { Bot, Check, CircleAlert, ImagePlus, RotateCcw, SendHorizontal, X } from 'lucide-react'
 import { api } from '../../lib/api'
 import { Button, Card, cx, toast } from '../../components/ui'
 import type { IaItemResultado, IaMensagem, IaProposta } from '../../lib/api/ia'
@@ -119,7 +119,7 @@ export function IAPage() {
     <div className="mx-auto flex min-h-[calc(100dvh-16rem)] max-w-3xl flex-col lg:min-h-[calc(100dvh-4rem)]">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 font-display text-2xl"><Sparkles className="size-5 text-cyan-300" /> Elevva IA</h1>
+          <h1 className="flex items-center gap-2 font-display text-2xl"><Bot className="size-5 text-cyan-300" /> Elevva IA</h1>
           <p className="text-sm text-white/50">Peça à Elevva IA em poucas palavras. Nada muda no site sem você confirmar a prévia.</p>
         </div>
         {msgs.length > 0 && (

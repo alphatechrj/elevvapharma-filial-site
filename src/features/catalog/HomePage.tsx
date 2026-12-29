@@ -1,9 +1,10 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from 'framer-motion'
-import { ArrowRight, ArrowUpDown, Check, ChevronDown, ChevronRight, Eye, Search, ShoppingBag, Sparkles } from 'lucide-react'
+import { ArrowRight, ArrowUpDown, Check, ChevronDown, ChevronRight, Eye, Search, ShoppingBag } from 'lucide-react'
 import { conteudoSalvo } from '../../lib/conteudoSalvo'
 import { useContent, type SiteContent, type Badge } from '../../lib/content'
 import { siteIcon } from '../../components/siteIcons'
+import { Medalha } from '../../components/Medalha'
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { useCart, useCatalog, stockState } from '../../lib/store'
 import { brl } from '../../lib/format'
@@ -20,6 +21,9 @@ import { FreteProduto } from './FreteProduto'
 
 type Sort = 'destaque' | 'menor' | 'maior' | 'nome'
 const SORT_LABEL: Record<Sort, string> = { destaque: 'Mais relevantes', menor: 'Menor preço primeiro', maior: 'Maior preço primeiro', nome: 'Nome (A–Z)' }
+
+/** Ordem definida pela loja no painel (Produtos → Ordenar). */
+const ordemDaLoja = (a: Product, b: Product) => a.ordem - b.ordem || Number(b.destaque) - Number(a.destaque) || a.nome.localeCompare(b.nome, 'pt-BR')
 
 /** sem animação de entrada: o conteúdo já aparece pronto (carrega mais leve) */
 const fadeUp = {}
@@ -69,13 +73,15 @@ export function HomePage() {
     if (q.trim()) l = l.filter((p) => (p.nome + p.descricao + (p.apresentacao ?? '')).toLowerCase().includes(q.toLowerCase()))
     const s = [...l]
     // padrão: a ordem definida pela loja no painel (Produtos → Ordenar)
-    if (sort === 'destaque') s.sort((a, b) => a.ordem - b.ordem || Number(b.destaque) - Number(a.destaque) || a.nome.localeCompare(b.nome, 'pt-BR'))
+    if (sort === 'destaque') s.sort(ordemDaLoja)
     if (sort === 'menor') s.sort((a, b) => a.preco_venda - b.preco_venda)
     if (sort === 'maior') s.sort((a, b) => b.preco_venda - a.preco_venda)
     if (sort === 'nome') s.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
     return s
   }, [products, active, q, sort])
 
+  // medalhas: os três primeiros na ordem da loja; o produto mantém a medalha em buscas, categorias e outras ordenações
+  const podio = useMemo(() => [...products].sort(ordemDaLoja).slice(0, 3).map((p) => p.id), [products])
   const offers = useMemo(() => buildOffers(products, categories), [products, categories])
 
   // a tela inicial aparece assim que os textos do site chegam; os produtos carregam logo abaixo
@@ -176,7 +182,7 @@ export function HomePage() {
         {list.length === 0 ? <Empty title="Nenhum produto encontrado" /> : (
           <motion.div layout className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
             {list.map((p, i) => (
-              <ProductCard key={p.id} p={p} i={i} icon={catOf(p)?.icone} catName={catOf(p)?.nome}
+              <ProductCard key={p.id} p={p} i={i} posicao={podio.indexOf(p.id) + 1} icon={catOf(p)?.icone} catName={catOf(p)?.nome}
                 reservations={reservations} onDetails={() => setDetail(p)} />
             ))}
           </motion.div>
@@ -244,10 +250,12 @@ function Hero({ ct }: { ct: SiteContent }) {
         </motion.div>
 
         <div className="text-center md:text-left">
+          {ct.hero_selo.trim() && (
           <motion.p {...entra(0)}
-            className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-white/[.04] px-3 py-1.5 text-[11px] tracking-[0.2em] text-cyan-200 ring-1 ring-cyan-400/30 backdrop-blur">
-            <Sparkles className="size-3.5" /> {ct.hero_selo}
+            className="mb-4 inline-flex items-center rounded-full bg-white/[.04] px-3 py-1.5 text-[11px] tracking-[0.2em] text-cyan-200 ring-1 ring-cyan-400/30 backdrop-blur">
+            {ct.hero_selo}
           </motion.p>
+          )}
           <h1 className="font-display text-[2.4rem] font-bold leading-[1.05] sm:text-6xl lg:text-7xl">
             {inicio.map((w, i) => <Word key={'i' + i}>{w}</Word>)}
             {ct.hero_titulo_destaque && <Word className="shimmer">{ct.hero_titulo_destaque}</Word>}
@@ -354,8 +362,8 @@ function useAdd(p: Product, reservations: Reservation[]) {
   return { canAdd: st.disponivel > inCart, add: () => { add(p.id, 1, st.disponivel); toast.ok(`${p.nome} no carrinho`) }, disponivel: st.disponivel }
 }
 
-function ProductCard({ p, i, icon, catName, reservations, onDetails }: {
-  p: Product; i: number; icon?: string; catName?: string; reservations: Reservation[]; onDetails: () => void
+function ProductCard({ p, i, posicao, icon, catName, reservations, onDetails }: {
+  p: Product; i: number; posicao: number; icon?: string; catName?: string; reservations: Reservation[]; onDetails: () => void
 }) {
   const { canAdd, add, disponivel } = useAdd(p, reservations)
   const [added, setAdded] = useState(false)
@@ -368,11 +376,7 @@ function ProductCard({ p, i, icon, catName, reservations, onDetails }: {
         <button onClick={onDetails} className="relative block aspect-square overflow-hidden text-left" aria-label={`Ver detalhes de ${p.nome}`}>
           <div className="h-full w-full transition duration-700 ease-out group-hover:scale-110"><ProductVisual product={p} icon={icon} /></div>
           <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#120818] to-transparent" />
-          {p.destaque && (
-            <span className="absolute left-2.5 top-2.5 flex items-center gap-1 rounded-full bg-black/40 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.2em] text-cyan-200 ring-1 ring-cyan-300/50 backdrop-blur-md">
-              <Sparkles className="size-3" /> Destaque
-            </span>
-          )}
+          <Medalha posicao={posicao} />
           <span className="absolute right-2.5 top-2.5 grid size-8 place-items-center rounded-full bg-black/40 opacity-0 ring-1 ring-white/20 backdrop-blur-md transition group-hover:opacity-100">
             <Eye className="size-4" />
           </span>

@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
-import { Check, ChevronDown, Clock, Copy, CreditCard, Lock, Package, QrCode, ShieldCheck, ShoppingBag, Sparkles, Timer } from 'lucide-react'
+import { Check, ChevronDown, Clock, Copy, CreditCard, Lock, Package, QrCode, ShieldCheck, ShoppingBag, Timer } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api } from '../../lib/api'
 import { useCatalog } from '../../lib/store'
@@ -104,7 +104,7 @@ export function SuccessPage() {
 
       <motion.div {...fade(0.3)} className="text-center">
         <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-400/10 px-3 py-1 text-[11px] font-semibold tracking-[0.2em] text-emerald-200 ring-1 ring-emerald-400/40">
-          <Sparkles className="size-3.5" /> PEDIDO RECEBIDO
+          PEDIDO RECEBIDO
         </p>
         <h1 className="font-display text-3xl font-bold leading-tight sm:text-4xl">
           {o?.cliente ? <>Obrigado, <span className="shimmer">{o.cliente}</span>!</> : <>Obrigado pela <span className="shimmer">confiança</span>!</>}

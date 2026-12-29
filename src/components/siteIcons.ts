@@ -1,5 +1,5 @@
 import {
-  BadgeCheck, Scale, MessageCircle, ShieldCheck, Truck, Zap, Sparkles, Heart, Star, Clock, Gift, Package, Award, Lock,
+  BadgeCheck, Scale, MessageCircle, ShieldCheck, Truck, Zap, Crown, Heart, Star, Clock, Gift, Package, Award, Lock,
   CreditCard, Gem, Leaf, type LucideIcon,
 } from 'lucide-react'
 
@@ -12,7 +12,7 @@ export const SITE_ICONS: Record<string, { icon: LucideIcon; label: string }> = {
   truck: { icon: Truck, label: 'Entrega' },
   zap: { icon: Zap, label: 'Raio' },
   card: { icon: CreditCard, label: 'Cartão' },
-  sparkles: { icon: Sparkles, label: 'Brilho' },
+  sparkles: { icon: Crown, label: 'Coroa' },
   star: { icon: Star, label: 'Estrela' },
   award: { icon: Award, label: 'Prêmio' },
   heart: { icon: Heart, label: 'Coração' },
