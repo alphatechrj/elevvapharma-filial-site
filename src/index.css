@@ -68,6 +68,8 @@ body {
 .bg-parado::after { content: ""; position: absolute; inset: 0; background: rgba(8, 3, 12, .55); }
 .bg-parado ~ * .glass { background: rgba(20, 12, 27, .88); }
 .bg-parado ~ * aside { background: rgba(18, 8, 24, .9); }
+/* celular em pé: a arte cabe quase inteira na largura (com `cover` as ondas e moléculas das bordas ficavam cortadas) */
+@media (max-aspect-ratio: 2/3) { .bg-loja { background-size: 114% 100%; } }
 /* computador e telas deitadas: versão horizontal da mesma arte */
 @media (min-aspect-ratio: 1/1) {
   /* camada preta a 5%: fundo 5% menos brilhante no computador */
@@ -114,8 +116,13 @@ body {
 .loja :where(a, button):focus-visible { outline: 2px solid #f5cd6b; outline-offset: 2px; }
 /* o "x" azul do navegador destoa do visual; a busca tem o próprio botão de limpar */
 .loja input[type=search]::-webkit-search-cancel-button { appearance: none; -webkit-appearance: none; }
-/* loja: a arte do fundo aparece no topo e se apaga atrás do conteúdo, para o texto ficar legível */
-.veu-catalogo { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(rgba(10,5,16,.25), #0a0510 340px); }
+/* loja: véu leve e igual na tela toda; a arte do fundo aparece por trás de tudo e o texto continua legível */
+.veu-catalogo { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: rgba(10,5,16,.3); }
+/* páginas com texto solto sobre a arte (produto, privacidade, checkout): véu mais forte */
+.veu-catalogo.veu-texto { background: rgba(10,5,16,.68); }
+/* card da vitrine: vidro escuro violeta; brilho leve em cima e a arte do fundo visível por trás */
+.card-vidro { background: linear-gradient(180deg, rgba(74,36,112,.46), rgba(30,14,48,.5)); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 14px 30px -18px rgba(0,0,0,.9); }
+.rodape-loja { background: rgba(10,5,16,.6); box-shadow: 0 0 28px 24px rgba(10,5,16,.6); }
 .glow-ring { box-shadow: 0 0 0 1px rgba(233, 185, 73, .45), 0 0 24px -4px rgba(233, 185, 73, .5); }
 .gold-ring { box-shadow: 0 0 0 2px rgba(233,185,73,.7), 0 0 28px -4px rgba(233,185,73,.6), 0 0 50px -10px rgba(155,48,255,.7); }
 

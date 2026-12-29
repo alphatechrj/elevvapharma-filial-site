@@ -81,12 +81,12 @@ export function PublicLayout() {
   return (
     <div className="loja mx-auto min-h-dvh max-w-6xl">
       <DemoBanner />
-      <div className="veu-catalogo" aria-hidden="true" />
+      <div className={cx('veu-catalogo', !catalogo && 'veu-texto')} aria-hidden="true" />
       <header className="site-header sticky top-0 z-40 safe-top">
         <motion.div
           animate={{ marginTop: scrolled ? 8 : 12, paddingTop: scrolled ? 8 : 12, paddingBottom: scrolled ? 8 : 12 }}
           className={cx('relative mx-4 flex items-center justify-between overflow-hidden rounded-2xl px-4 transition-colors',
-            scrolled ? 'bg-panel/80 shadow-[0_10px_40px_-12px_rgba(0,0,0,.8)] ring-1 ring-white/10 backdrop-blur-xl' : 'glass')}>
+            scrolled ? 'bg-panel shadow-[0_10px_40px_-12px_rgba(0,0,0,.8)] ring-1 ring-white/10 backdrop-blur-xl' : 'glass')}>
           {compacto ? (
             <>
               <Link to="/" aria-label="Início" className="mr-2 shrink-0" onClick={() => window.scrollTo({ top: 0 })}>
@@ -147,7 +147,7 @@ export function PublicLayout() {
           <p className="rounded-full bg-[#120818]/80 px-3 py-1 text-xs font-medium tracking-widest text-white/90">© {new Date().getFullYear()} {ct.rodape_nome}</p>
         </footer>
       ) : (
-      <footer className={cx('relative mx-4 mt-4 pt-4 text-center sm:pb-14', showBar ? 'pb-28' : 'pb-8')} /* folgas menores: antes sobravam ~150px vazios depois do último produto */>
+      <footer className={cx('rodape-loja relative mx-4 mt-4 pt-4 text-center sm:pb-14', showBar ? 'pb-28' : 'pb-8')} /* folgas menores: antes sobravam ~150px vazios depois do último produto */>
         <Ornament className="mx-auto mb-6 max-w-md" />
         <div className="relative mx-auto mb-4 size-20">
           <div className="absolute inset-0 rounded-full bg-violet-600/40 blur-2xl" />

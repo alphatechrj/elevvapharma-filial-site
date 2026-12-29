@@ -239,7 +239,8 @@ function AvisoEstoque({ p, reservations, className }: { p: Product; reservations
 function BotaoAdicionar({ p, added, esgotado, className, ...rest }: { p: Product; added: boolean; esgotado: boolean; disabled: boolean; onClick: () => void; className?: string }) {
   return (
     <button {...rest} aria-label={`Adicionar ${p.nome} ao carrinho`}
-      className={cx('btn-ouro flex h-11 items-center justify-center gap-1.5 rounded-xl text-sm font-bold transition active:scale-[.97] disabled:opacity-40', className)}>
+      className={cx('flex h-11 items-center justify-center gap-1.5 rounded-xl text-sm font-bold transition active:scale-[.97]',
+        esgotado ? 'bg-[#1a0f24]/80 text-white/70 ring-1 ring-inset ring-white/15' : 'btn-ouro disabled:opacity-40', className)}>
       {added ? <><Check className="size-4" aria-hidden="true" /> Adicionado</> : esgotado ? 'Esgotado' : <><ShoppingBag className="size-4" aria-hidden="true" /> Adicionar</>}
     </button>
   )
@@ -252,7 +253,7 @@ function CardDestaque({ p, posicao, icon, catName, reservations, onDetails }: Ca
   const deitada = proporcao > 1.1
   const largura = deitada ? 'w-1/2 min-[380px]:w-[54%]' : 'w-1/2'
   return (
-    <article className="relative isolate col-span-2 row-span-4 flex h-full flex-col overflow-hidden rounded-3xl bg-[#1d0d2b]/50 ring-1 ring-cyan-300/60">
+    <article className="relative isolate col-span-2 row-span-4 flex h-full flex-col overflow-hidden rounded-3xl bg-[#1d0d2b]/35 ring-1 ring-cyan-300/60">
       {/* fundo translúcido: a própria foto desfocada passa por trás do card inteiro, e a borda da foto se dissolve nela (sem emenda) */}
       {p.images?.length > 0 && <div aria-hidden="true" className="absolute inset-0 -z-10 scale-150 opacity-70 blur-[44px] saturate-[1.7]"><ProductVisual product={p} icon={icon} /></div>}
       {p.images?.length > 0 && <div aria-hidden="true" className={cx('absolute left-0 top-0 -z-10', largura)} style={{ aspectRatio: proporcao }}><FotoFundida p={p} icon={icon} brilho /></div>}
@@ -288,7 +289,7 @@ const MOLDURA = ['ring-white/10', 'ring-cyan-300/60', 'ring-slate-300/45', 'ring
 function ProductCard({ p, posicao, icon, reservations, onDetails }: CardProps) {
   const { added, disponivel, bloqueado, onAdd } = useBotao(p, reservations)
   return (
-    <article className={cx('relative row-span-4 grid grid-cols-[minmax(0,1fr)] grid-rows-subgrid gap-y-0 overflow-hidden rounded-3xl bg-[#140b1d] ring-1', MOLDURA[posicao])}>
+    <article className={cx('relative row-span-4 grid grid-cols-[minmax(0,1fr)] grid-rows-subgrid gap-y-0 overflow-hidden rounded-3xl card-vidro ring-1', MOLDURA[posicao])}>
       <div className="relative">
         <button onClick={onDetails} className="relative block w-full overflow-hidden" aria-label={`Ver detalhes de ${p.nome}${posicao ? `, ${posicao}º lugar` : ''}`}>
           <span aria-hidden="true" className="block w-full" style={{ aspectRatio: PROPORCAO_PADRAO }} />
@@ -298,9 +299,11 @@ function ProductCard({ p, posicao, icon, reservations, onDetails }: CardProps) {
           <Medalha posicao={posicao} className="absolute left-1.5 top-0 h-auto w-8 min-[380px]:w-9 sm:left-2.5 sm:w-12" />
         </button>
         <AvisoEstoque p={p} reservations={reservations} className="absolute right-2 top-2" />
+        {/* a cor da foto desce e some no vidro do card, sem corte seco */}
+        <span aria-hidden="true" className={cx('pointer-events-none absolute inset-x-0 top-full h-16 bg-gradient-to-b to-transparent', disponivel === 0 ? 'from-[#1e0933]/80' : 'from-[#36105c]/85')} />
       </div>
-      <Link to={`/p/${p.slug}`} className="block break-words px-3 pt-3 text-[13px] font-semibold leading-snug transition hover:text-cyan-200 sm:px-4 sm:text-[15px]"><NomeProduto p={p} /></Link>
-      <div className="mx-3 mt-2.5 border-t border-white/10 pt-2.5 sm:mx-4">
+      <Link to={`/p/${p.slug}`} className="relative block break-words px-3 pt-3 text-[13px] font-semibold leading-snug transition hover:text-cyan-200 sm:px-4 sm:text-[15px]"><NomeProduto p={p} /></Link>
+      <div className="relative mx-3 mt-2.5 border-t border-white/10 pt-2.5 sm:mx-4">
         <span className="block whitespace-nowrap font-display text-xl font-bold leading-none text-gold sm:text-2xl">{brl(p.preco_venda)}</span>
         <LinhaAtacado p={p} />
       </div>
