@@ -112,7 +112,7 @@ export function HomePage() {
           )}
         </div>
 
-        <nav aria-label="Categorias" className="abas no-scrollbar -mx-4 mb-4 mt-2 flex gap-6 overflow-x-auto border-b border-white/10 px-4 sm:mx-0 sm:mb-5 sm:px-0">
+        <nav id="categorias" aria-label="Categorias" className="scroll-mt-[calc(env(safe-area-inset-top)+60px)] abas no-scrollbar -mx-4 mb-4 mt-2 flex gap-6 overflow-x-auto border-b border-white/10 px-4 sm:mx-0 sm:mb-5 sm:px-0">
           <Aba to="/" active={!active}>Todos</Aba>
           {categories.map((c) => {
             const Icon = ICONS[c.icone]

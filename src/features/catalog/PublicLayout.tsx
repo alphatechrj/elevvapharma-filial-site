@@ -1,7 +1,7 @@
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { isStandaloneApp } from '../../lib/pwa'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ShoppingBag, ChevronRight, LayoutGrid, Instagram, Search, Truck } from 'lucide-react'
+import { ShoppingBag, ChevronRight, LayoutGrid, Instagram, Search, Truck, X } from 'lucide-react'
 import { WhatsAppIcon } from '../../components/BrandIcons'
 import { useContent } from '../../lib/content'
 import { useBusca } from '../../lib/busca'
@@ -51,13 +51,13 @@ export function PublicLayout() {
   const lines = useCart((s) => s.lines)
   const { pathname } = useLocation()
   const [scrolled, setScrolled] = useState(false)
-  const [desceu, setDesceu] = useState(false)      // a busca da página já saiu da tela
-  const [digitando, setDigitando] = useState(false) // usando a busca do topo: ela não some se a lista encolher
+  const [desceu, setDesceu] = useState(false)      // a busca da página já sumiu atrás do topo: só então a do topo aparece (nunca as duas)
+  const [digitando, setDigitando] = useState(false) // com o cursor na busca do topo
   const [frete, setFrete] = useState(false)
   const fecharFrete = useCallback(() => setFrete(false), [])
   const { q, setQ } = useBusca()
   useEffect(() => {
-    const on = () => { setScrolled(window.scrollY > 24); setDesceu(window.scrollY > 130) }
+    const on = () => { setScrolled(window.scrollY > 24); setDesceu(window.scrollY > 66) }
     on(); window.addEventListener('scroll', on, { passive: true })
     return () => window.removeEventListener('scroll', on)
   }, [])
@@ -79,7 +79,7 @@ export function PublicLayout() {
   const total = lines.reduce((s, l) => { const p = products.find((x) => x.id === l.product_id); return s + (p ? valorLinha(p, l.qtd) : 0) }, 0)
   const compra = ['/carrinho', '/checkout'].includes(pathname) || pathname.startsWith('/f/') || pathname.startsWith('/pedido')
   const catalogo = pathname === '/' || pathname.startsWith('/c/')
-  const compacto = catalogo && (desceu || digitando)
+  const compacto = catalogo && desceu
   const buscando = compacto && (digitando || q !== '') // a busca do topo cresce e o frete vira só o caminhão
   const showBar = count > 0 && loaded && !compra
 
@@ -96,9 +96,14 @@ export function PublicLayout() {
               </Link>
               <div className="relative min-w-0 flex-1">
                 <Search className={cx('pointer-events-none absolute top-1/2 size-[18px] -translate-y-1/2 text-cyan-300', buscando ? 'left-3.5' : 'left-3')} aria-hidden="true" />
-                <input type="search" value={q} onChange={(e) => { setQ(e.target.value); document.getElementById('catalogo')?.scrollIntoView({ block: 'start' }) }} onFocus={() => setDigitando(true)} onBlur={() => setDigitando(false)}
+                <input type="search" value={q} onChange={(e) => { setQ(e.target.value); document.getElementById('categorias')?.scrollIntoView({ block: 'start' }) }} onFocus={() => setDigitando(true)} onBlur={() => setDigitando(false)}
                   aria-label="Buscar produto" placeholder="Buscar"
-                  className={cx('h-11 w-full rounded-full bg-white/[.08] pr-2 text-base outline-none placeholder:text-white/65 focus:ring-2 focus:ring-cyan-400/60', buscando ? 'pl-10' : 'pl-9 max-[379px]:placeholder:text-transparent')} />
+                  className={cx('h-11 w-full rounded-full bg-white/[.08] text-base [&::-webkit-search-cancel-button]:hidden outline-none placeholder:text-white/65 focus:ring-2 focus:ring-cyan-400/60', buscando ? 'pl-10 pr-10' : 'pl-9 pr-2 max-[379px]:placeholder:text-transparent')} />
+                {q && (
+                  <button type="button" onClick={() => setQ('')} aria-label="Limpar busca" className="absolute right-0 top-0 grid size-11 place-items-center rounded-full text-white/70 hover:text-white">
+                    <X className="size-4" aria-hidden="true" />
+                  </button>
+                )}
               </div>
             </>
           ) : <div className="min-w-0 flex-1 origin-left max-[349px]:scale-[.86]"><Logo solid /></div>}
