@@ -17,6 +17,4 @@ crons.hourly('fotos-supabase', { minuteUTC: 17 }, internal.migracao.copiarFotos,
 crons.daily('limpeza', { hourUTC: 6, minuteUTC: 30 }, internal.rotinas.limpeza, {})
 // Área IA: apaga os prints enviados ao chat há mais de 1 dia (dados de clientes)
 crons.hourly('ia-anexos', { minuteUTC: 41 }, internal.ia.limparAnexos, {})
-// TEMPORÁRIO: fundo padrão nas fotos do catálogo (não faz nada depois de trocadas)
-crons.interval('fotos-novas', { minutes: 2 }, internal.fotosNovas.executar, {})
 export default crons

@@ -17,7 +17,6 @@ import type * as crons from "../crons.js";
 import type * as dev from "../dev.js";
 import type * as equipe from "../equipe.js";
 import type * as etiqueta from "../etiqueta.js";
-import type * as fotosNovas from "../fotosNovas.js";
 import type * as frete from "../frete.js";
 import type * as http from "../http.js";
 import type * as ia from "../ia.js";
@@ -58,7 +57,6 @@ declare const fullApi: ApiFromModules<{
   dev: typeof dev;
   equipe: typeof equipe;
   etiqueta: typeof etiqueta;
-  fotosNovas: typeof fotosNovas;
   frete: typeof frete;
   http: typeof http;
   ia: typeof ia;
