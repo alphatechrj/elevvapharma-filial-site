@@ -103,8 +103,6 @@ body {
 .cta-brilho { isolation: isolate; overflow: hidden; color: #1f0e00;
   background: radial-gradient(75% 70% at 50% -8%, rgba(255,255,255,.95), rgba(255,255,255,0) 72%), linear-gradient(180deg, #ffe07a, #ffc42e 48%, #f29a0f);
   box-shadow: inset 0 0 0 1px rgba(255,244,196,.85), inset 0 -3px 5px rgba(170,84,0,.38), 0 0 18px rgba(255,188,48,.5), 0 6px 16px -6px rgba(255,170,30,.7); }
-.cta-aurora { background: radial-gradient(75% 70% at 50% -8%, rgba(255,255,255,.9), rgba(255,255,255,0) 72%), linear-gradient(100deg, #ffe27d, #ffc02e 42%, #ff9d5c 70%, #ee86f7);
-  box-shadow: inset 0 0 0 1px rgba(255,244,214,.85), inset 0 -3px 5px rgba(150,50,90,.3), -4px 0 18px rgba(255,188,48,.45), 6px 0 20px rgba(214,90,255,.55); }
 /* reflexo que atravessa o botão de tempos em tempos (só `transform`: leve no celular) */
 .cta-reflexo::after { content: ""; position: absolute; z-index: -1; inset: -20% auto -20% 0; width: 38%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.95), transparent); transform: translateX(-160%) skewX(-20deg); animation: cta-reflexo 3.6s ease-in-out infinite; }
 @keyframes cta-reflexo { 0%, 55% { transform: translateX(-160%) skewX(-20deg); } 85%, 100% { transform: translateX(380%) skewX(-20deg); } }
@@ -136,7 +134,8 @@ body {
 /* topo da loja */
 .topo-faixa { transition: background .25s, box-shadow .25s; padding-inline: 16px; }
 .topo-faixa::after { content: ""; position: absolute; inset: auto 0 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(233,185,73,.75) 30%, rgba(155,48,255,.75) 75%, transparent); opacity: .55; transition: opacity .25s; }
-.topo-faixa.topo-rolou { background: #11081a; box-shadow: 0 12px 28px -12px rgba(0,0,0,.85); }
+/* a sombra sem desfoque leva a cor até as bordas da tela sem criar rolagem lateral */
+.topo-faixa.topo-rolou { background: #11081a; box-shadow: 0 0 0 100vmax #11081a; clip-path: inset(0 -100vmax); }
 .topo-faixa.topo-rolou::after { opacity: 1; }
 .rodape-loja { background: rgba(10,5,16,.6); box-shadow: 0 0 28px 24px rgba(10,5,16,.6); }
 .glow-ring { box-shadow: 0 0 0 1px rgba(233, 185, 73, .45), 0 0 24px -4px rgba(233, 185, 73, .5); }

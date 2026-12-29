@@ -235,13 +235,12 @@ function AvisoEstoque({ p, reservations, className }: { p: Product; reservations
   )
 }
 
-const CTA = new URLSearchParams(location.search).get('cta')
 /** Botão de compra, igual em todos os cards. */
 function BotaoAdicionar({ p, added, esgotado, className, ...rest }: { p: Product; added: boolean; esgotado: boolean; disabled: boolean; onClick: () => void; className?: string }) {
   return (
     <button {...rest} aria-label={`Adicionar ${p.nome} ao carrinho`}
-      className={cx('group/cta relative flex h-11 items-center justify-center gap-1.5 rounded-full text-sm font-bold transition active:scale-[.97]',
-        esgotado ? 'bg-[#1a0f24]/80 text-white/70 ring-1 ring-inset ring-white/15' : cx('btn-ouro cta-brilho disabled:opacity-40', CTA === 'b' && 'cta-reflexo', CTA === 'c' && 'cta-reflexo cta-aurora'), className)}>
+      className={cx('relative flex h-11 items-center justify-center gap-1.5 rounded-full text-sm font-bold transition active:scale-[.97]',
+        esgotado ? 'bg-[#1a0f24]/80 text-white/70 ring-1 ring-inset ring-white/15' : 'btn-ouro cta-brilho cta-reflexo disabled:opacity-40', className)}>
       {added ? <><Check className="size-[18px]" strokeWidth={2.75} aria-hidden="true" /> Adicionado</> : esgotado ? 'Esgotado'
         : <><ShoppingBag className="size-[18px]" strokeWidth={2.4} aria-hidden="true" /> Adicionar</>}
     </button>

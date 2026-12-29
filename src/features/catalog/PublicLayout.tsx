@@ -76,13 +76,14 @@ export function PublicLayout() {
   const compra = ['/carrinho', '/checkout'].includes(pathname) || pathname.startsWith('/f/') || pathname.startsWith('/pedido')
   const catalogo = pathname === '/' || pathname.startsWith('/c/')
   const compacto = catalogo && (desceu || digitando)
+  const buscando = compacto && (digitando || q !== '') // a busca do topo cresce e o frete vira só o caminhão
   const showBar = count > 0 && loaded && !compra
 
   return (
     <div className="loja mx-auto min-h-dvh max-w-6xl">
       <DemoBanner />
       <div className={cx('veu-catalogo', !catalogo && 'veu-texto')} aria-hidden="true" />
-      <header className={cx('site-header sticky top-0 z-40 safe-top topo-faixa', scrolled && 'topo-rolou')}>
+      <header className={cx('site-header sticky top-0 z-40 safe-top topo-faixa', (scrolled || compacto) && 'topo-rolou')}>
         <div className="topo-caixa relative flex h-[60px] items-center gap-2">
           {compacto ? (
             <>
@@ -90,22 +91,22 @@ export function PublicLayout() {
                 <img src="/elevva-256.webp" alt="" className="size-10 rounded-full ring-[1.5px] ring-[#f5cd6b]" />
               </Link>
               <div className="relative min-w-0 flex-1">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-cyan-300" aria-hidden="true" />
+                <Search className={cx('pointer-events-none absolute top-1/2 size-[18px] -translate-y-1/2 text-cyan-300', buscando ? 'left-3.5' : 'left-3')} aria-hidden="true" />
                 <input type="search" value={q} onChange={(e) => { setQ(e.target.value); document.getElementById('catalogo')?.scrollIntoView({ block: 'start' }) }} onFocus={() => setDigitando(true)} onBlur={() => setDigitando(false)}
                   aria-label="Buscar produto" placeholder="Buscar"
-                  className="h-11 w-full rounded-full bg-white/[.08] pl-10 pr-3 text-base outline-none placeholder:text-white/65 focus:ring-2 focus:ring-cyan-400/60" />
+                  className={cx('h-11 w-full rounded-full bg-white/[.08] pr-2 text-base outline-none placeholder:text-white/65 focus:ring-2 focus:ring-cyan-400/60', buscando ? 'pl-10' : 'pl-9 max-[379px]:placeholder:text-transparent')} />
               </div>
             </>
-          ) : <div className="min-w-0 flex-1"><Logo solid /></div>}
+          ) : <div className="min-w-0 flex-1 origin-left max-[349px]:scale-[.86]"><Logo solid /></div>}
           {compra ? (
             <Link to="/" className="btn-ouro flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-bold">
               <LayoutGrid className="size-4" aria-hidden="true" /> Produtos
             </Link>
           ) : ct.hero_frete_titulo && (
             <button type="button" onClick={() => setFrete(true)} aria-haspopup="dialog" aria-label="Calcular frete"
-              className="btn-ouro flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-bold">
-              <Truck className="size-[18px] shrink-0" aria-hidden="true" />
-              {compacto ? 'Frete' : <span><span className="hidden min-[380px]:inline">Calcular frete</span><span className="min-[380px]:hidden">Frete</span></span>}
+              className="btn-ouro flex h-10 min-w-10 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-[11px] text-[13px] font-bold max-[379px]:text-xs min-[380px]:px-3">
+              <Truck className={cx('size-[18px] shrink-0', !buscando && 'max-[349px]:hidden')} aria-hidden="true" />
+              <span className={cx('overflow-hidden transition-[max-width,opacity,margin] duration-200 sm:ml-1.5 sm:max-w-32 sm:opacity-100', buscando ? 'ml-0 max-w-0 opacity-0' : 'ml-1.5 max-w-32 opacity-100 max-[349px]:ml-0')}>Calcular frete</span>
             </button>
           )}
           <Link to="/carrinho" className="relative -mr-1.5 grid size-11 shrink-0 place-items-center rounded-full transition hover:bg-white/10" aria-label="Carrinho">
