@@ -137,7 +137,7 @@ export function SorteadorRifinha({ dados, premios }: { dados: RifinhaNumero[]; p
                               className="grid size-10 place-items-center rounded-full text-white/60 ring-1 ring-white/15 transition hover:bg-white/10 hover:text-white disabled:opacity-50"><RefreshCw className="size-4" /></button>
                           </div>
                         </div>
-                      ) : <p className="mt-2 text-sm text-white/45">Sem ganhador (não havia números suficientes).</p>}
+                      ) : <p className="mt-2 text-sm text-white/60">Sem ganhador (não havia números suficientes).</p>}
                     </li>
                   )
                 })}
@@ -146,7 +146,7 @@ export function SorteadorRifinha({ dados, premios }: { dados: RifinhaNumero[]; p
                 <Button onClick={copiarResultado} className="flex-1">{copiado ? <Check className="size-4" /> : <ClipboardCopy className="size-4" />} {copiado ? 'Copiado!' : 'Copiar resultado para o grupo'}</Button>
                 <Button variant="ghost" onClick={limpar}><Trash2 className="size-4" /> Limpar resultado</Button>
               </div>
-              <p className="mt-3 text-xs text-white/45">O resultado fica guardado só neste aparelho por 24 horas.</p>
+              <p className="mt-3 text-xs text-white/60">O resultado fica guardado só neste aparelho por 24 horas.</p>
             </motion.div>
           )}
         </AnimatePresence>

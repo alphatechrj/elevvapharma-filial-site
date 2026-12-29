@@ -161,3 +161,17 @@ export function Toaster() {
     </div>
   )
 }
+
+/** Privacidade nas dinâmicas (Rifinha e Lista misteriosa), que não têm link para a loja: o aviso abre no próprio formulário. */
+export function AvisoPrivacidade() {
+  return (
+    <details className="text-center text-xs leading-relaxed text-white/60">
+      <summary className="mx-auto w-fit cursor-pointer py-1.5 text-white/70 underline underline-offset-4 hover:text-white">Privacidade dos seus dados</summary>
+      <p className="mt-2 text-left">
+        Recebemos seu nome, telefone e endereço de internet (IP) para organizar esta dinâmica e evitar abusos. Nome e telefone ficam
+        guardados até a dinâmica ser encerrada e limpa, nos serviços que mantêm este site. Você pode pedir
+        acesso, correção ou exclusão dos seus dados pelo nosso WhatsApp de atendimento.
+      </p>
+    </details>
+  )
+}

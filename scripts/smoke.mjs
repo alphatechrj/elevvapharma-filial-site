@@ -56,6 +56,8 @@ await seguro('página de produto', async () => {
 await seguro('painel', async () => {
   const r = await req(SITE + '/painel')
   ok('painel abre (200)', r.status === 200, String(r.status))
+  const priv = await req(SITE + '/privacidade'); const tp = await priv.text()
+  ok('política de privacidade no ar', priv.status === 200 && /<title>Política de privacidade/.test(tp), String(priv.status))
 })
 
 await seguro('/api', async () => {

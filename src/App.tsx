@@ -1,10 +1,12 @@
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { lazy, Suspense, useEffect, type ComponentType } from 'react'
-import { cx, Spinner, Toaster } from './components/ui'
+import { cx, Empty, Spinner, Toaster } from './components/ui'
+import { NOME_LOJA, usePagina } from './lib/usePagina'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { PublicLayout } from './features/catalog/PublicLayout'
 import { HomePage } from './features/catalog/HomePage'
 import { ProductPage } from './features/catalog/ProductPage'
+import { PrivacidadePage } from './features/catalog/PrivacidadePage'
 import { CartPage } from './features/cart/CartPage'
 import { CheckoutPage } from './features/checkout/CheckoutPage'
 import { SuccessPage } from './features/checkout/SuccessPage'
@@ -39,8 +41,8 @@ const RifinhaAdminPage = load(() => import('./features/rifinha/RifinhaAdminPage'
 const SorteioAdminPage = load(() => import('./features/sorteio/SorteioAdminPage'), 'SorteioAdminPage')
 const IAPage = load(() => import('./features/ia/IAPage'), 'IAPage')
 
-/** Endereço que não existe: antes ia sempre para a loja. Agora parecidos com as dinâmicas (/rifa, /rifinha. ,
- *  /Rifinha!, /lista…) levam para a página certa; o resto continua indo para a loja. */
+/** Endereço que não existe: parecidos com as dinâmicas (/rifa, /rifinha. , /Rifinha!, /lista…) levam para a página certa;
+ *  o resto mostra "Página não encontrada" dentro do layout da loja (antes ia calado para a home), com "noindex". */
 const APELIDOS: [RegExp, string][] = [
   [/^\/(rifinha|rifa|rifas|rifinhas)$/, '/rifinha'],
   [/^\/(sorteio|sorteios|lista|listamisteriosa|lista-misteriosa)$/, '/sorteio'],
@@ -51,7 +53,18 @@ function RotaDesconhecida() {
   try { p = decodeURIComponent(pathname) } catch { /* mantém */ }
   p = p.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9/-]+$/g, '').replace(/\/+$/, '')
   const alvo = APELIDOS.find(([re]) => re.test(p))?.[1]
-  return <Navigate to={alvo ? alvo + search : '/'} replace />
+  if (alvo) return <Navigate to={alvo + search} replace />
+  return <NaoEncontrada />
+}
+
+function NaoEncontrada() {
+  usePagina(`Página não encontrada | ${NOME_LOJA}`)
+  return (
+    <Empty title="Página não encontrada">
+      <p className="max-w-xs text-sm">O endereço pode ter mudado ou o link estar incompleto.</p>
+      <Link to="/" className="text-cyan-300 underline">Ver o catálogo</Link>
+    </Empty>
+  )
 }
 
 function ScrollTop() {
@@ -82,6 +95,8 @@ export default function App() {
             <Route path="checkout" element={<CheckoutPage />} />
             <Route path="pedido/:codigo" element={<SuccessPage />} />
             <Route path="f/:token" element={<OrderLinkPage />} />
+            <Route path="privacidade" element={<PrivacidadePage />} />
+            <Route path="*" element={<RotaDesconhecida />} />
           </Route>
           <Route path="sorteio" element={<SorteioPage />} />
           <Route path="sorteio-admin" element={<SorteioAdminPage />} />
@@ -111,7 +126,6 @@ export default function App() {
             <Route path="arremates/:id" element={<ArrematesPage />} />
           </Route>
           <Route path="admin/*" element={<Navigate to="/painel/dashboard" replace />} />
-          <Route path="*" element={<RotaDesconhecida />} />
         </Routes>
       </Suspense>
       </ErrorBoundary>

@@ -93,7 +93,7 @@ export function Sorteador({ lista }: { lista: SorteioParticipante[] }) {
           )}
         </AnimatePresence>
       </div>
-      {ganhadores.length > 0 && !girando && <p className="mt-3 text-xs text-white/40">O resultado fica só nesta tela. Anote os ganhadores antes de sair.</p>}
+      {ganhadores.length > 0 && !girando && <p className="mt-3 text-xs text-white/60">O resultado fica só nesta tela. Anote os ganhadores antes de sair.</p>}
     </section>
   )
 }

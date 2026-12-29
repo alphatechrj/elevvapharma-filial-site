@@ -106,12 +106,12 @@ export function SorteioAdminPage() {
               <ol className="divide-y divide-white/5">
                 {lista.map((p, i) => (
                   <li key={p.id} className="flex items-center gap-3 px-4 py-3.5">
-                    <span className="w-8 shrink-0 text-right text-sm tabular-nums text-white/40">{i + 1}</span>
+                    <span className="w-8 shrink-0 text-right text-sm tabular-nums text-white/60">{i + 1}</span>
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-medium">{p.nome}</div>
                       <div className="text-sm tabular-nums text-white/60">{maskPhone(p.telefone)}</div>
                     </div>
-                    <div className="max-w-[6.5rem] shrink-0 text-right text-xs leading-snug text-white/40">{dateTime(p.created_at)}</div>
+                    <div className="max-w-[6.5rem] shrink-0 text-right text-xs leading-snug text-white/60">{dateTime(p.created_at)}</div>
                   </li>
                 ))}
               </ol>

@@ -14,8 +14,8 @@
     "remotePatterns": [
       {
         "protocol": "https",
-        "hostname": "zhbjwllazdfnxwotaafz.supabase.co",
-        "pathname": "^/storage/v1/object/public/.*$"
+        "hostname": "confident-peccary-119.convex.cloud",
+        "pathname": "^/api/storage/[A-Za-z0-9_-]+$"
       }
     ],
     "minimumCacheTTL": 2678400,

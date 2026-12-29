@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronDown, Medal, Package, X } from 'lucide-react'
 import { api } from '../../lib/api'
 import { brl, brPhone, maskPhone, phoneOk, waPhone } from '../../lib/format'
-import { Button, Input, cx } from '../../components/ui'
+import { AvisoPrivacidade, Button, Input, cx } from '../../components/ui'
 import { usePagina } from '../../lib/usePagina'
 import { PagamentoPix } from './PagamentoPix'
 import type { PixConfig } from './pix'
@@ -330,6 +330,7 @@ export function RifinhaPage() {
             <Button type="submit" size="lg" loading={enviando} disabled={!escolhidos.length}>
               {escolhidos.length > 1 ? `Reservar ${escolhidos.length} números` : 'Reservar número'}
             </Button>
+            <AvisoPrivacidade />
           </form>
         </>
       )}

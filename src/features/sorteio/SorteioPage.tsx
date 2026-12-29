@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import { CheckCircle2, Heart } from 'lucide-react'
 import { api } from '../../lib/api'
 import { brPhone, maskPhone, phoneOk } from '../../lib/format'
-import { Button, Input } from '../../components/ui'
+import { AvisoPrivacidade, Button, Input } from '../../components/ui'
 import { usePagina } from '../../lib/usePagina'
 
 const MSG_ERRO: Record<string, string> = {
@@ -101,7 +101,7 @@ export function SorteioPage() {
               </label>
               {erro && <p role="alert" className="rounded-xl bg-rose-500/15 px-3 py-2 text-sm text-rose-100 ring-1 ring-rose-400/40">{erro}</p>}
               <Button type="submit" size="lg" loading={enviando}>Participar</Button>
-              <p className="text-center text-xs leading-relaxed text-white/45">Usamos seu nome e telefone apenas para esta dinâmica.</p>
+              <AvisoPrivacidade />
             </form>
           )}
         </div>

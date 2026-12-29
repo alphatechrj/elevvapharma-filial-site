@@ -331,13 +331,13 @@ export function RifinhaAdminPage() {
                 return (
                   <li key={n} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
                     <span className={cx('grid h-10 w-11 shrink-0 place-items-center rounded-lg text-base font-bold tabular-nums',
-                      p ? 'bg-gradient-to-br from-[#f5cd6b] to-[#e9b949] text-[#1f0f24]' : 'bg-white/5 text-white/35 ring-1 ring-white/10')}>{pad2(n)}</span>
+                      p ? 'bg-gradient-to-br from-[#f5cd6b] to-[#e9b949] text-[#1f0f24]' : 'bg-white/5 text-white/60 ring-1 ring-white/10')}>{pad2(n)}</span>
                     {p ? (
                       <>
                         <div className="min-w-[9rem] flex-1">
                           <div className="break-words font-medium leading-snug">{p.nome}</div>
                           <div className="whitespace-nowrap text-sm tabular-nums text-white/60">{maskPhone(p.telefone)}</div>
-                          <div className="text-xs text-white/35">{dateTime(p.created_at)}
+                          <div className="text-xs text-white/60">{dateTime(p.created_at)}
                             {!p.pago && (p.expira_em
                               ? <Contagem expira={p.expira_em} />
                               : <span className={cx('ml-1.5', Date.now() - new Date(p.created_at).getTime() > MAIS_DE_UM_DIA ? 'text-amber-300' : 'text-white/50')}>({idade(p.created_at)} sem pagar)</span>)}
@@ -368,7 +368,7 @@ export function RifinhaAdminPage() {
                         </button>
                         </div>
                       </>
-                    ) : <span className="text-sm text-white/35">Livre</span>}
+                    ) : <span className="text-sm text-white/60">Livre</span>}
                   </li>
                 )
               })}
@@ -505,7 +505,7 @@ export function RifinhaAdminPage() {
               <Input value={fContatoZap} onChange={(e) => setFContatoZap(maskPhone(e.target.value))} type="tel" inputMode="tel" disabled={agindo} placeholder="(11) 90000-0000" />
             </label>
           </div>
-          <p className="-mt-2 text-xs text-white/45">Deixe o WhatsApp em branco para os comprovantes irem ao WhatsApp da loja.</p>
+          <p className="-mt-2 text-xs text-white/60">Deixe o WhatsApp em branco para os comprovantes irem ao WhatsApp da loja.</p>
           {fErro && <p role="alert" className="rounded-xl bg-rose-500/15 px-3 py-2 text-sm text-rose-100 ring-1 ring-rose-400/40">{fErro}</p>}
           <div className="flex gap-2">
             <Button variant="ghost" className="flex-1" onClick={() => setPixAberto(false)} disabled={agindo}>Cancelar</Button>

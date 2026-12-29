@@ -143,6 +143,7 @@ export function PublicLayout() {
               <WhatsAppIcon className="size-5 text-[#25D366]" /> Dúvidas? Fale com a loja
             </a>
           )}
+          <Link to="/privacidade" className="inline-flex min-h-8 items-center rounded-full bg-[#120818]/80 px-3 text-xs text-white/90 underline underline-offset-4 transition hover:text-white">Política de privacidade</Link>
           <p className="rounded-full bg-[#120818]/80 px-3 py-1 text-xs font-medium tracking-widest text-white/90">© {new Date().getFullYear()} {ct.rodape_nome}</p>
         </footer>
       ) : (
@@ -172,7 +173,8 @@ export function PublicLayout() {
             </a>
           )}
         </div>
-        <p className="mt-8 text-[11px] tracking-widest text-white/55">© {new Date().getFullYear()} {ct.rodape_nome}</p>
+        <div className="mt-6"><Link to="/privacidade" className="inline-flex min-h-8 items-center text-xs text-white/60 underline underline-offset-4 transition hover:text-white">Política de privacidade</Link></div>
+        <p className="mt-3 text-[11px] tracking-widest text-white/55">© {new Date().getFullYear()} {ct.rodape_nome}</p>
       </footer>
       )}
 
