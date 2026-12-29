@@ -1,6 +1,6 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Check, Search, ShoppingBag, X, Flame, Lock, Plus } from 'lucide-react'
+import { Check, Search, ShoppingBag, X, Flame, Lock } from 'lucide-react'
 import { useContent } from '../../lib/content'
 import { siteIcon } from '../../components/siteIcons'
 import { TITULO_LOJA, tituloDe, useTitulo } from '../../lib/usePagina'
@@ -241,10 +241,9 @@ function BotaoAdicionar({ p, added, esgotado, className, ...rest }: { p: Product
   return (
     <button {...rest} aria-label={`Adicionar ${p.nome} ao carrinho`}
       className={cx('group/cta relative flex h-11 items-center justify-center gap-1.5 rounded-full text-sm font-bold transition active:scale-[.97]',
-        esgotado ? 'bg-[#1a0f24]/80 text-white/70 ring-1 ring-inset ring-white/15' : cx('btn-ouro disabled:opacity-40', CTA === 'c' && 'cta-violeta', CTA === 'b' && !added && 'pr-9'), className)}>
+        esgotado ? 'bg-[#1a0f24]/80 text-white/70 ring-1 ring-inset ring-white/15' : cx('btn-ouro cta-brilho disabled:opacity-40', CTA === 'b' && 'cta-reflexo', CTA === 'c' && 'cta-reflexo cta-aurora'), className)}>
       {added ? <><Check className="size-[18px]" strokeWidth={2.75} aria-hidden="true" /> Adicionado</> : esgotado ? 'Esgotado'
-        : CTA === 'b' ? <>Adicionar <span aria-hidden="true" className="absolute right-1 top-1 grid size-9 place-items-center rounded-full bg-[#1d0d2b] text-[#ffdc85] transition group-active/cta:scale-90"><Plus className="size-[18px]" strokeWidth={2.75} /></span></>
-          : <><ShoppingBag className="size-[18px]" strokeWidth={2.4} aria-hidden="true" /> Adicionar</>}
+        : <><ShoppingBag className="size-[18px]" strokeWidth={2.4} aria-hidden="true" /> Adicionar</>}
     </button>
   )
 }

@@ -78,12 +78,11 @@ export function PublicLayout() {
   const compacto = catalogo && (desceu || digitando)
   const showBar = count > 0 && loaded && !compra
 
-  const V = new URLSearchParams(location.search).get('topo') === 'b' ? 'topo-capsula' : 'topo-faixa'
   return (
     <div className="loja mx-auto min-h-dvh max-w-6xl">
       <DemoBanner />
       <div className={cx('veu-catalogo', !catalogo && 'veu-texto')} aria-hidden="true" />
-      <header className={cx('site-header sticky top-0 z-40 safe-top topo', V, scrolled && 'topo-rolou')}>
+      <header className={cx('site-header sticky top-0 z-40 safe-top topo-faixa', scrolled && 'topo-rolou')}>
         <div className="topo-caixa relative flex h-[60px] items-center gap-2">
           {compacto ? (
             <>
