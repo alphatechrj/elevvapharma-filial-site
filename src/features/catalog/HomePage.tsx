@@ -1,6 +1,6 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Check, Search, ShoppingBag, X } from 'lucide-react'
+import { Check, Search, ShoppingBag, X, Flame, Lock } from 'lucide-react'
 import { useContent } from '../../lib/content'
 import { siteIcon } from '../../components/siteIcons'
 import { TITULO_LOJA, tituloDe, useTitulo } from '../../lib/usePagina'
@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useCart, useCatalog, stockState } from '../../lib/store'
 import { brl } from '../../lib/format'
 import { ProductVisual, ICONS } from '../../components/ProductVisual'
+import { linhasDoCard } from '../../lib/nomeCard'
 import { PROPORCAO_PADRAO, useProporcao } from '../../lib/proporcao'
 import { FotoFundida, FotoInteira } from '../../components/FotoInteira'
 import { Button, Empty, Sheet, Spinner, cx, toast } from '../../components/ui'
@@ -208,20 +209,30 @@ function useBotao(p: Product, reservations: Reservation[]) {
 /** Mantém o número junto da palavra seguinte ("15 mg", "4 ampolas") quando o nome ocupa duas linhas. */
 const semQuebra = (nome: string) => nome.replace(/(\d) (?=\p{L})/gu, '$1\u00a0')
 
-/** "Marca — 4 ampolas de 15 mg": marca em destaque na 1ª linha e a quantidade embaixo. Nome sem traço aparece normal. */
-function NomeProduto({ nome }: { nome: string }) {
-  // com ou sem traço: "TG — 4 ampolas de 15 mg" e "R.T 4 Ampolas de 120MG" ficam iguais
-  const m = nome.match(/^(.+?)\s+[—–-]\s+(.+)$/) ?? nome.match(/^(.+?)\s+(\d+\s+ampolas?\b.*)$/i)
-  if (!m) return <>{semQuebra(nome)}</>
-  return <>{semQuebra(m[1])}<span className="sr-only"> — </span><span className="mt-0.5 block text-[.86em] font-medium text-white/85">{semQuebra(m[2])}</span></>
+/** Marca em cima e detalhe embaixo, com o mesmo tamanho em todos os cards. */
+function NomeProduto({ p }: { p: Product }) {
+  const { marca, detalhe } = linhasDoCard(p)
+  // nome comprido encolhe um pouco para caber em uma linha no celular
+  return <><span className={marca.length > 20 ? 'max-sm:text-[.88em] max-sm:tracking-tight' : undefined}>{semQuebra(marca)}</span>{detalhe && <><span className="sr-only"> — </span><span className="mt-0.5 line-clamp-1 text-[.86em] font-medium text-white/75">{semQuebra(detalhe)}</span></>}</>
 }
 
-const palavras = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/(\d)(?=[a-z])/g, '$1 ').match(/[a-z0-9]+/g) ?? []
-const ENCHIMENTO = new Set(['oferta', 'referente', 'caixa', 'com', 'a', 'de', 'da', 'do', 'e'])
-/** A apresentação só aparece no card quando acrescenta algo ao nome ("Caixa com 4 ampolas de 15 mg" repete "TG — 4 ampolas de 15 mg"). */
-function apresentacaoNova(p: Product) {
-  const nome = new Set(palavras(p.nome))
-  return palavras(p.apresentacao ?? '').some((w) => !nome.has(w) && !ENCHIMENTO.has(w))
+/** "3+ por R$ X cada", numa linha só, logo abaixo do preço. */
+function LinhaAtacado({ p }: { p: Product }) {
+  if (!p.qtd_atacado || p.preco_atacado == null) return null
+  return <span className="mt-1 block text-[11px] leading-tight text-emerald-200">{p.qtd_atacado}+ por <b className="whitespace-nowrap">{brl(p.preco_atacado)}</b> cada</span>
+}
+
+/** Aviso de estoque, no canto de cima da foto (a medalha fica do outro lado): não ocupa linha do texto, então não empurra nada no card. */
+function AvisoEstoque({ p, reservations, className }: { p: Product; reservations: Reservation[]; className: string }) {
+  const { kind, disponivel } = stockState(p, reservations)
+  const texto = kind === 'poucas' ? (disponivel === 1 ? 'Última unidade' : `Só ${disponivel} unidades`) : kind === 'reservado' ? 'Reservado' : null
+  if (!texto) return null   // "Esgotado" já está no botão
+  return (
+    <span className={cx('pointer-events-none inline-flex items-center gap-1 rounded-full bg-[#140b1d]/85 px-2 py-1 text-[11px] font-semibold leading-none ring-1', className,
+      kind === 'poucas' ? 'text-amber-300 ring-amber-400/40' : 'text-fuchsia-200 ring-fuchsia-400/40')}>
+      {kind === 'poucas' ? <Flame className="size-3" aria-hidden="true" /> : <Lock className="size-3" aria-hidden="true" />} {texto}
+    </span>
+  )
 }
 
 /** Botão de compra, igual em todos os cards. */
@@ -241,7 +252,7 @@ function CardDestaque({ p, posicao, icon, catName, reservations, onDetails }: Ca
   const deitada = proporcao > 1.1
   const largura = deitada ? 'w-1/2 min-[380px]:w-[54%]' : 'w-1/2'
   return (
-    <article className="relative isolate col-span-2 row-span-2 flex h-full flex-col overflow-hidden rounded-3xl bg-[#1d0d2b]/50 ring-1 ring-cyan-300/60">
+    <article className="relative isolate col-span-2 row-span-4 flex h-full flex-col overflow-hidden rounded-3xl bg-[#1d0d2b]/50 ring-1 ring-cyan-300/60">
       {/* fundo translúcido: a própria foto desfocada passa por trás do card inteiro, e a borda da foto se dissolve nela (sem emenda) */}
       {p.images?.length > 0 && <div aria-hidden="true" className="absolute inset-0 -z-10 scale-150 opacity-70 blur-[44px] saturate-[1.7]"><ProductVisual product={p} icon={icon} /></div>}
       {p.images?.length > 0 && <div aria-hidden="true" className={cx('absolute left-0 top-0 -z-10', largura)} style={{ aspectRatio: proporcao }}><FotoFundida p={p} icon={icon} brilho /></div>}
@@ -253,16 +264,16 @@ function CardDestaque({ p, posicao, icon, catName, reservations, onDetails }: Ca
         </button>
         <Medalha posicao={posicao} className="pointer-events-none absolute left-1.5 top-0 h-auto w-9 min-[380px]:w-10 sm:left-2 sm:w-14" />
         </div>
-        <div className="min-w-0 flex-1 p-3 pl-4 sm:p-5">
+        <div className="flex min-w-0 flex-1 flex-col justify-center p-3 pl-4 sm:p-5">
           {catName && <span className="block break-words text-[10px] uppercase leading-tight tracking-[0.08em] text-cyan-300 sm:text-[11px] sm:tracking-[0.12em]">{catName}</span>}
-          <Link to={`/p/${p.slug}`} className="mt-1.5 block text-balance break-words text-[15px] font-bold leading-snug transition hover:text-cyan-200 sm:mt-2 sm:text-xl"><NomeProduto nome={p.nome} /></Link>
-          {apresentacaoNova(p) && <span className="mt-1 block text-xs text-white/70">{p.apresentacao}</span>}
-          <div className="mt-2 flex flex-col items-start gap-1.5"><StockTag product={p} reservations={reservations} /><PriceTier p={p} /></div>
+          <Link to={`/p/${p.slug}`} className="mt-1.5 block text-balance break-words text-[17px] font-bold leading-snug transition hover:text-cyan-200 sm:mt-2 sm:text-xl"><NomeProduto p={p} /></Link>
+          <AvisoEstoque p={p} reservations={reservations} className="mt-3 self-start" />
         </div>
       </div>
       <div className="mx-3 mt-auto flex items-center justify-between gap-3 border-t border-white/10 py-3 sm:mx-4 sm:py-4">
         <div className="min-w-0">
           <span className="block whitespace-nowrap font-display text-2xl font-bold leading-none text-gold sm:text-[28px]">{brl(p.preco_venda)}</span>
+          <LinhaAtacado p={p} />
         </div>
         <BotaoAdicionar p={p} added={added} esgotado={disponivel === 0} disabled={bloqueado} onClick={onAdd} className="w-[calc(50%-8px)] shrink-0" />
       </div>
@@ -272,30 +283,29 @@ function CardDestaque({ p, posicao, icon, catName, reservations, onDetails }: Ca
 
 const MOLDURA = ['ring-white/10', 'ring-cyan-300/60', 'ring-slate-300/45', 'ring-orange-400/45']
 
-/** Foto sempre no mesmo espaço (4:3, o formato da maioria): todos os cards ficam iguais, sem vazio embaixo da foto.
- *  Foto em pé aparece inteira, centralizada, com os lados preenchidos por ela mesma desfocada. */
+/** Quatro partes fixas: foto (sempre 4:3), nome, preço e botão. O subgrid alinha cada parte com a do card ao lado, e nenhuma etiqueta
+ *  opcional ocupa linha própria: por isso não sobra vazio em nenhum card. Foto em pé aparece inteira, com os lados preenchidos por ela mesma. */
 function ProductCard({ p, posicao, icon, reservations, onDetails }: CardProps) {
   const { added, disponivel, bloqueado, onAdd } = useBotao(p, reservations)
-  const esgotado = stockState(p, reservations).kind === 'esgotado'   // o botão já diz "Esgotado"
   return (
-    <article className={cx('relative row-span-2 grid grid-cols-[minmax(0,1fr)] grid-rows-subgrid gap-y-0 overflow-hidden rounded-3xl bg-[#140b1d] ring-1', MOLDURA[posicao])}>
-      <button onClick={onDetails} className="relative block w-full overflow-hidden" aria-label={`Ver detalhes de ${p.nome}${posicao ? `, ${posicao}º lugar` : ''}`}>
-        <span aria-hidden="true" className="block w-full" style={{ aspectRatio: PROPORCAO_PADRAO }} />
-        <FotoInteira p={p} icon={icon} />
-        {disponivel === 0 && <span className="absolute inset-0 bg-black/45 backdrop-grayscale" />}
-        {/* pendurada na borda de cima, no canto esquerdo da foto; o texto fica com a largura toda */}
-        <Medalha posicao={posicao} className="absolute left-1.5 top-0 h-auto w-8 min-[380px]:w-9 sm:left-2.5 sm:w-12" />
-      </button>
-      <div className="flex flex-col p-3 sm:p-4">
-        <Link to={`/p/${p.slug}`} className="block text-balance break-words text-[13px] font-semibold leading-snug transition hover:text-cyan-200 sm:text-[15px]"><NomeProduto nome={p.nome} /></Link>
-        {apresentacaoNova(p) && <span className="mt-1 block text-[11px] leading-tight text-white/60 sm:text-xs">{p.apresentacao}</span>}
-        <div className="mt-2 flex flex-col items-start gap-1.5 empty:hidden">{!esgotado && <StockTag product={p} reservations={reservations} />}<PriceTier p={p} /></div>
-        <div className="mt-auto pt-3">
-          <div className="border-t border-white/10 pt-3">
-            <span className="block whitespace-nowrap font-display text-xl font-bold leading-none text-gold sm:text-2xl">{brl(p.preco_venda)}</span>
-          </div>
-          <BotaoAdicionar p={p} added={added} esgotado={disponivel === 0} disabled={bloqueado} onClick={onAdd} className="mt-3 w-full" />
-        </div>
+    <article className={cx('relative row-span-4 grid grid-cols-[minmax(0,1fr)] grid-rows-subgrid gap-y-0 overflow-hidden rounded-3xl bg-[#140b1d] ring-1', MOLDURA[posicao])}>
+      <div className="relative">
+        <button onClick={onDetails} className="relative block w-full overflow-hidden" aria-label={`Ver detalhes de ${p.nome}${posicao ? `, ${posicao}º lugar` : ''}`}>
+          <span aria-hidden="true" className="block w-full" style={{ aspectRatio: PROPORCAO_PADRAO }} />
+          <FotoInteira p={p} icon={icon} />
+          {disponivel === 0 && <span className="absolute inset-0 bg-black/45 backdrop-grayscale" />}
+          {/* pendurada na borda de cima, no canto esquerdo da foto; o texto fica com a largura toda */}
+          <Medalha posicao={posicao} className="absolute left-1.5 top-0 h-auto w-8 min-[380px]:w-9 sm:left-2.5 sm:w-12" />
+        </button>
+        <AvisoEstoque p={p} reservations={reservations} className="absolute right-2 top-2" />
+      </div>
+      <Link to={`/p/${p.slug}`} className="block break-words px-3 pt-3 text-[13px] font-semibold leading-snug transition hover:text-cyan-200 sm:px-4 sm:text-[15px]"><NomeProduto p={p} /></Link>
+      <div className="mx-3 mt-2.5 border-t border-white/10 pt-2.5 sm:mx-4">
+        <span className="block whitespace-nowrap font-display text-xl font-bold leading-none text-gold sm:text-2xl">{brl(p.preco_venda)}</span>
+        <LinhaAtacado p={p} />
+      </div>
+      <div className="p-3 sm:p-4 sm:pt-3">
+        <BotaoAdicionar p={p} added={added} esgotado={disponivel === 0} disabled={bloqueado} onClick={onAdd} className="w-full" />
       </div>
     </article>
   )
