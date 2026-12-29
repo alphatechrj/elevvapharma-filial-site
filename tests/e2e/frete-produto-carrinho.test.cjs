@@ -13,27 +13,18 @@ const COORD = { '20040020': { latitude: -22.9035, longitude: -43.1729 }, '690100
   await p.route('**/brasilapi.com.br/api/cep/v2/*', (r) => { consultas++; const cep = r.request().url().split('/').pop(); const c = COORD[cep]; return r.fulfill({ status: c ? 200 : 404, contentType: 'application/json', body: JSON.stringify(c ? { cep, location: { coordinates: c } } : {}) }) })
   await p.route('**/nominatim.openstreetmap.org/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }))
 
-  // 1) botão da tela inicial
-  await p.goto(B + '/'); await p.waitForSelector('text=Visualizar catálogo'); await p.waitForTimeout(1500)
-  const botao = p.getByRole('button', { name: /Calcular frete pelo CEP/ })
-  ok('P01 botão diz "Calcular frete pelo CEP"', (await botao.count()) === 1)
-  ok('P02 explica que não precisa fazer o pedido', /Sem precisar fazer o pedido/.test(await botao.innerText()))
-  ok('P03 sem a seta para baixo (não parece menu)', (await botao.locator('svg.lucide-chevron-down').count()) === 0)
-  ok('P04 com ícone de localização', (await botao.locator('svg.lucide-map-pin').count()) === 1)
-  await p.screenshot({ path: E2E_OUT + 'frete_botao_home.png' })
-
-  // 2) selo "Entregas" abre a cotação
-  const selo = p.getByRole('button', { name: /Ver frete$/ })
-  ok('P05 o selo de entregas é clicável e mostra "Ver frete"', (await selo.count()) === 1 && /Ver frete/.test(await selo.innerText()))
-  ok('P06 os outros selos continuam só informativos', (await p.locator('section button', { hasText: 'Ver frete' }).count()) === 1)
-  await p.evaluate(() => window.scrollTo(0, 0)); await selo.click(); await p.waitForTimeout(900)
-  const foco = await p.evaluate(() => { const e = document.activeElement; const r = e?.getBoundingClientRect(); return [e?.id, r ? r.top >= 0 && r.bottom <= innerHeight : false] })
-  ok('P07 tocar no selo abre o campo de CEP, focado e visível', foco[0] === 'frete-cep' && foco[1] === true && (await botao.getAttribute('aria-expanded')) === 'true', JSON.stringify(foco))
-  await selo.click(); await p.waitForTimeout(400)
-  const alt = await p.evaluate(() => Math.round(document.getElementById('frete-cep').getBoundingClientRect().height))
-  ok('P07b o campo de CEP da tela inicial tem a altura certa (não fica achatado)', alt >= 44, String(alt))
-  ok('P08 tocar de novo no selo não fecha (continua aberto)', (await botao.getAttribute('aria-expanded')) === 'true')
-  await p.screenshot({ path: E2E_OUT + 'frete_selo_aberto.png' })
+  // 1) botão do topo: abre a janela do frete e continua à mão ao rolar
+  await p.goto(B + '/'); await p.waitForSelector('#catalogo article'); await p.waitForTimeout(1200)
+  const botao = p.getByRole('button', { name: 'Calcular frete', exact: true })
+  ok('P01 botão "Calcular frete" no topo', (await botao.count()) === 1 && (await p.locator('header').getByRole('button', { name: 'Calcular frete' }).count()) === 1)
+  await p.evaluate(() => window.scrollTo(0, 900)); await p.waitForTimeout(500)
+  ok('P05 ao rolar, frete e busca continuam no topo', await botao.isVisible() && await p.locator('header input[type=search]').isVisible())
+  await botao.click(); await p.waitForTimeout(700)
+  const foco = await p.evaluate(() => { const e = document.activeElement; const r = e?.getBoundingClientRect(); return [e?.id, r ? r.top >= 0 && r.bottom <= innerHeight : false, r?.height] })
+  ok('P07 abre o campo de CEP, focado e visível', foco[0] === 'frete-cep' && foco[1] === true, JSON.stringify(foco))
+  ok('P07b o campo de CEP tem a altura certa (não fica achatado)', foco[2] >= 44, String(foco[2]))
+  ok('P02 explica que não precisa fazer o pedido', /não precisa fazer o pedido/.test(await p.getByRole('dialog').innerText()))
+  await p.screenshot({ path: E2E_OUT + 'frete_janela_topo.png' })
 
   // 3) janela rápida do produto (tela inicial)
   await p.goto(B + '/'); await p.waitForSelector('[aria-label^="Ver detalhes de"]'); await p.waitForTimeout(800)
@@ -64,7 +55,7 @@ const COORD = { '20040020': { latitude: -22.9035, longitude: -43.1729 }, '690100
   const mais = p.getByRole('button', { name: 'Mais' })
   if (await mais.isEnabled()) { await mais.click(); await p.waitForTimeout(300); ok('P17 mudar a quantidade apaga o valor antigo', !/Entrega por motoboy/.test(await reg.innerText())) }
   else ok('P17 mudar a quantidade apaga o valor antigo (estoque de 1: não se aplica)', true)
-  const lay = await p.evaluate(() => { const f = document.querySelector('[aria-label="Calcular frete"]'); const i = f.querySelector('input').getBoundingClientRect(); const b = f.querySelector('button[type=submit]').getBoundingClientRect(); return [Math.round(i.top), Math.round(b.top), Math.round(b.right), innerWidth] })
+  const lay = await p.evaluate(() => { const f = document.querySelector('section[aria-label="Calcular frete"]'); const i = f.querySelector('input').getBoundingClientRect(); const b = f.querySelector('button[type=submit]').getBoundingClientRect(); return [Math.round(i.top), Math.round(b.top), Math.round(b.right), innerWidth] })
   ok('P18 campo e botão lado a lado, dentro da tela', Math.abs(lay[0] - lay[1]) <= 2 && lay[2] <= lay[3], lay.join(','))
   await p.screenshot({ path: E2E_OUT + 'frete_pagina_produto.png', fullPage: true })
 
@@ -90,7 +81,7 @@ const COORD = { '20040020': { latitude: -22.9035, longitude: -43.1729 }, '690100
   for (const [nome, url] of [['carrinho', '/carrinho'], ['produto', null], ['inicio', '/']]) {
     if (url) await p.goto(B + url); else { await p.goto(B + '/'); await p.waitForSelector('a[href^="/p/"]'); await p.goto(B + await p.locator('a[href^="/p/"]').first().getAttribute('href')) }
     await p.waitForTimeout(1200); await p.evaluate(AXE)
-    const ax = await p.evaluate(async () => (await axe.run(document.querySelector('[aria-label="Calcular frete"]')?.closest('section') || document.body, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } })).violations.map((v) => v.id + '(' + v.nodes.length + ')'))
+    const ax = await p.evaluate(async () => (await axe.run(document.querySelector('section[aria-label="Calcular frete"]')?.closest('section') || document.body, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } })).violations.map((v) => v.id + '(' + v.nodes.length + ')'))
     ok(`P26 acessibilidade (axe) do frete: ${nome}`, ax.length === 0, ax.join(','))
     for (const w of [320, 390]) { await p.setViewportSize({ width: w, height: 844 }); const sw = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]); ok(`P27 sem rolagem horizontal ${nome} ${w}px`, sw[0] <= sw[1], sw.join('/')) }
     await p.setViewportSize({ width: 390, height: 844 })

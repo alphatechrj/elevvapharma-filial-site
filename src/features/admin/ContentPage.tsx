@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ExternalLink, ImagePlus, Plus, RotateCcw, Save, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ExternalLink, Plus, RotateCcw, Save, Trash2 } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { api } from '../../lib/api'
 import { useCatalog } from '../../lib/store'
@@ -28,63 +28,18 @@ export function ContentPage() {
     } catch (e) { toast.err(e) } finally { setBusy(false) }
   }
 
-  async function uploadHero(f: File | undefined) {
-    if (!f) return
-    setBusy(true)
-    try { up('hero_imagem', await api.uploadSiteImage(f)); toast.ok('Imagem enviada — clique em Salvar') }
-    catch (e) { toast.err(e) } finally { setBusy(false) }
-  }
-
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4 pb-24">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="font-display text-2xl">Conteúdo do site</h1>
-          <p className="text-sm text-white/50">Edite os textos, selos e seções da página inicial. Produtos ficam em “Produtos”.</p>
+          <p className="text-sm text-white/50">Edite as seções da página inicial e o rodapé. Produtos ficam em “Produtos”.</p>
         </div>
         <a href="/" target="_blank" rel="noreferrer"><Button variant="ghost" size="sm"><ExternalLink className="size-4" /> Ver site</Button></a>
       </div>
 
-      <Section title="Abertura (topo da página)">
-        <div className="grid gap-3 sm:grid-cols-[auto_1fr]">
-          <div className="flex flex-col items-center gap-2">
-            <img src={c.hero_imagem || '/elevva-512.webp'} alt="" className="size-28 rounded-full object-cover gold-ring" />
-            <label className="cursor-pointer text-xs text-cyan-300 underline">
-              <ImagePlus className="mr-1 inline size-3.5" />Trocar imagem
-              <input type="file" accept="image/*" className="hidden" onChange={(e) => uploadHero(e.target.files?.[0])} />
-            </label>
-            {c.hero_imagem && <button className="text-xs text-white/40 underline" onClick={() => up('hero_imagem', '')}>Usar o logo</button>}
-          </div>
-          <div className="grid gap-3">
-            <Field label="Selo acima do título"><Input value={c.hero_selo} onChange={(e) => up('hero_selo', e.target.value)} /></Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Título — início"><Input value={c.hero_titulo_inicio} onChange={(e) => up('hero_titulo_inicio', e.target.value)} /></Field>
-              <Field label="Palavra com brilho"><Input value={c.hero_titulo_destaque} onChange={(e) => up('hero_titulo_destaque', e.target.value)} /></Field>
-              <Field label="Título — continuação"><Input value={c.hero_titulo_meio} onChange={(e) => up('hero_titulo_meio', e.target.value)} /></Field>
-              <Field label="Final em dourado"><Input value={c.hero_titulo_final} onChange={(e) => up('hero_titulo_final', e.target.value)} /></Field>
-            </div>
-            <p className="rounded-xl bg-white/[.03] px-3 py-2 font-display text-sm">
-              {c.hero_titulo_inicio} <span className="shimmer">{c.hero_titulo_destaque}</span> {c.hero_titulo_meio} <span className="text-gold">{c.hero_titulo_final}</span>
-            </p>
-          </div>
-        </div>
-        <Field label="Texto de apoio"><Textarea value={c.hero_subtitulo} onChange={(e) => up('hero_subtitulo', e.target.value)} /></Field>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="Botão principal" hint="vazio = esconder"><Input value={c.hero_botao_principal} onChange={(e) => up('hero_botao_principal', e.target.value)} /></Field>
-          <Field label="Botão de cotar o frete" hint="vazio = esconder"><Input value={c.hero_frete_titulo} onChange={(e) => up('hero_frete_titulo', e.target.value)} /></Field>
-          <Field label="Link pequeno" hint="vazio = esconder"><Input value={c.hero_link} onChange={(e) => up('hero_link', e.target.value)} /></Field>
-        </div>
-      </Section>
-
-      <Section title="Selos da abertura (até 3)">
-        <ListEditor items={c.selos} max={3} onChange={(v) => up('selos', v)} make={() => ({ icone: 'sparkles', titulo: 'Novo selo', sub: '' })}
-          render={(s, set) => (
-            <div className="grid flex-1 grid-cols-[8rem_1fr_1fr] gap-2">
-              <IconSelect value={s.icone} onChange={(icone) => set({ ...s, icone })} />
-              <Input placeholder="Título" value={s.titulo} onChange={(e) => set({ ...s, titulo: e.target.value })} />
-              <Input placeholder="Subtítulo" value={s.sub} onChange={(e) => set({ ...s, sub: e.target.value })} />
-            </div>
-          )} />
+      <Section title="Botão “Calcular frete” no topo" toggle={{ on: !!c.hero_frete_titulo, set: (v) => up('hero_frete_titulo', v ? DEFAULT_CONTENT.hero_frete_titulo : '') }}>
+        <p className="text-sm text-white/55">A loja abre direto nos produtos. As seções abaixo, quando visíveis, aparecem depois deles.</p>
       </Section>
 
       <Section title="Faixa animada" toggle={{ on: c.mostrar_faixa, set: (v) => up('mostrar_faixa', v) }}>
@@ -108,11 +63,6 @@ export function ContentPage() {
       <Section title="Em destaque (carrossel de produtos)" toggle={{ on: c.mostrar_destaques, set: (v) => up('mostrar_destaques', v) }}>
         <p className="text-sm text-white/55">Mostra na tela inicial os produtos marcados como destaque (ou com preço por quantidade).</p>
       </Section>
-
-      <Section title="Chamada para rolar" toggle={{ on: c.mostrar_role, set: (v) => up('mostrar_role', v) }}>
-        <Input value={c.role_texto} onChange={(e) => up('role_texto', e.target.value)} />
-      </Section>
-
 
       <Section title="Rodapé e redes">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

@@ -94,6 +94,10 @@ body {
   text-shadow: 0 1px 2px rgba(0,0,0,.35);
   box-shadow: 0 0 0 1px rgba(255,236,180,.25) inset, 0 8px 30px -8px rgba(155, 48, 255, .7);
 }
+/* botão dourado do catálogo: texto escuro sobre o ouro (contraste alto) */
+.btn-ouro { background: linear-gradient(135deg, #f8da83, #d29c35); color: #1a0d05; box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 8px 18px -10px #f0c75e; }
+/* catálogo: a arte do fundo aparece no topo e se apaga atrás dos produtos */
+.veu-catalogo { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(rgba(10,5,16,.25), #0a0510 340px); }
 .glow-ring { box-shadow: 0 0 0 1px rgba(233, 185, 73, .45), 0 0 24px -4px rgba(233, 185, 73, .5); }
 .gold-ring { box-shadow: 0 0 0 2px rgba(233,185,73,.7), 0 0 28px -4px rgba(233,185,73,.6), 0 0 50px -10px rgba(155,48,255,.7); }
 

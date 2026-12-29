@@ -1,11 +1,13 @@
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { isStandaloneApp } from '../../lib/pwa'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ShoppingBag, ChevronRight, LayoutGrid, Instagram } from 'lucide-react'
+import { ShoppingBag, ChevronRight, LayoutGrid, Instagram, Search, Truck } from 'lucide-react'
 import { WhatsAppIcon } from '../../components/BrandIcons'
 import { useContent } from '../../lib/content'
+import { useBusca } from '../../lib/busca'
+import { FreteRapido } from './FreteRapido'
 import { waLink } from '../../lib/whatsapp'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useCart, useCatalog } from '../../lib/store'
 import { brl, valorLinha } from '../../lib/format'
 import { api, isDemo } from '../../lib/api'
@@ -16,7 +18,7 @@ import { cx } from '../../components/ui'
 export function Logo({ small, solid, to = '/' }: { small?: boolean; solid?: boolean; to?: string }) {
   return (
     <Link to={to} className="group flex items-center gap-2.5" aria-label="Elevva Pharma Rio — início">
-      <span className="relative">
+      <span className="relative shrink-0">
         {!solid && <span className="absolute -inset-1 rounded-full bg-gradient-to-tr from-cyan-400/50 to-violet-500/50 opacity-0 blur-md transition group-hover:opacity-100" />}
         {/* solid: sem brilho desfocado em volta (no iPhone parecia borrado) */}
         <img src="/elevva-512.webp" alt="" width={40} height={40} className={cx('relative rounded-full', solid ? 'ring-2 ring-[#f5cd6b]' : 'gold-ring', small ? 'size-9' : 'size-10')} />
@@ -48,8 +50,13 @@ export function PublicLayout() {
   const lines = useCart((s) => s.lines)
   const { pathname } = useLocation()
   const [scrolled, setScrolled] = useState(false)
+  const [desceu, setDesceu] = useState(false)      // a busca da página já saiu da tela
+  const [digitando, setDigitando] = useState(false) // usando a busca do topo: ela não some se a lista encolher
+  const [frete, setFrete] = useState(false)
+  const fecharFrete = useCallback(() => setFrete(false), [])
+  const { q, setQ } = useBusca()
   useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 24)
+    const on = () => { setScrolled(window.scrollY > 24); setDesceu(window.scrollY > 130) }
     on(); window.addEventListener('scroll', on, { passive: true })
     return () => window.removeEventListener('scroll', on)
   }, [])
@@ -67,6 +74,8 @@ export function PublicLayout() {
   const count = lines.reduce((s, l) => s + l.qtd, 0)
   const total = lines.reduce((s, l) => { const p = products.find((x) => x.id === l.product_id); return s + (p ? valorLinha(p, l.qtd) : 0) }, 0)
   const compra = ['/carrinho', '/checkout'].includes(pathname) || pathname.startsWith('/f/') || pathname.startsWith('/pedido')
+  const catalogo = pathname === '/' || pathname.startsWith('/c/')
+  const compacto = catalogo && (desceu || digitando)
   const showBar = count > 0 && loaded && !compra
 
   return (
@@ -77,12 +86,32 @@ export function PublicLayout() {
           animate={{ marginTop: scrolled ? 8 : 12, paddingTop: scrolled ? 8 : 12, paddingBottom: scrolled ? 8 : 12 }}
           className={cx('relative mx-3 flex items-center justify-between overflow-hidden rounded-2xl px-4 transition-colors',
             scrolled ? 'bg-panel/80 shadow-[0_10px_40px_-12px_rgba(0,0,0,.8)] ring-1 ring-white/10 backdrop-blur-xl' : 'glass')}>
-          <Logo solid />
-          <div className="flex items-center gap-2">
-            <Link to="/#catalogo" onClick={() => setTimeout(() => document.getElementById('catalogo')?.scrollIntoView({ behavior: 'smooth' }), 50)}
-              className="btn-neon shine flex shrink-0 items-center gap-1 rounded-full px-2.5 py-2 text-xs font-semibold min-[380px]:gap-1.5 min-[380px]:px-3 min-[400px]:px-4">
-              <LayoutGrid className="size-3.5" /> <span><span className="hidden min-[400px]:inline">Ver </span>Produtos</span>
-            </Link>
+          {compacto ? (
+            <>
+              <Link to="/" aria-label="Início" className="mr-2 shrink-0" onClick={() => window.scrollTo({ top: 0 })}>
+                <img src="/elevva-256.webp" alt="" className="size-10 rounded-full ring-2 ring-[#f5cd6b]" />
+              </Link>
+              <div className="relative mr-2 min-w-0 flex-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-cyan-300" aria-hidden="true" />
+                <input type="search" value={q} onChange={(e) => { setQ(e.target.value); document.getElementById('catalogo')?.scrollIntoView({ block: 'start' }) }} onFocus={() => setDigitando(true)} onBlur={() => setDigitando(false)}
+                  aria-label="Buscar produto" placeholder="Buscar"
+                  className="h-10 w-full rounded-xl bg-white/[.07] pl-9 pr-2 text-base outline-none ring-1 ring-white/10 placeholder:text-white/60 focus:ring-2 focus:ring-cyan-400/60" />
+              </div>
+            </>
+          ) : <Logo solid />}
+          <div className="flex shrink-0 items-center gap-2">
+            {compra ? (
+              <Link to="/" className="btn-ouro flex h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-bold">
+                <LayoutGrid className="size-4" aria-hidden="true" /> Produtos
+              </Link>
+            ) : ct.hero_frete_titulo && (
+              <button type="button" onClick={() => setFrete(true)} aria-haspopup="dialog" aria-label="Calcular frete"
+                className={cx('flex h-10 items-center gap-1.5 rounded-xl px-2.5 text-left text-xs font-bold leading-[1.1] min-[380px]:gap-2 min-[380px]:px-3',
+                  compacto ? 'text-cyan-100 ring-1 ring-cyan-300/60' : 'btn-ouro')}>
+                <Truck className="size-[18px] shrink-0" aria-hidden="true" />
+                {compacto ? <span className="hidden min-[360px]:inline">Frete</span> : <span className="hidden min-[360px]:inline">Calcular<br />frete</span>}
+              </button>
+            )}
             <Link to="/carrinho" className="relative grid size-10 place-items-center rounded-xl ring-1 ring-white/10 transition hover:bg-white/10 hover:ring-cyan-400/40" aria-label="Carrinho">
               <ShoppingBag className="size-5" />
               <AnimatePresence>
@@ -145,6 +174,8 @@ export function PublicLayout() {
         <p className="mt-8 text-[11px] tracking-widest text-white/55">© {new Date().getFullYear()} {ct.rodape_nome}</p>
       </footer>
       )}
+
+      <FreteRapido aberto={frete} onClose={fecharFrete} />
 
       <AnimatePresence>
         {showBar && (

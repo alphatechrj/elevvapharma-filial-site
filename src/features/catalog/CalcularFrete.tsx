@@ -64,7 +64,7 @@ export const CalcularFrete = forwardRef<HTMLInputElement, {
           aria-invalid={!!erro} aria-describedby={erro ? id + 'erro' : undefined}
           className={cx('h-12 w-full min-w-0 rounded-xl bg-white/[.06] px-3.5 text-base tabular-nums text-white ring-1 ring-white/15 placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-cyan-400/60', linha ? 'flex-1' : 'sm:flex-1')} />
         <button type="submit" disabled={busy}
-          className={cx('btn-neon inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl px-5 font-semibold disabled:opacity-70', linha ? 'w-auto' : 'w-full sm:w-auto')}>
+          className={cx('btn-ouro inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl px-5 font-semibold disabled:opacity-70', linha ? 'w-auto' : 'w-full sm:w-auto')}>
           {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <MapPin className="size-4" aria-hidden="true" />} {busy ? 'Calculando' : 'Calcular'}
         </button>
       </div>
