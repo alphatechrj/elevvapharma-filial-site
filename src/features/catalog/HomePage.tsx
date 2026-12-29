@@ -244,7 +244,7 @@ function CardDestaque({ p, posicao, icon, catName, reservations, onDetails }: Ca
         <button onClick={onDetails} onLoadCapture={medir} className="absolute inset-0" aria-label={`Ver detalhes de ${p.nome}`}>
           <FotoFundida p={p} icon={icon} />
         </button>
-        <Medalha posicao={posicao} className="medalha pointer-events-none absolute bottom-1.5 right-0 h-auto w-12 min-[380px]:w-14 sm:bottom-4 sm:w-20" />
+        <Medalha posicao={posicao} className="pointer-events-none absolute left-1.5 top-0 h-auto w-9 min-[380px]:w-10 sm:left-2 sm:w-14" />
         </div>
         <div className="min-w-0 flex-1 p-3 pl-4 sm:p-5">
           {catName && <span className="block break-words text-[10px] uppercase leading-tight tracking-[0.08em] text-cyan-300 sm:text-[11px] sm:tracking-[0.12em]">{catName}</span>}
@@ -275,8 +275,8 @@ function ProductCard({ p, posicao, icon, reservations, onDetails }: CardProps) {
         <span aria-hidden="true" className="block w-full" style={{ aspectRatio: proporcao }} />
         <FotoInteira p={p} icon={icon} topo />
         {disponivel === 0 && <span className="absolute inset-0 bg-black/45 backdrop-grayscale" />}
-        {/* no canto de baixo da foto (o piso), sem cobrir o logo nem o produto; o texto fica com a largura toda */}
-        <Medalha posicao={posicao} className="medalha absolute bottom-1.5 right-1.5 h-auto w-10 min-[380px]:w-11 sm:bottom-2 sm:right-2 sm:w-14" />
+        {/* pendurada na borda de cima, no canto esquerdo da foto; o texto fica com a largura toda */}
+        <Medalha posicao={posicao} className="absolute left-1.5 top-0 h-auto w-8 min-[380px]:w-9 sm:left-2.5 sm:w-12" />
       </button>
       <div className="flex flex-col p-3 sm:p-4">
         <Link to={`/p/${p.slug}`} className="block text-balance break-words text-[13px] font-semibold leading-snug transition hover:text-cyan-200 sm:text-[15px]"><NomeProduto nome={p.nome} /></Link>

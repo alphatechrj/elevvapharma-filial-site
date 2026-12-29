@@ -96,10 +96,6 @@ body {
 }
 /* botão dourado do catálogo: texto escuro sobre o ouro (contraste alto) */
 .btn-ouro { background: linear-gradient(135deg, #f8da83, #d29c35); color: #1a0d05; box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 8px 18px -10px #f0c75e; }
-/* medalha sobre a foto: a fita se dissolve na imagem */
-.medalha {
-  -webkit-mask-image: linear-gradient(to bottom, transparent 2%, #000 34%); mask-image: linear-gradient(to bottom, transparent 2%, #000 34%);
-}
 /* card do 1º lugar: a beirada direita e a de baixo da foto se dissolvem em curva suave, no ponto exato em que a foto acaba (--fx, --fy) */
 .foto-fundida {
   -webkit-mask-image: linear-gradient(to right, #000 calc(var(--fx) * .74), rgba(0,0,0,.86) calc(var(--fx) * .83), rgba(0,0,0,.52) calc(var(--fx) * .91), rgba(0,0,0,.18) calc(var(--fx) * .965), transparent var(--fx)),
