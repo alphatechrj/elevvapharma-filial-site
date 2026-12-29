@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useCart, useCatalog, stockState } from '../../lib/store'
 import { brl } from '../../lib/format'
 import { ProductVisual, ICONS } from '../../components/ProductVisual'
+import { useProporcao } from '../../lib/proporcao'
 import { FotoFundida, FotoInteira } from '../../components/FotoInteira'
 import { Button, Empty, Sheet, Spinner, cx, toast } from '../../components/ui'
 import { Marquee, TiltCard } from '../../components/fx'
@@ -206,22 +207,25 @@ function useBotao(p: Product, reservations: Reservation[]) {
   return { added, disponivel, bloqueado: !canAdd && !added, onAdd: () => { add(); setAdded(true) } }
 }
 
-/** Card do 1º lugar: ocupa duas colunas. A foto tem a largura exata de uma coluna, então fotos, preços e botões ficam na mesma linha dos vizinhos. */
+/** Card do 1º lugar: ocupa duas colunas. O espaço da foto assume o formato dela; foto deitada ganha um pouco mais de largura. */
 function CardDestaque({ p, posicao, icon, catName, reservations, onDetails }: CardProps) {
   const { added, disponivel, bloqueado, onAdd } = useBotao(p, reservations)
+  const { proporcao, medir } = useProporcao(p)
+  const deitada = proporcao > 1.1
+  const largura = deitada ? 'w-1/2 min-[380px]:w-[54%]' : 'w-1/2'
   return (
-    <article className="relative isolate col-span-2 flex h-full flex-col overflow-hidden rounded-3xl bg-[#1d0d2b]/50 ring-1 ring-cyan-300/60">
+    <article className="relative isolate col-span-2 row-span-2 flex h-full flex-col overflow-hidden rounded-3xl bg-[#1d0d2b]/50 ring-1 ring-cyan-300/60">
       {/* fundo translúcido: a própria foto desfocada passa por trás do card inteiro, e a borda da foto se dissolve nela (sem emenda) */}
       {p.images?.length > 0 && <div aria-hidden="true" className="absolute inset-0 -z-10 scale-150 opacity-70 blur-[44px] saturate-[1.7]"><ProductVisual product={p} icon={icon} /></div>}
-      {p.images?.length > 0 && <div aria-hidden="true" className="absolute left-0 top-0 -z-10 aspect-square w-[calc(50%-6px)] sm:w-[calc(50%-10px)]"><FotoFundida p={p} icon={icon} brilho /></div>}
+      {p.images?.length > 0 && <div aria-hidden="true" className={cx('absolute left-0 top-0 -z-10', largura)} style={{ aspectRatio: proporcao }}><FotoFundida p={p} icon={icon} brilho /></div>}
       <div aria-hidden="true" className="veu-destaque absolute inset-0 -z-10" />
       <div className="flex">
-        <button onClick={onDetails} className="relative aspect-square w-[calc(50%-6px)] shrink-0 self-start sm:w-[calc(50%-10px)]" aria-label={`Ver detalhes de ${p.nome}`}>
+        <button onClick={onDetails} onLoadCapture={medir} className={cx('relative shrink-0 self-start', largura)} style={{ aspectRatio: proporcao }} aria-label={`Ver detalhes de ${p.nome}`}>
           <FotoFundida p={p} icon={icon} />
         </button>
         <div className="min-w-0 flex-1 p-3 pl-4 sm:p-5">
-          <Medalha posicao={posicao} className="float-right -mr-1 -mt-3 mb-1 ml-1 h-auto w-11 min-[380px]:w-14 sm:-mt-5 sm:w-24" />
-          {catName && <span className="block pt-1 text-[10px] uppercase leading-tight tracking-[0.04em] text-cyan-300 min-[380px]:tracking-[0.1em]">{catName}</span>}
+          <Medalha posicao={posicao} className={cx('float-right -mr-1 -mt-3 mb-1 ml-1 h-auto w-11 sm:-mt-5 sm:w-24', deitada ? 'min-[380px]:w-12' : 'min-[380px]:w-14')} />
+          {catName && <span className={cx('block pt-1 text-[10px] uppercase leading-tight tracking-[0.04em] text-cyan-300', !deitada && 'min-[380px]:tracking-[0.1em]')}>{catName}</span>}
           <Link to={`/p/${p.slug}`} className="mt-1.5 block break-words text-[15px] font-bold leading-snug transition hover:text-cyan-200 sm:text-xl">{p.nome}</Link>
           {p.apresentacao && <span className="mt-1 block text-xs text-white/80">{p.apresentacao}</span>}
           <div className="mt-2 flex flex-col items-start gap-1.5"><StockTag product={p} reservations={reservations} /><PriceTier p={p} /></div>
@@ -242,12 +246,15 @@ function CardDestaque({ p, posicao, icon, catName, reservations, onDetails }: Ca
 
 const MOLDURA = ['ring-white/10', 'ring-cyan-300/60', 'ring-slate-300/45', 'ring-orange-400/45']
 
+/** O espaço da foto assume o formato dela. Na mesma fileira vale a foto mais alta (subgrid), para nomes e preços continuarem alinhados. */
 function ProductCard({ p, posicao, icon, reservations, onDetails }: CardProps) {
   const { added, disponivel, bloqueado, onAdd } = useBotao(p, reservations)
+  const { proporcao, medir } = useProporcao(p)
   return (
-    <article className={cx('flex h-full flex-col overflow-hidden rounded-3xl bg-gradient-to-b from-[#160c20] to-[#110818] ring-1', MOLDURA[posicao])}>
-      <button onClick={onDetails} className="relative block aspect-square w-full overflow-hidden" aria-label={`Ver detalhes de ${p.nome}`}>
-        <FotoInteira p={p} icon={icon} />
+    <article className={cx('row-span-2 grid grid-rows-subgrid gap-y-0 overflow-hidden rounded-3xl bg-[#140b1d] ring-1', MOLDURA[posicao])}>
+      <button onClick={onDetails} onLoadCapture={medir} className="relative block w-full overflow-hidden" aria-label={`Ver detalhes de ${p.nome}`}>
+        <span aria-hidden="true" className="block w-full" style={{ aspectRatio: proporcao }} />
+        <FotoInteira p={p} icon={icon} topo />
         {disponivel === 0 && <span className="absolute inset-0 bg-black/45 backdrop-grayscale" />}
       </button>
       <div className="flex flex-1 flex-col p-3 sm:p-4">
@@ -284,10 +291,11 @@ function ProductQuickView({ product: p, icon, catName, reservations, onClose }: 
 
 function QuickViewBody({ p, icon, catName, reservations, onClose }: { p: Product; icon?: string; catName?: string; reservations: Reservation[]; onClose: () => void }) {
   const { canAdd, add } = useAdd(p, reservations)
+  const { proporcao, medir } = useProporcao(p)
   return (
     <div className="flex flex-col gap-4">
       {catName && <p className="text-[10px] uppercase tracking-[0.3em] text-cyan-300/80">{catName}</p>}
-      <div className="relative aspect-square max-h-[45vh] w-full overflow-hidden rounded-3xl ring-1 ring-white/10"><FotoInteira p={p} icon={icon} /></div>
+      <div onLoadCapture={medir} style={{ aspectRatio: proporcao }} className="relative max-h-[45vh] w-full overflow-hidden rounded-3xl ring-1 ring-white/10"><FotoInteira p={p} icon={icon} /></div>
       <div className="grid grid-cols-2 gap-3 rounded-2xl bg-white/[.03] p-4 ring-1 ring-white/10">
         <div><p className="text-[10px] uppercase tracking-widest text-white/45">Apresentação</p><p className="mt-0.5 font-medium">{p.apresentacao || '—'}</p></div>
         <div><p className="text-[10px] uppercase tracking-widest text-white/45">Valor da oferta</p><p className="mt-0.5 font-display text-xl font-bold text-gold">{brl(p.preco_venda)}</p></div>

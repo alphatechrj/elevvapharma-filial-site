@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { useCart, useCatalog, stockState } from '../../lib/store'
 import { brl, economiaOferta, ofertaDe, opcaoOferta, precoPorUnidade, valorLinha } from '../../lib/format'
 import { FotoInteira } from '../../components/FotoInteira'
+import { useProporcao } from '../../lib/proporcao'
 import { Foto } from '../../components/Foto'
 import { Button, Empty, Spinner, cx, toast } from '../../components/ui'
 import { StockTag } from './StockTag'
@@ -25,6 +26,7 @@ export function ProductPage() {
   const [img, setImg] = useState(0)
 
   const nome = products.find((x) => x.slug === slug)?.nome
+  const { proporcao, medir } = useProporcao(products.find((x) => x.slug === slug))   // o formato da 1ª foto vale para todas: trocar de foto não empurra a página
   useTitulo(nome ? tituloDe(nome) : loaded ? `Produto não encontrado | ${NOME_LOJA}` : null)
   useNaoIndexar(loaded && !nome)
 
@@ -50,7 +52,7 @@ export function ProductPage() {
       <button onClick={() => nav(-1)} className="-mt-2 mb-1 flex min-h-11 items-center gap-1 text-sm text-white/70 hover:text-white"><ArrowLeft className="size-4" /> Voltar</button>
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <div>
-          <motion.div layoutId={`img-${p.id}`} className="relative aspect-square overflow-hidden rounded-3xl ring-1 ring-white/10">
+          <motion.div layoutId={`img-${p.id}`} onLoadCapture={img === 0 ? medir : undefined} style={{ aspectRatio: proporcao }} className="relative overflow-hidden rounded-3xl ring-1 ring-white/10">
             <FotoInteira key={img} p={p} icon={cat?.icone} index={img} prioridade grande />
           </motion.div>
           {p.images.length > 1 && (
