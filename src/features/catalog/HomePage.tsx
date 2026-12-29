@@ -13,7 +13,7 @@ import { ProductVisual, ICONS } from '../../components/ProductVisual'
 import { useProporcao } from '../../lib/proporcao'
 import { FotoFundida, FotoInteira } from '../../components/FotoInteira'
 import { Button, Empty, Sheet, Spinner, cx, toast } from '../../components/ui'
-import { Marquee, TiltCard } from '../../components/fx'
+import { TiltCard } from '../../components/fx'
 import { StockTag } from './StockTag'
 import { PriceTier } from './PriceTier'
 import type { Category, Product, Reservation } from '../../lib/types'
@@ -136,7 +136,7 @@ export function HomePage() {
 
       {/* seções opcionais (Painel → Conteúdo), depois dos produtos */}
       {home && (
-        <div className="mt-16">
+        <div className="mt-16 empty:hidden">
           {/* PILARES */}
           {ct.mostrar_pilares && ct.pilares.length > 0 && (
             <section className={cx('mb-16 grid gap-4', ct.pilares.length === 2 ? 'md:grid-cols-2' : ct.pilares.length >= 3 ? 'md:grid-cols-3' : '')}>
@@ -167,8 +167,6 @@ export function HomePage() {
               <OfferCarousel offers={offers} onOfferSelect={(o) => nav(o.href)} />
             </motion.section>
           )}
-
-          {ct.mostrar_faixa && ct.faixa_itens.length > 0 && <Marquee items={ct.faixa_itens} />}
         </div>
       )}
 

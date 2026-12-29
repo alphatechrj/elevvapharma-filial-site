@@ -19,8 +19,6 @@ export interface SiteContent {
   hero_link: string
   hero_imagem: string // vazio = logo da marca
   selos: Badge[]
-  mostrar_faixa: boolean
-  faixa_itens: string[]
   mostrar_pilares: boolean
   mostrar_destaques: boolean
   pilares: Pillar[]
@@ -53,8 +51,6 @@ export const DEFAULT_CONTENT: SiteContent = {
     { icone: 'zap', titulo: 'Pix ou cartão', sub: 'parcelado' },
     { icone: 'truck', titulo: 'Motoboy', sub: 'na região' },
   ],
-  mostrar_faixa: true,
-  faixa_itens: ['Autenticidade', 'Procedência', 'Pix ou cartão', 'Motoboy na região', 'Envio para todo o Brasil', 'Atendimento no WhatsApp'],
   mostrar_pilares: true,
   mostrar_destaques: true,
   pilares: [

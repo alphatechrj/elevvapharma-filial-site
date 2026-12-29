@@ -42,11 +42,6 @@ export function ContentPage() {
         <p className="text-sm text-white/55">A loja abre direto nos produtos. As seções abaixo, quando visíveis, aparecem depois deles.</p>
       </Section>
 
-      <Section title="Faixa animada" toggle={{ on: c.mostrar_faixa, set: (v) => up('mostrar_faixa', v) }}>
-        <ListEditor items={c.faixa_itens} onChange={(v) => up('faixa_itens', v)} make={() => 'Novo item'}
-          render={(s, set) => <Input className="flex-1" value={s} onChange={(e) => set(e.target.value)} />} />
-      </Section>
-
       <Section title="Pilares (cards de confiança)" toggle={{ on: c.mostrar_pilares, set: (v) => up('mostrar_pilares', v) }}>
         <ListEditor items={c.pilares} max={6} onChange={(v) => up('pilares', v)} make={() => ({ icone: 'star', titulo: 'Novo pilar', texto: '' })}
           render={(p, set) => (

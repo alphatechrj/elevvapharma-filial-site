@@ -1,4 +1,4 @@
-// Efeitos visuais da marca: cartões com profundidade, ornamentos e faixa animada.
+// Efeitos visuais da marca: cartões com profundidade e ornamentos.
 import { motion } from 'framer-motion'
 import { type ReactNode } from 'react'
 import { cx } from './ui'
@@ -20,24 +20,6 @@ export function Ornament({ className }: { className?: string }) {
         <path d="M2 21h36" strokeOpacity=".5" />
       </svg>
       <span className="h-px flex-1 bg-gradient-to-l from-transparent via-cyan-400/60 to-cyan-400/80" />
-    </div>
-  )
-}
-
-/** Faixa infinita com os diferenciais da loja. */
-export function Marquee({ items }: { items: ReactNode[] }) {
-  const row = (k: string) => (
-    <div key={k} className="flex shrink-0 items-center gap-8 pr-8" aria-hidden={k === 'b'}>
-      {items.map((it, i) => (
-        <span key={i} className="flex items-center gap-8 whitespace-nowrap text-xs uppercase tracking-[0.3em] text-white/70">
-          {it}<span className="text-cyan-300">✦</span>
-        </span>
-      ))}
-    </div>
-  )
-  return (
-    <div className="marquee relative -mx-4 overflow-hidden border-y border-cyan-400/15 bg-white/[.02] py-3 [mask-image:linear-gradient(90deg,transparent,black_10%,black_90%,transparent)]">
-      <div className="marquee-track flex w-max">{row('a')}{row('b')}</div>
     </div>
   )
 }

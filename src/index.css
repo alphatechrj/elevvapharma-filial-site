@@ -173,11 +173,6 @@ body {
 .orbit-2 .orbit-dot { background: #b46cff; box-shadow: 0 0 12px 3px rgba(155,48,255,.8); }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* faixa infinita */
-.marquee-track { animation: marquee 32s linear infinite; }
-.marquee:hover .marquee-track { animation-play-state: paused; }
-@keyframes marquee { to { transform: translateX(-50%); } }
-
 /* linha de luz sob o header */
 .hairline { background: linear-gradient(90deg, transparent, rgba(233,185,73,.7), rgba(155,48,255,.7), transparent); }
 
