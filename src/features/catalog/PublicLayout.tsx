@@ -78,55 +78,49 @@ export function PublicLayout() {
   const compacto = catalogo && (desceu || digitando)
   const showBar = count > 0 && loaded && !compra
 
+  const V = new URLSearchParams(location.search).get('topo') === 'b' ? 'topo-capsula' : 'topo-faixa'
   return (
     <div className="loja mx-auto min-h-dvh max-w-6xl">
       <DemoBanner />
       <div className={cx('veu-catalogo', !catalogo && 'veu-texto')} aria-hidden="true" />
-      <header className="site-header sticky top-0 z-40 safe-top">
-        <motion.div
-          animate={{ marginTop: scrolled ? 8 : 12, paddingTop: scrolled ? 8 : 12, paddingBottom: scrolled ? 8 : 12 }}
-          className={cx('relative mx-4 flex items-center justify-between overflow-hidden rounded-2xl px-4 transition-colors',
-            scrolled ? 'bg-panel shadow-[0_10px_40px_-12px_rgba(0,0,0,.8)] ring-1 ring-white/10 backdrop-blur-xl' : 'glass')}>
+      <header className={cx('site-header sticky top-0 z-40 safe-top topo', V, scrolled && 'topo-rolou')}>
+        <div className="topo-caixa relative flex h-[60px] items-center gap-2">
           {compacto ? (
             <>
-              <Link to="/" aria-label="Início" className="mr-2 shrink-0" onClick={() => window.scrollTo({ top: 0 })}>
-                <img src="/elevva-256.webp" alt="" className="size-10 rounded-full ring-2 ring-[#f5cd6b]" />
+              <Link to="/" aria-label="Início" className="shrink-0" onClick={() => window.scrollTo({ top: 0 })}>
+                <img src="/elevva-256.webp" alt="" className="size-10 rounded-full ring-[1.5px] ring-[#f5cd6b]" />
               </Link>
-              <div className="relative mr-2 min-w-0 flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-cyan-300" aria-hidden="true" />
+              <div className="relative min-w-0 flex-1">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-cyan-300" aria-hidden="true" />
                 <input type="search" value={q} onChange={(e) => { setQ(e.target.value); document.getElementById('catalogo')?.scrollIntoView({ block: 'start' }) }} onFocus={() => setDigitando(true)} onBlur={() => setDigitando(false)}
                   aria-label="Buscar produto" placeholder="Buscar"
-                  className="h-10 w-full rounded-xl bg-white/[.07] pl-9 pr-2 text-base outline-none ring-1 ring-white/10 placeholder:text-white/60 focus:ring-2 focus:ring-cyan-400/60" />
+                  className="h-11 w-full rounded-full bg-white/[.08] pl-10 pr-3 text-base outline-none placeholder:text-white/65 focus:ring-2 focus:ring-cyan-400/60" />
               </div>
             </>
-          ) : <Logo solid />}
-          <div className="flex shrink-0 items-center gap-2">
-            {compra ? (
-              <Link to="/" className="btn-ouro flex h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-bold">
-                <LayoutGrid className="size-4" aria-hidden="true" /> Produtos
-              </Link>
-            ) : ct.hero_frete_titulo && (
-              <button type="button" onClick={() => setFrete(true)} aria-haspopup="dialog" aria-label="Calcular frete"
-                className={cx('flex h-10 items-center gap-1.5 rounded-xl px-2.5 text-left text-xs font-bold leading-[1.1] min-[380px]:gap-2 min-[380px]:px-3',
-                  compacto ? 'text-cyan-100 ring-1 ring-cyan-300/60' : 'btn-ouro')}>
-                <Truck className="size-[18px] shrink-0" aria-hidden="true" />
-                {compacto ? <span className="hidden min-[360px]:inline">Frete</span> : <span className="hidden min-[360px]:inline">Calcular<br />frete</span>}
-              </button>
-            )}
-            <Link to="/carrinho" className="relative grid size-10 place-items-center rounded-xl ring-1 ring-white/10 transition hover:bg-white/10 hover:ring-cyan-400/40" aria-label="Carrinho">
-              <ShoppingBag className="size-5" />
-              <AnimatePresence>
-                {count > 0 && (
-                  <motion.span key={count} initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}
-                    className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-gradient-to-br from-cyan-300 to-cyan-500 text-[11px] font-bold text-ink shadow-[0_0_12px_rgba(233,185,73,.8)]">
-                    {count}
-                  </motion.span>
-                )}
-              </AnimatePresence>
+          ) : <div className="min-w-0 flex-1"><Logo solid /></div>}
+          {compra ? (
+            <Link to="/" className="btn-ouro flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-bold">
+              <LayoutGrid className="size-4" aria-hidden="true" /> Produtos
             </Link>
-          </div>
-          <span className="hairline absolute inset-x-6 bottom-0 h-px" />
-        </motion.div>
+          ) : ct.hero_frete_titulo && (
+            <button type="button" onClick={() => setFrete(true)} aria-haspopup="dialog" aria-label="Calcular frete"
+              className="btn-ouro flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-bold">
+              <Truck className="size-[18px] shrink-0" aria-hidden="true" />
+              {compacto ? 'Frete' : <span><span className="hidden min-[380px]:inline">Calcular frete</span><span className="min-[380px]:hidden">Frete</span></span>}
+            </button>
+          )}
+          <Link to="/carrinho" className="relative -mr-1.5 grid size-11 shrink-0 place-items-center rounded-full transition hover:bg-white/10" aria-label="Carrinho">
+            <ShoppingBag className="size-[23px]" />
+            <AnimatePresence>
+              {count > 0 && (
+                <motion.span key={count} initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}
+                  className="absolute right-0 top-0 grid size-5 place-items-center rounded-full bg-gradient-to-br from-cyan-300 to-cyan-500 text-[11px] font-bold text-ink ring-2 ring-[#160a1f]">
+                  {count}
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </Link>
+        </div>
       </header>
 
       {/* altura mínima: enquanto os produtos carregam, o rodapé já fica abaixo da dobra e não "pula" quando o conteúdo chega (CLS) */}
