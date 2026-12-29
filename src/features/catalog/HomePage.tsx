@@ -240,16 +240,15 @@ function CardDestaque({ p, posicao, icon, catName, reservations, onDetails }: Ca
       {p.images?.length > 0 && <div aria-hidden="true" className={cx('absolute left-0 top-0 -z-10', largura)} style={{ aspectRatio: proporcao }}><FotoFundida p={p} icon={icon} brilho /></div>}
       <div aria-hidden="true" className="veu-destaque absolute inset-0 -z-10" />
       <div className="flex">
-        <button onClick={onDetails} onLoadCapture={medir} className={cx('relative shrink-0 self-start', largura)} style={{ aspectRatio: proporcao }} aria-label={`Ver detalhes de ${p.nome}`}>
+        <div className={cx('relative shrink-0 self-start', largura)} style={{ aspectRatio: proporcao }}>
+        <button onClick={onDetails} onLoadCapture={medir} className="absolute inset-0" aria-label={`Ver detalhes de ${p.nome}`}>
           <FotoFundida p={p} icon={icon} />
         </button>
+        <Medalha posicao={posicao} className="medalha pointer-events-none absolute bottom-1.5 right-0 h-auto w-12 min-[380px]:w-14 sm:bottom-4 sm:w-20" />
+        </div>
         <div className="min-w-0 flex-1 p-3 pl-4 sm:p-5">
-          {/* categoria e medalha dividem a 1ª linha (se não couber, a categoria desce inteira); o nome fica com a largura toda */}
-          <div className="flex flex-wrap-reverse items-start justify-between gap-x-2 gap-y-1.5">
-            <span className="max-w-full break-words pb-0.5 text-[10px] uppercase leading-tight tracking-[0.06em] text-cyan-300 sm:text-[11px] sm:tracking-[0.12em]">{catName}</span>
-            <Medalha posicao={posicao} className="-mt-3 ml-auto h-auto w-11 shrink-0 min-[380px]:w-12 sm:-mt-5 sm:w-20" />
-          </div>
-          <Link to={`/p/${p.slug}`} className="mt-2 block text-balance break-words text-[15px] font-bold leading-snug transition hover:text-cyan-200 sm:mt-3 sm:text-xl"><NomeProduto nome={p.nome} /></Link>
+          {catName && <span className="block break-words text-[10px] uppercase leading-tight tracking-[0.08em] text-cyan-300 sm:text-[11px] sm:tracking-[0.12em]">{catName}</span>}
+          <Link to={`/p/${p.slug}`} className="mt-1.5 block text-balance break-words text-[15px] font-bold leading-snug transition hover:text-cyan-200 sm:mt-2 sm:text-xl"><NomeProduto nome={p.nome} /></Link>
           {p.apresentacao && <span className="mt-1 block text-xs text-white/70">{p.apresentacao}</span>}
           <div className="mt-2 flex flex-col items-start gap-1.5"><StockTag product={p} reservations={reservations} /><PriceTier p={p} /></div>
         </div>
@@ -271,25 +270,23 @@ function ProductCard({ p, posicao, icon, reservations, onDetails }: CardProps) {
   const { added, disponivel, bloqueado, onAdd } = useBotao(p, reservations)
   const { proporcao, medir } = useProporcao(p)
   return (
-    <article className={cx('row-span-2 grid grid-rows-subgrid gap-y-0 overflow-hidden rounded-3xl bg-[#140b1d] ring-1', MOLDURA[posicao])}>
-      <button onClick={onDetails} onLoadCapture={medir} className="relative block w-full overflow-hidden" aria-label={`Ver detalhes de ${p.nome}`}>
+    <article className={cx('relative row-span-2 grid grid-rows-subgrid gap-y-0 overflow-hidden rounded-3xl bg-[#140b1d] ring-1', MOLDURA[posicao])}>
+      <button onClick={onDetails} onLoadCapture={medir} className="relative block w-full overflow-hidden" aria-label={`Ver detalhes de ${p.nome}${posicao ? `, ${posicao}º lugar` : ''}`}>
         <span aria-hidden="true" className="block w-full" style={{ aspectRatio: proporcao }} />
         <FotoInteira p={p} icon={icon} topo />
         {disponivel === 0 && <span className="absolute inset-0 bg-black/45 backdrop-grayscale" />}
+        {/* no canto de baixo da foto (o piso), sem cobrir o logo nem o produto; o texto fica com a largura toda */}
+        <Medalha posicao={posicao} className="medalha absolute bottom-1.5 right-1.5 h-auto w-10 min-[380px]:w-11 sm:bottom-2 sm:right-2 sm:w-14" />
       </button>
       <div className="flex flex-col p-3 sm:p-4">
         <Link to={`/p/${p.slug}`} className="block text-balance break-words text-[13px] font-semibold leading-snug transition hover:text-cyan-200 sm:text-[15px]"><NomeProduto nome={p.nome} /></Link>
         {p.apresentacao && <span className="mt-1 block text-[11px] leading-tight text-white/60 sm:text-xs">{p.apresentacao}</span>}
         <div className="mt-2 flex flex-col items-start gap-1.5 empty:hidden"><StockTag product={p} reservations={reservations} /><PriceTier p={p} /></div>
         <div className="mt-auto pt-3">
-          {/* preço à esquerda e medalha pendurada na linha, à direita: o botão embaixo ocupa a largura toda */}
-          <div className="flex min-h-[58px] items-start justify-between gap-1 border-t border-white/10">
-            <div className="min-w-0 pt-3">
-              <span className="block whitespace-nowrap font-display text-lg font-bold leading-none text-gold sm:text-[22px]">{brl(p.preco_venda)}</span>
-            </div>
-            <Medalha posicao={posicao} className="-mr-1 h-auto w-10 shrink-0 sm:w-11" />
+          <div className="border-t border-white/10 pt-3">
+            <span className="block whitespace-nowrap font-display text-xl font-bold leading-none text-gold sm:text-2xl">{brl(p.preco_venda)}</span>
           </div>
-          <BotaoAdicionar p={p} added={added} esgotado={disponivel === 0} disabled={bloqueado} onClick={onAdd} className="mt-2 w-full" />
+          <BotaoAdicionar p={p} added={added} esgotado={disponivel === 0} disabled={bloqueado} onClick={onAdd} className="mt-3 w-full" />
         </div>
       </div>
     </article>
