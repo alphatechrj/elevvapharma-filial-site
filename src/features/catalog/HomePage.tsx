@@ -236,7 +236,7 @@ function Hero({ ct }: { ct: SiteContent }) {
         <motion.div style={{ x: orbX, y: orbY }} className="order-first mx-auto md:order-last md:block">
           {/* a logo aparece já visível (sem começar transparente): só um leve crescimento */}
           <motion.div
-            className={cx('relative size-44 sm:size-72', ct.hero_selo.trim() && 'mb-9 sm:mb-16')}>
+            className="relative mx-auto size-44 sm:size-72">
             <div className="orbit orbit-3" />
             <div className="orbit orbit-2"><span className="orbit-dot" /></div>
             <div className="orbit orbit-1"><span className="orbit-dot" /></div>
@@ -246,13 +246,13 @@ function Hero({ ct }: { ct: SiteContent }) {
               // enquanto a imagem grande baixa, o círculo já mostra a logo pequena (a mesma do cabeçalho, já carregada)
               style={{ backgroundImage: 'url(/elevva-512.webp)', backgroundSize: 'cover', backgroundPosition: 'center' }}
               className="relative size-full rounded-full object-cover gold-ring" />
-            {/* selo: plaquinha centrada na base do anel externo da logo (o fundo sólido esconde a linha do anel atrás do texto) */}
-            {ct.hero_selo.trim() && (
-              <p className="absolute left-1/2 top-[120%] w-max max-w-[17rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#120818] px-4 py-1.5 text-center text-[11px] font-medium tracking-[0.16em] text-cyan-200 ring-1 ring-cyan-400/50 sm:max-w-[22rem]">
-                {ct.hero_selo}
-              </p>
-            )}
           </motion.div>
+          {/* selo logo abaixo da logo: a margem passa do anel externo (20% além da logo), sem encostar na linha */}
+          {ct.hero_selo.trim() && (
+            <p className="mx-auto mt-[46px] w-fit max-w-[17rem] rounded-2xl bg-white/[.04] px-4 py-1.5 text-center text-[11px] font-medium tracking-[0.16em] text-cyan-200 ring-1 ring-cyan-400/50 sm:mt-[70px] sm:max-w-[22rem]">
+              {ct.hero_selo}
+            </p>
+          )}
         </motion.div>
 
         <div className="text-center md:text-left">
