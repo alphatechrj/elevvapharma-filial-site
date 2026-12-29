@@ -38,7 +38,7 @@ const corta = (t, n) => { t = String(t ?? '').replace(/\s+/g, ' ').trim(); retur
 const so = (slug) => encodeURIComponent(slug)
 
 /** Troca título, descrição, canonical, Open Graph e Twitter do modelo e põe o conteúdo estático dentro de #root. */
-function pagina(modelo, { titulo, descricao, caminho, imagem, corpo, ogTitulo, ogDescricao }) {
+function pagina(modelo, { titulo, descricao, caminho, imagem, corpo, ogTitulo, ogDescricao, imagemAlt, dados }) {
   const url = SITE + caminho
   let h = modelo
   const troca = (re, novo) => { if (!re.test(h)) throw new Error('modelo sem ' + re); h = h.replace(re, () => novo) }
@@ -49,6 +49,12 @@ function pagina(modelo, { titulo, descricao, caminho, imagem, corpo, ogTitulo, o
   troca(/<meta property="og:url" content="[^"]*" \/>/, `<meta property="og:url" content="${esc(url)}" />`)
   troca(/<meta name="twitter:title" content="[^"]*" \/>/, `<meta name="twitter:title" content="${esc(ogTitulo ?? titulo)}" />`)
   troca(/<meta name="twitter:description" content="[^"]*" \/>/, `<meta name="twitter:description" content="${esc(ogDescricao ?? descricao)}" />`)
+  if (dados) h = h.replace('</head>', () => `  <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...dados }).replace(/</g, '\\u003c')}</script>\n  </head>`)
+  if (imagemAlt && imagem) {
+    // a foto do produto não tem 1200x630: sem a medida errada, a prévia do link não sai cortada
+    h = h.replace(/\s*<meta property="og:image:(width|height)"[^>]*>/g, '')
+    h = h.replace(/(<meta property="og:image:alt" content=")[^"]*/, (_, a) => a + esc(imagemAlt))
+  }
   if (imagem) {
     h = h.replace(/(<meta property="og:image" content=")[^"]*(" \/>)/, (_, a, b) => a + esc(imagem) + b)
     h = h.replace(/(<meta name="twitter:image" content=")[^"]*(" \/>)/, (_, a, b) => a + esc(imagem) + b)
@@ -59,6 +65,11 @@ function pagina(modelo, { titulo, descricao, caminho, imagem, corpo, ogTitulo, o
 
 const lista = (produtos) => produtos.length
   ? `<ul>${produtos.map((p) => `<li><a href="/p/${so(p.slug)}/">${esc(p.nome)}</a> — ${esc(brl(p.preco_venda))}</li>`).join('')}</ul>` : ''
+
+// dados estruturados (schema.org): trilha "loja > categoria > produto" e lista de produtos, na ordem da loja
+const trilha = (itens) => ({ '@type': 'BreadcrumbList', itemListElement: itens.map(([name, caminho], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE + caminho })) })
+const colecao = (name, caminho, itens) => ({ '@type': 'CollectionPage', name, url: SITE + caminho, inLanguage: 'pt-BR',
+  mainEntity: { '@type': 'ItemList', numberOfItems: itens.length, itemListElement: itens.map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: p.nome, url: `${SITE}/p/${so(p.slug)}/` })) } })
 
 const base = convexUrl()
 // PRERENDER_OBRIGATORIO=1 (deploy automático): se faltar dado, o build FALHA em vez de publicar páginas genéricas por cima das boas
@@ -76,11 +87,7 @@ try {
 if (process.env.PRERENDER_OBRIGATORIO && !produtos.length) falhou('o Convex devolveu 0 produtos')
 
 // o modelo das páginas é a home ORIGINAL do build (lida antes de a home ser sobrescrita)
-const original = readFileSync(join(DIST, 'index.html'), 'utf8')
-// o preload da logo padrão (index.html) só vale na home e só se o topo usa a logo padrão (imagem própria passa pelo otimizador da Vercel)
-const PRELOAD_LOGO = /\s*<link rel="preload" as="image" href="\/elevva-512\.webp"[^>]*>/
-const modelo = original.replace(PRELOAD_LOGO, '')
-const comLogo = (h) => (configuracoes?.conteudo?.hero_imagem ? h : h.replace('</head>', `    <link rel="preload" as="image" href="/elevva-512.webp" fetchpriority="high" />\n  </head>`))
+const modelo = readFileSync(join(DIST, 'index.html'), 'utf8')
 const grava = (caminho, html) => {
   const dir = join(DIST, caminho)
   mkdirSync(dir, { recursive: true })
@@ -88,14 +95,15 @@ const grava = (caminho, html) => {
 }
 
 // home (sobrescreve dist/index.html: continua sendo o fallback do site)
-writeFileSync(join(DIST, 'index.html'), comLogo(pagina(modelo, {
+writeFileSync(join(DIST, 'index.html'), pagina(modelo, {
   titulo: `${NOME} | Envio para todo o Brasil`,
   descricao: 'Catálogo Elevva Pharma Rio. Pedido online, Pix ou cartão e envio para todo o Brasil.',
   caminho: '/',  ogTitulo: 'Elevva Pharma',  ogDescricao: 'Compre ou só faça uma cotação: veja preços e calcule o frete sem compromisso.',
   corpo: `<main><h1>${esc(NOME)}</h1><p>Catálogo e pedidos online, com atendimento pelo WhatsApp.</p>`
     + (categorias.length ? `<nav><ul>${categorias.map((c) => `<li><a href="/c/${so(c.slug)}/">${esc(c.nome)}</a></li>`).join('')}</ul></nav>` : '')
     + lista(produtos) + '</main>',
-})))
+  dados: colecao(NOME, '/', produtos),
+}))
 
 // dinâmicas (rifinha e lista misteriosa): cada uma com o próprio cartão de prévia no WhatsApp/redes, separado da loja
 const dinamicas = [
@@ -112,12 +120,14 @@ for (const d of dinamicas) {
 for (const p of produtos) {
   const cat = categorias.find((c) => c.id === p.category_id)
   const img = p.images?.slice().sort((a, b) => a.ordem - b.ordem)[0]?.url
-  const desc = `${p.nome} por ${brl(p.preco_venda)}. ${corta(p.descricao, 110)} Procedência verificada, Pix ou cartão e envio para todo o Brasil.`
+  const desc = `${p.nome} por ${brl(p.preco_venda)}. ${corta(p.descricao, 110)} Pix ou cartão e envio para todo o Brasil.`
   grava(join('p', p.slug), pagina(modelo, {
     titulo: `${corta(p.nome, 52)} | ${NOME}`,
     descricao: corta(desc, 158),
     caminho: `/p/${so(p.slug)}/`,
     imagem: img && /^https:\/\//.test(img) ? img : null,
+    imagemAlt: p.nome,
+    dados: trilha([[NOME, '/'], ...(cat ? [[cat.nome, `/c/${so(cat.slug)}/`]] : []), [p.nome, `/p/${so(p.slug)}/`]]),
     corpo: `<main><nav><a href="/">${esc(NOME)}</a>${cat ? ` › <a href="/c/${so(cat.slug)}/">${esc(cat.nome)}</a>` : ''}</nav>`
       + `<h1>${esc(p.nome)}</h1><p>${esc(brl(p.preco_venda))}</p>${p.descricao ? `<p>${esc(p.descricao)}</p>` : ''}</main>`,
   }))
@@ -130,14 +140,15 @@ for (const c of categorias) {
     descricao: corta(`${c.nome} na Elevva Pharma Rio: veja preços, peça online e receba em todo o Brasil.`, 158),
     caminho: `/c/${so(c.slug)}/`,
     corpo: `<main><nav><a href="/">${esc(NOME)}</a></nav><h1>${esc(c.nome)}</h1>${lista(doGrupo)}</main>`,
+    dados: { '@graph': [trilha([[NOME, '/'], [c.nome, `/c/${so(c.slug)}/`]]), colecao(c.nome, `/c/${so(c.slug)}/`, doGrupo)] },
   }))
 }
 
 // sitemap com tudo o que é público e indexável
-const hoje = new Date().toISOString().slice(0, 10)
-const urls = ['/', '/rifinha/', ...categorias.map((c) => `/c/${so(c.slug)}/`), ...produtos.map((p) => `/p/${so(p.slug)}/`)]
+// a rifinha e a lista misteriosa pedem "noindex" (usePagina), então ficam fora do sitemap
+const urls = ['/', ...categorias.map((c) => `/c/${so(c.slug)}/`), ...produtos.map((p) => `/p/${so(p.slug)}/`)]
 writeFileSync(join(DIST, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`
-  + urls.map((u) => `  <url><loc>${SITE}${u}</loc><lastmod>${hoje}</lastmod></url>`).join('\n') + '\n</urlset>\n')
+  + urls.map((u) => `  <url><loc>${SITE}${u}</loc></url>`).join('\n') + '\n</urlset>\n')
 
 console.log(`prerender: home + ${produtos.length} produtos + ${categorias.length} categorias + sitemap (${urls.length} URLs)`)

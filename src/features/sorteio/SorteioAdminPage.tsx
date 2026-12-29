@@ -7,7 +7,7 @@ import { dateTime, maskPhone } from '../../lib/format'
 import type { SorteioParticipante } from '../../lib/api/sorteio'
 import { Button, Card, Empty, Input, Sheet, Spinner, toast } from '../../components/ui'
 import { Sorteador } from './Sorteador'
-import { usePagina } from './usePagina'
+import { usePagina } from '../../lib/usePagina'
 
 const linha = (p: SorteioParticipante) => `${p.nome} - ${maskPhone(p.telefone)}`
 

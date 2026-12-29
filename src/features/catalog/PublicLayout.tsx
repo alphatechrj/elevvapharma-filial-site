@@ -79,12 +79,13 @@ export function PublicLayout() {
   const showBar = count > 0 && loaded && !compra
 
   return (
-    <div className="mx-auto min-h-dvh max-w-6xl">
+    <div className="loja mx-auto min-h-dvh max-w-6xl">
       <DemoBanner />
+      <div className="veu-catalogo" aria-hidden="true" />
       <header className="site-header sticky top-0 z-40 safe-top">
         <motion.div
           animate={{ marginTop: scrolled ? 8 : 12, paddingTop: scrolled ? 8 : 12, paddingBottom: scrolled ? 8 : 12 }}
-          className={cx('relative mx-3 flex items-center justify-between overflow-hidden rounded-2xl px-4 transition-colors',
+          className={cx('relative mx-4 flex items-center justify-between overflow-hidden rounded-2xl px-4 transition-colors',
             scrolled ? 'bg-panel/80 shadow-[0_10px_40px_-12px_rgba(0,0,0,.8)] ring-1 ring-white/10 backdrop-blur-xl' : 'glass')}>
           {compacto ? (
             <>

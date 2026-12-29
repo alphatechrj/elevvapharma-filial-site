@@ -96,7 +96,13 @@ body {
 }
 /* botão dourado do catálogo: texto escuro sobre o ouro (contraste alto) */
 .btn-ouro { background: linear-gradient(135deg, #f8da83, #d29c35); color: #1a0d05; box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 8px 18px -10px #f0c75e; }
-/* catálogo: a arte do fundo aparece no topo e se apaga atrás dos produtos */
+/* na loja, todo botão principal usa o mesmo dourado do catálogo (o painel e a rifinha seguem com o deles) */
+.loja .btn-neon { background: linear-gradient(135deg, #f8da83, #d29c35); color: #1a0d05; text-shadow: none; box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 8px 18px -10px #f0c75e; }
+/* teclado: contorno dourado visível em links e botões da loja */
+.loja :where(a, button):focus-visible { outline: 2px solid #f5cd6b; outline-offset: 2px; }
+/* o "x" azul do navegador destoa do visual; a busca tem o próprio botão de limpar */
+.loja input[type=search]::-webkit-search-cancel-button { appearance: none; -webkit-appearance: none; }
+/* loja: a arte do fundo aparece no topo e se apaga atrás do conteúdo, para o texto ficar legível */
 .veu-catalogo { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(rgba(10,5,16,.25), #0a0510 340px); }
 .glow-ring { box-shadow: 0 0 0 1px rgba(233, 185, 73, .45), 0 0 24px -4px rgba(233, 185, 73, .5); }
 .gold-ring { box-shadow: 0 0 0 2px rgba(233,185,73,.7), 0 0 28px -4px rgba(233,185,73,.6), 0 0 50px -10px rgba(155,48,255,.7); }

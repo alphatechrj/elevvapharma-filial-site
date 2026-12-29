@@ -4,12 +4,13 @@ import { ArrowLeft, Check, Minus, Plus, ShoppingBag } from 'lucide-react'
 import { useState } from 'react'
 import { useCart, useCatalog, stockState } from '../../lib/store'
 import { brl, economiaOferta, ofertaDe, opcaoOferta, precoPorUnidade, valorLinha } from '../../lib/format'
-import { ProductVisual } from '../../components/ProductVisual'
+import { FotoInteira } from '../../components/FotoInteira'
 import { Foto } from '../../components/Foto'
 import { Button, Empty, Spinner, cx, toast } from '../../components/ui'
 import { StockTag } from './StockTag'
 import { PriceTier } from './PriceTier'
 import { FreteProduto } from './FreteProduto'
+import { NOME_LOJA, useNaoIndexar, useTitulo, tituloDe } from '../../lib/usePagina'
 
 export function ProductPage() {
   const { slug } = useParams()
@@ -22,6 +23,10 @@ export function ProductPage() {
   // a seleção vale só para o produto em que foi feita (a rota troca o slug sem desmontar a página)
   const [sel, setSel] = useState<{ slug?: string; qtd: number } | null>(null)
   const [img, setImg] = useState(0)
+
+  const nome = products.find((x) => x.slug === slug)?.nome
+  useTitulo(nome ? tituloDe(nome) : loaded ? `Produto não encontrado | ${NOME_LOJA}` : null)
+  useNaoIndexar(loaded && !nome)
 
   if (!loaded) return <Spinner />
   const p = products.find((x) => x.slug === slug)
@@ -42,16 +47,16 @@ export function ProductPage() {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <button onClick={() => nav(-1)} className="mb-3 flex items-center gap-1 text-sm text-white/60"><ArrowLeft className="size-4" /> Voltar</button>
+      <button onClick={() => nav(-1)} className="-mt-2 mb-1 flex min-h-11 items-center gap-1 text-sm text-white/70 hover:text-white"><ArrowLeft className="size-4" /> Voltar</button>
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <div>
-          <motion.div layoutId={`img-${p.id}`} className="glass aspect-square overflow-hidden rounded-3xl">
-            <ProductVisual product={p} icon={cat?.icone} index={img} sizes="(max-width: 768px) 100vw, 448px" />
+          <motion.div layoutId={`img-${p.id}`} className="relative aspect-square overflow-hidden rounded-3xl ring-1 ring-white/10">
+            <FotoInteira key={img} p={p} icon={cat?.icone} index={img} prioridade grande />
           </motion.div>
           {p.images.length > 1 && (
             <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
               {p.images.map((im, i) => (
-                <button key={im.id} onClick={() => setImg(i)} className={cx('size-16 shrink-0 overflow-hidden rounded-xl ring-2', i === img ? 'ring-cyan-400' : 'ring-transparent opacity-60')}>
+                <button key={im.id} onClick={() => setImg(i)} aria-label={`Ver foto ${i + 1}`} aria-pressed={i === img} className={cx('size-16 shrink-0 overflow-hidden rounded-xl ring-2', i === img ? 'ring-cyan-400' : 'ring-transparent opacity-60')}>
                   <Foto src={im.url} largura={128} sizes="64px" max={256} alt="" className="h-full w-full object-cover" />
                 </button>
               ))}
@@ -68,7 +73,7 @@ export function ProductPage() {
               {/* o valor exibido acompanha a opção escolhida */}
               <div aria-live="polite">
                 <div className="text-xs uppercase tracking-widest text-white/50">{qtdSel === 1 ? 'Preço' : `Total de ${qtdSel} ampolas`}</div>
-                <div className="font-display text-3xl font-black text-gradient">{brl(totalSel)}</div>
+                <div className="font-display text-3xl font-bold text-gold">{brl(totalSel)}</div>
                 <div className="text-sm text-white/60">{brl(precoPorUnidade(totalSel, qtdSel))} por ampola</div>
               </div>
 
@@ -99,7 +104,7 @@ export function ProductPage() {
             </>
           ) : (
             <>
-              <div className="font-display text-3xl font-black text-gradient">{brl(p.preco_venda)}</div>
+              <div className="font-display text-3xl font-bold text-gold">{brl(p.preco_venda)}</div>
               <PriceTier p={p} />
             </>
           )}

@@ -1,14 +1,16 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Check, Plus, Search, ShoppingBag } from 'lucide-react'
+import { Check, Plus, Search, ShoppingBag, X } from 'lucide-react'
 import { useContent } from '../../lib/content'
 import { siteIcon } from '../../components/siteIcons'
+import { TITULO_LOJA, tituloDe, useTitulo } from '../../lib/usePagina'
 import { useBusca } from '../../lib/busca'
 import { Medalha } from '../../components/Medalha'
 import { useEffect, useMemo, useState } from 'react'
 import { useCart, useCatalog, stockState } from '../../lib/store'
 import { brl } from '../../lib/format'
 import { ProductVisual, ICONS } from '../../components/ProductVisual'
+import { FotoInteira } from '../../components/FotoInteira'
 import { Button, Empty, Sheet, Spinner, cx, toast } from '../../components/ui'
 import { Marquee, TiltCard } from '../../components/fx'
 import { StockTag } from './StockTag'
@@ -59,6 +61,7 @@ export function HomePage() {
   const active = categories.find((c) => c.slug === slug)
   const home = !slug && !q
   const ct = useContent()
+  useTitulo(active ? tituloDe(active.nome, 50) : slug ? null : TITULO_LOJA)
 
   useEffect(() => {
     if (loaded && (location.hash === '#catalogo' || slug)) document.getElementById('catalogo')?.scrollIntoView({ behavior: 'smooth' })
@@ -75,6 +78,10 @@ export function HomePage() {
   const podio = useMemo(() => [...products].sort(ordemDaLoja).filter((p) => stockState(p, reservations).disponivel > 0).slice(0, 3).map((p) => p.id), [products, reservations])
   const posicao = (p: Product) => podio.indexOf(p.id) + 1
   // o pódio abre a lista (se o 1º esgotar, o próximo com estoque assume o lugar)
+  useEffect(() => {
+    const nav = document.querySelector('nav.abas'), aba = nav?.querySelector<HTMLElement>('[aria-current]')
+    if (nav && aba) nav.scrollLeft = aba.offsetLeft - (nav.clientWidth - aba.offsetWidth) / 2   // a aba aberta fica sempre à vista
+  }, [loaded, active])
   const vitrine = useMemo(() => {
     const topo = podio.flatMap((id) => list.filter((p) => p.id === id))
     return [...topo, ...list.filter((p) => !podio.includes(p.id))]
@@ -87,7 +94,6 @@ export function HomePage() {
 
   return (
     <div>
-      <div className="veu-catalogo" aria-hidden="true" />
       <section id="catalogo" className={cx('scroll-mt-24', q && 'min-h-[100svh]')}>
         {/* a loja abre direto nos produtos: o título fica para leitor de tela e buscadores */}
         <h1 className="sr-only">{active ? `${active.nome} | Elevva Pharma Rio` : 'Catálogo Elevva Pharma Rio'}</h1>
@@ -95,10 +101,15 @@ export function HomePage() {
         <div className="relative -mt-2">
           <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-cyan-300" aria-hidden="true" />
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar produto" placeholder="O que você procura?"
-            className="h-[50px] w-full rounded-2xl bg-[#150b1e] pl-12 pr-4 text-base outline-none ring-1 ring-cyan-300/40 transition placeholder:text-white/60 focus:ring-2 focus:ring-cyan-400/70" />
+            className="h-[50px] w-full rounded-2xl bg-[#150b1e] pl-12 pr-12 text-base outline-none ring-1 ring-cyan-300/40 transition placeholder:text-white/60 focus:ring-2 focus:ring-cyan-400/70" />
+          {q && (
+            <button type="button" onClick={() => setQ('')} aria-label="Limpar busca" className="absolute right-1 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-white/70 hover:text-white">
+              <X className="size-4" aria-hidden="true" />
+            </button>
+          )}
         </div>
 
-        <nav aria-label="Categorias" className="no-scrollbar -mx-4 mb-4 mt-2 flex gap-6 overflow-x-auto border-b border-white/10 px-5">
+        <nav aria-label="Categorias" className="abas no-scrollbar -mx-4 mb-4 mt-2 flex gap-6 overflow-x-auto border-b border-white/10 px-4 sm:mx-0 sm:mb-5 sm:px-0">
           <Aba to="/" active={!active}>Todos</Aba>
           {categories.map((c) => {
             const Icon = ICONS[c.icone]
@@ -106,7 +117,12 @@ export function HomePage() {
           })}
         </nav>
 
-        {vitrine.length === 0 ? <Empty title="Nenhum produto encontrado" /> : (
+        {vitrine.length === 0 ? (
+          <Empty title="Nenhum produto encontrado">
+            {q ? <button type="button" onClick={() => setQ('')} className="btn-ouro h-11 rounded-xl px-5 text-sm font-bold">Limpar busca</button>
+              : active && <Link to="/" className="btn-ouro grid h-11 place-items-center rounded-xl px-5 text-sm font-bold">Ver todos os produtos</Link>}
+          </Empty>
+        ) : (
           <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
             {vitrine.map((p) => {
               const Card = posicao(p) === 1 && !q.trim() ? CardDestaque : ProductCard
@@ -174,17 +190,6 @@ function Aba({ to, active, children }: { to: string; active: boolean; children: 
   )
 }
 
-/** Foto inteira, sem corte: o que sobra em volta é a própria foto desfocada (sem faixas vazias). */
-function FotoInteira({ p, icon }: { p: Product; icon?: string }) {
-  if (!p.images?.length) return <ProductVisual product={p} icon={icon} />
-  return (
-    <>
-      <div aria-hidden="true" className="absolute inset-0 scale-125 opacity-60 blur-xl"><ProductVisual product={p} icon={icon} /></div>
-      <div className="absolute inset-0"><ProductVisual product={p} icon={icon} className="!object-contain" /></div>
-    </>
-  )
-}
-
 function useAdd(p: Product, reservations: Reservation[]) {
   const add = useCart((s) => s.add)
   const inCart = useCart((s) => s.lines.find((l) => l.product_id === p.id)?.qtd ?? 0)
@@ -201,26 +206,29 @@ function useBotao(p: Product, reservations: Reservation[]) {
   return { added, disponivel, bloqueado: !canAdd && !added, onAdd: () => { add(); setAdded(true) } }
 }
 
-/** Card grande do 1º lugar: foto de um lado, medalha e compra do outro. */
+/** Card do 1º lugar: ocupa duas colunas. A foto tem a largura exata de uma coluna, então fotos, preços e botões ficam na mesma linha dos vizinhos. */
 function CardDestaque({ p, posicao, icon, catName, reservations, onDetails }: CardProps) {
   const { added, disponivel, bloqueado, onAdd } = useBotao(p, reservations)
   return (
-    <article className="relative col-span-2 flex overflow-hidden rounded-3xl bg-gradient-to-br from-[#150b1e] to-[#2a123d] ring-1 ring-cyan-300/60 md:col-span-3 lg:col-span-2">
-      <button onClick={onDetails} className="relative min-h-[14.5rem] w-[48%] shrink-0 overflow-hidden" aria-label={`Ver detalhes de ${p.nome}`}>
-        <FotoInteira p={p} icon={icon} />
-      </button>
-      <div className="flex min-w-0 flex-1 flex-col p-3.5 sm:p-5">
-        <div>
-          <Medalha posicao={posicao} className="float-right -mr-1.5 -mt-3.5 mb-1 ml-1 h-auto w-14 min-[380px]:w-[4.25rem] sm:-mt-5 sm:w-24" />
-          {catName && <span className="block pt-0.5 text-[9px] uppercase tracking-[0.16em] text-cyan-300">{catName}</span>}
-          <Link to={`/p/${p.slug}`} className="mt-2 block break-words text-[15px] font-bold leading-snug transition hover:text-cyan-200 sm:text-xl">{p.nome}</Link>
+    <article className="col-span-2 flex h-full flex-col overflow-hidden rounded-3xl bg-gradient-to-br from-[#150b1e] to-[#2a123d] ring-1 ring-cyan-300/60">
+      <div className="flex">
+        <button onClick={onDetails} className="relative aspect-square w-[calc(50%-6px)] shrink-0 overflow-hidden rounded-br-3xl sm:w-[calc(50%-10px)]" aria-label={`Ver detalhes de ${p.nome}`}>
+          <FotoInteira p={p} icon={icon} prioridade />
+        </button>
+        <div className="min-w-0 flex-1 p-3 pl-4 sm:p-5">
+          <Medalha posicao={posicao} className="float-right -mr-1 -mt-3 mb-1 ml-1 h-auto w-11 min-[380px]:w-14 sm:-mt-5 sm:w-24" />
+          {catName && <span className="block pt-1 text-[10px] uppercase leading-tight tracking-[0.04em] text-cyan-300 min-[380px]:tracking-[0.1em]">{catName}</span>}
+          <Link to={`/p/${p.slug}`} className="mt-1.5 block break-words text-[15px] font-bold leading-snug transition hover:text-cyan-200 sm:text-xl">{p.nome}</Link>
           {p.apresentacao && <span className="mt-1 block text-xs text-white/65">{p.apresentacao}</span>}
+          <div className="mt-2 flex flex-col items-start gap-1.5"><StockTag product={p} reservations={reservations} /><PriceTier p={p} /></div>
         </div>
-        <div className="mt-1.5 flex flex-col items-start gap-1.5"><StockTag product={p} reservations={reservations} /><PriceTier p={p} /></div>
-        <span className="mt-auto pt-2 font-display text-2xl font-bold text-gold">{brl(p.preco_venda)}</span>
-        
+      </div>
+      <div className="mt-auto flex items-end justify-between gap-3 p-3 sm:p-4">
+        <div className="min-w-0">
+          <span className="block whitespace-nowrap font-display text-2xl font-bold leading-tight text-gold">{brl(p.preco_venda)}</span>
+        </div>
         <button onClick={onAdd} disabled={bloqueado} aria-label={`Adicionar ${p.nome} ao carrinho`}
-          className="btn-ouro mt-3 flex h-11 w-full items-center justify-center gap-1.5 rounded-xl text-sm font-bold transition active:scale-95 disabled:opacity-40">
+          className="btn-ouro flex h-11 w-[calc(50%-12px)] shrink-0 items-center justify-center gap-1.5 rounded-xl text-sm font-bold transition active:scale-95 disabled:opacity-40">
           {added ? <><Check className="size-4" /> Adicionado</> : disponivel === 0 ? 'Esgotado' : <><ShoppingBag className="size-4" /> Adicionar</>}
         </button>
       </div>
@@ -248,8 +256,7 @@ function ProductCard({ p, posicao, icon, reservations, onDetails }: CardProps) {
         <div className="mt-1.5 flex flex-col items-start gap-1.5"><StockTag product={p} reservations={reservations} /><PriceTier p={p} /></div>
         <div className="mt-auto flex items-end justify-between gap-1.5 pt-3">
           <div className="min-w-0">
-            <span className="block whitespace-nowrap font-display text-lg font-bold text-gold sm:text-xl">{brl(p.preco_venda)}</span>
-            
+            <span className="block whitespace-nowrap font-display text-lg font-bold leading-tight text-gold sm:text-xl">{brl(p.preco_venda)}</span>
           </div>
           <button onClick={onAdd} disabled={bloqueado} aria-label={`Adicionar ${p.nome} ao carrinho`}
             className="btn-ouro grid size-11 shrink-0 place-items-center rounded-xl transition active:scale-95 disabled:opacity-30">
@@ -280,9 +287,9 @@ function QuickViewBody({ p, icon, catName, reservations, onClose }: { p: Product
       <div className="grid grid-cols-2 gap-3 rounded-2xl bg-white/[.03] p-4 ring-1 ring-white/10">
         <div><p className="text-[10px] uppercase tracking-widest text-white/45">Apresentação</p><p className="mt-0.5 font-medium">{p.apresentacao || '—'}</p></div>
         <div><p className="text-[10px] uppercase tracking-widest text-white/45">Valor da oferta</p><p className="mt-0.5 font-display text-xl font-bold text-gold">{brl(p.preco_venda)}</p></div>
-        <div className="col-span-2"><PriceTier p={p} /></div>
+        {p.qtd_atacado && p.preco_atacado != null && <div className="col-span-2"><PriceTier p={p} /></div>}
       </div>
-      <StockTag product={p} reservations={reservations} full />
+      <div className="-mt-1 flex"><StockTag product={p} reservations={reservations} full /></div>
       <FreteProduto productId={p.id} qtd={1} />
       <p className="whitespace-pre-line text-sm leading-relaxed text-white/70">{p.descricao}</p>
       <Button size="lg" className="shine" disabled={!canAdd} onClick={() => { add(); onClose() }}>Adicionar à seleção</Button>
