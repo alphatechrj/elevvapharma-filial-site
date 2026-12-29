@@ -10,7 +10,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useCart, useCatalog, stockState } from '../../lib/store'
 import { brl } from '../../lib/format'
 import { ProductVisual, ICONS } from '../../components/ProductVisual'
-import { FotoInteira } from '../../components/FotoInteira'
+import { FotoFundida, FotoInteira } from '../../components/FotoInteira'
 import { Button, Empty, Sheet, Spinner, cx, toast } from '../../components/ui'
 import { Marquee, TiltCard } from '../../components/fx'
 import { StockTag } from './StockTag'
@@ -213,10 +213,11 @@ function CardDestaque({ p, posicao, icon, catName, reservations, onDetails }: Ca
     <article className="relative isolate col-span-2 flex h-full flex-col overflow-hidden rounded-3xl bg-[#1d0d2b]/50 ring-1 ring-cyan-300/60">
       {/* fundo translúcido: a própria foto desfocada passa por trás do card inteiro, e a borda da foto se dissolve nela (sem emenda) */}
       {p.images?.length > 0 && <div aria-hidden="true" className="absolute inset-0 -z-10 scale-150 opacity-70 blur-[44px] saturate-[1.7]"><ProductVisual product={p} icon={icon} /></div>}
+      {p.images?.length > 0 && <div aria-hidden="true" className="absolute left-0 top-0 -z-10 aspect-square w-[calc(50%-6px)] sm:w-[calc(50%-10px)]"><FotoFundida p={p} icon={icon} brilho /></div>}
       <div aria-hidden="true" className="veu-destaque absolute inset-0 -z-10" />
       <div className="flex">
         <button onClick={onDetails} className="relative aspect-square w-[calc(50%-6px)] shrink-0 self-start sm:w-[calc(50%-10px)]" aria-label={`Ver detalhes de ${p.nome}`}>
-          <span className="foto-fundida absolute inset-0 block overflow-hidden"><FotoInteira p={p} icon={icon} prioridade semSobra /></span>
+          <FotoFundida p={p} icon={icon} />
         </button>
         <div className="min-w-0 flex-1 p-3 pl-4 sm:p-5">
           <Medalha posicao={posicao} className="float-right -mr-1 -mt-3 mb-1 ml-1 h-auto w-11 min-[380px]:w-14 sm:-mt-5 sm:w-24" />
