@@ -270,7 +270,7 @@ function ProductCard({ p, posicao, icon, reservations, onDetails }: CardProps) {
   const { added, disponivel, bloqueado, onAdd } = useBotao(p, reservations)
   const { proporcao, medir } = useProporcao(p)
   return (
-    <article className={cx('relative row-span-2 grid grid-rows-subgrid gap-y-0 overflow-hidden rounded-3xl bg-[#140b1d] ring-1', MOLDURA[posicao])}>
+    <article className={cx('relative row-span-2 grid grid-cols-[minmax(0,1fr)] grid-rows-subgrid gap-y-0 overflow-hidden rounded-3xl bg-[#140b1d] ring-1', MOLDURA[posicao])}>
       <button onClick={onDetails} onLoadCapture={medir} className="relative block w-full overflow-hidden" aria-label={`Ver detalhes de ${p.nome}${posicao ? `, ${posicao}º lugar` : ''}`}>
         <span aria-hidden="true" className="block w-full" style={{ aspectRatio: proporcao }} />
         <FotoInteira p={p} icon={icon} topo />
