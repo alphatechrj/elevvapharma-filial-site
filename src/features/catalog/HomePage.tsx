@@ -1,6 +1,6 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Check, Plus, Search, ShoppingBag, X } from 'lucide-react'
+import { Check, Search, ShoppingBag, X } from 'lucide-react'
 import { useContent } from '../../lib/content'
 import { siteIcon } from '../../components/siteIcons'
 import { TITULO_LOJA, tituloDe, useTitulo } from '../../lib/usePagina'
@@ -207,6 +207,26 @@ function useBotao(p: Product, reservations: Reservation[]) {
   return { added, disponivel, bloqueado: !canAdd && !added, onAdd: () => { add(); setAdded(true) } }
 }
 
+/** Mantém o número junto da palavra seguinte ("15 mg", "4 ampolas") quando o nome ocupa duas linhas. */
+const semQuebra = (nome: string) => nome.replace(/(\d) (?=\p{L})/gu, '$1\u00a0')
+
+/** "Marca — 4 ampolas de 15 mg": marca em destaque na 1ª linha e a quantidade embaixo. Nome sem traço aparece normal. */
+function NomeProduto({ nome }: { nome: string }) {
+  const m = nome.match(/^(.+?)\s+[—–-]\s+(.+)$/)
+  if (!m) return <>{semQuebra(nome)}</>
+  return <>{semQuebra(m[1])}<span className="sr-only"> — </span><span className="mt-0.5 block text-[.86em] font-medium text-white/85">{semQuebra(m[2])}</span></>
+}
+
+/** Botão de compra, igual em todos os cards. */
+function BotaoAdicionar({ p, added, esgotado, className, ...rest }: { p: Product; added: boolean; esgotado: boolean; disabled: boolean; onClick: () => void; className?: string }) {
+  return (
+    <button {...rest} aria-label={`Adicionar ${p.nome} ao carrinho`}
+      className={cx('btn-ouro flex h-11 items-center justify-center gap-1.5 rounded-xl text-sm font-bold transition active:scale-[.97] disabled:opacity-40', className)}>
+      {added ? <><Check className="size-4" aria-hidden="true" /> Adicionado</> : esgotado ? 'Esgotado' : <><ShoppingBag className="size-4" aria-hidden="true" /> Adicionar</>}
+    </button>
+  )
+}
+
 /** Card do 1º lugar: ocupa duas colunas. O espaço da foto assume o formato dela; foto deitada ganha um pouco mais de largura. */
 function CardDestaque({ p, posicao, icon, catName, reservations, onDetails }: CardProps) {
   const { added, disponivel, bloqueado, onAdd } = useBotao(p, reservations)
@@ -224,21 +244,21 @@ function CardDestaque({ p, posicao, icon, catName, reservations, onDetails }: Ca
           <FotoFundida p={p} icon={icon} />
         </button>
         <div className="min-w-0 flex-1 p-3 pl-4 sm:p-5">
-          <Medalha posicao={posicao} className={cx('float-right -mr-1 -mt-3 mb-1 ml-1 h-auto w-11 sm:-mt-5 sm:w-24', deitada ? 'min-[380px]:w-12' : 'min-[380px]:w-14')} />
-          {catName && <span className={cx('block pt-1 text-[10px] uppercase leading-tight tracking-[0.04em] text-cyan-300', !deitada && 'min-[380px]:tracking-[0.1em]')}>{catName}</span>}
-          <Link to={`/p/${p.slug}`} className="mt-1.5 block break-words text-[15px] font-bold leading-snug transition hover:text-cyan-200 sm:text-xl">{p.nome}</Link>
-          {p.apresentacao && <span className="mt-1 block text-xs text-white/80">{p.apresentacao}</span>}
+          {/* categoria e medalha dividem a 1ª linha (se não couber, a categoria desce inteira); o nome fica com a largura toda */}
+          <div className="flex flex-wrap-reverse items-start justify-between gap-x-2 gap-y-1.5">
+            <span className="max-w-full break-words pb-0.5 text-[10px] uppercase leading-tight tracking-[0.06em] text-cyan-300 sm:text-[11px] sm:tracking-[0.12em]">{catName}</span>
+            <Medalha posicao={posicao} className="-mt-3 ml-auto h-auto w-11 shrink-0 min-[380px]:w-12 sm:-mt-5 sm:w-20" />
+          </div>
+          <Link to={`/p/${p.slug}`} className="mt-2 block text-balance break-words text-[15px] font-bold leading-snug transition hover:text-cyan-200 sm:mt-3 sm:text-xl"><NomeProduto nome={p.nome} /></Link>
+          {p.apresentacao && <span className="mt-1 block text-xs text-white/70">{p.apresentacao}</span>}
           <div className="mt-2 flex flex-col items-start gap-1.5"><StockTag product={p} reservations={reservations} /><PriceTier p={p} /></div>
         </div>
       </div>
-      <div className="mt-auto flex items-end justify-between gap-3 p-3 sm:p-4">
+      <div className="mx-3 mt-auto flex items-center justify-between gap-3 border-t border-white/10 py-3 sm:mx-4 sm:py-4">
         <div className="min-w-0">
-          <span className="block whitespace-nowrap font-display text-2xl font-bold leading-tight text-gold">{brl(p.preco_venda)}</span>
+          <span className="block whitespace-nowrap font-display text-2xl font-bold leading-none text-gold sm:text-[28px]">{brl(p.preco_venda)}</span>
         </div>
-        <button onClick={onAdd} disabled={bloqueado} aria-label={`Adicionar ${p.nome} ao carrinho`}
-          className="btn-ouro flex h-11 w-[calc(50%-12px)] shrink-0 items-center justify-center gap-1.5 rounded-xl text-sm font-bold transition active:scale-95 disabled:opacity-40">
-          {added ? <><Check className="size-4" /> Adicionado</> : disponivel === 0 ? 'Esgotado' : <><ShoppingBag className="size-4" /> Adicionar</>}
-        </button>
+        <BotaoAdicionar p={p} added={added} esgotado={disponivel === 0} disabled={bloqueado} onClick={onAdd} className="w-[calc(50%-8px)] shrink-0" />
       </div>
     </article>
   )
@@ -257,22 +277,19 @@ function ProductCard({ p, posicao, icon, reservations, onDetails }: CardProps) {
         <FotoInteira p={p} icon={icon} topo />
         {disponivel === 0 && <span className="absolute inset-0 bg-black/45 backdrop-grayscale" />}
       </button>
-      <div className="flex flex-1 flex-col p-3 sm:p-4">
-        <div>
-          {/* a medalha pende da borda da foto, sem cobrir a imagem; o nome contorna */}
-          <Medalha posicao={posicao} className="float-right -mr-2 -mt-3 ml-0.5 h-auto w-11 sm:-mt-4 sm:w-14" />
-          <Link to={`/p/${p.slug}`} className="block break-words text-[13px] font-semibold leading-snug sm:text-sm transition hover:text-cyan-200">{p.nome}</Link>
-          {p.apresentacao && <span className="mt-0.5 block text-[11px] text-white/60">{p.apresentacao}</span>}
-        </div>
-        <div className="mt-1.5 flex flex-col items-start gap-1.5"><StockTag product={p} reservations={reservations} /><PriceTier p={p} /></div>
-        <div className="mt-auto flex items-end justify-between gap-1.5 pt-3">
-          <div className="min-w-0">
-            <span className="block whitespace-nowrap font-display text-lg font-bold leading-tight text-gold sm:text-xl">{brl(p.preco_venda)}</span>
+      <div className="flex flex-col p-3 sm:p-4">
+        <Link to={`/p/${p.slug}`} className="block text-balance break-words text-[13px] font-semibold leading-snug transition hover:text-cyan-200 sm:text-[15px]"><NomeProduto nome={p.nome} /></Link>
+        {p.apresentacao && <span className="mt-1 block text-[11px] leading-tight text-white/60 sm:text-xs">{p.apresentacao}</span>}
+        <div className="mt-2 flex flex-col items-start gap-1.5 empty:hidden"><StockTag product={p} reservations={reservations} /><PriceTier p={p} /></div>
+        <div className="mt-auto pt-3">
+          {/* preço à esquerda e medalha pendurada na linha, à direita: o botão embaixo ocupa a largura toda */}
+          <div className="flex min-h-[58px] items-start justify-between gap-1 border-t border-white/10">
+            <div className="min-w-0 pt-3">
+              <span className="block whitespace-nowrap font-display text-lg font-bold leading-none text-gold sm:text-[22px]">{brl(p.preco_venda)}</span>
+            </div>
+            <Medalha posicao={posicao} className="-mr-1 h-auto w-10 shrink-0 sm:w-11" />
           </div>
-          <button onClick={onAdd} disabled={bloqueado} aria-label={`Adicionar ${p.nome} ao carrinho`}
-            className="btn-ouro grid size-11 shrink-0 place-items-center rounded-xl transition active:scale-95 disabled:opacity-30">
-            {added ? <Check className="size-5" /> : <Plus className="size-5" />}
-          </button>
+          <BotaoAdicionar p={p} added={added} esgotado={disponivel === 0} disabled={bloqueado} onClick={onAdd} className="mt-2 w-full" />
         </div>
       </div>
     </article>
