@@ -10,7 +10,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useCart, useCatalog, stockState } from '../../lib/store'
 import { brl } from '../../lib/format'
 import { ProductVisual, ICONS } from '../../components/ProductVisual'
-import { useProporcao } from '../../lib/proporcao'
+import { PROPORCAO_PADRAO, useProporcao } from '../../lib/proporcao'
 import { FotoFundida, FotoInteira } from '../../components/FotoInteira'
 import { Button, Empty, Sheet, Spinner, cx, toast } from '../../components/ui'
 import { TiltCard } from '../../components/fx'
@@ -210,9 +210,18 @@ const semQuebra = (nome: string) => nome.replace(/(\d) (?=\p{L})/gu, '$1\u00a0')
 
 /** "Marca — 4 ampolas de 15 mg": marca em destaque na 1ª linha e a quantidade embaixo. Nome sem traço aparece normal. */
 function NomeProduto({ nome }: { nome: string }) {
-  const m = nome.match(/^(.+?)\s+[—–-]\s+(.+)$/)
+  // com ou sem traço: "TG — 4 ampolas de 15 mg" e "R.T 4 Ampolas de 120MG" ficam iguais
+  const m = nome.match(/^(.+?)\s+[—–-]\s+(.+)$/) ?? nome.match(/^(.+?)\s+(\d+\s+ampolas?\b.*)$/i)
   if (!m) return <>{semQuebra(nome)}</>
   return <>{semQuebra(m[1])}<span className="sr-only"> — </span><span className="mt-0.5 block text-[.86em] font-medium text-white/85">{semQuebra(m[2])}</span></>
+}
+
+const palavras = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/(\d)(?=[a-z])/g, '$1 ').match(/[a-z0-9]+/g) ?? []
+const ENCHIMENTO = new Set(['oferta', 'referente', 'caixa', 'com', 'a', 'de', 'da', 'do', 'e'])
+/** A apresentação só aparece no card quando acrescenta algo ao nome ("Caixa com 4 ampolas de 15 mg" repete "TG — 4 ampolas de 15 mg"). */
+function apresentacaoNova(p: Product) {
+  const nome = new Set(palavras(p.nome))
+  return palavras(p.apresentacao ?? '').some((w) => !nome.has(w) && !ENCHIMENTO.has(w))
 }
 
 /** Botão de compra, igual em todos os cards. */
@@ -247,7 +256,7 @@ function CardDestaque({ p, posicao, icon, catName, reservations, onDetails }: Ca
         <div className="min-w-0 flex-1 p-3 pl-4 sm:p-5">
           {catName && <span className="block break-words text-[10px] uppercase leading-tight tracking-[0.08em] text-cyan-300 sm:text-[11px] sm:tracking-[0.12em]">{catName}</span>}
           <Link to={`/p/${p.slug}`} className="mt-1.5 block text-balance break-words text-[15px] font-bold leading-snug transition hover:text-cyan-200 sm:mt-2 sm:text-xl"><NomeProduto nome={p.nome} /></Link>
-          {p.apresentacao && <span className="mt-1 block text-xs text-white/70">{p.apresentacao}</span>}
+          {apresentacaoNova(p) && <span className="mt-1 block text-xs text-white/70">{p.apresentacao}</span>}
           <div className="mt-2 flex flex-col items-start gap-1.5"><StockTag product={p} reservations={reservations} /><PriceTier p={p} /></div>
         </div>
       </div>
@@ -263,23 +272,24 @@ function CardDestaque({ p, posicao, icon, catName, reservations, onDetails }: Ca
 
 const MOLDURA = ['ring-white/10', 'ring-cyan-300/60', 'ring-slate-300/45', 'ring-orange-400/45']
 
-/** O espaço da foto assume o formato dela. Na mesma fileira vale a foto mais alta (subgrid), para nomes e preços continuarem alinhados. */
+/** Foto sempre no mesmo espaço (4:3, o formato da maioria): todos os cards ficam iguais, sem vazio embaixo da foto.
+ *  Foto em pé aparece inteira, centralizada, com os lados preenchidos por ela mesma desfocada. */
 function ProductCard({ p, posicao, icon, reservations, onDetails }: CardProps) {
   const { added, disponivel, bloqueado, onAdd } = useBotao(p, reservations)
-  const { proporcao, medir } = useProporcao(p)
+  const esgotado = stockState(p, reservations).kind === 'esgotado'   // o botão já diz "Esgotado"
   return (
     <article className={cx('relative row-span-2 grid grid-cols-[minmax(0,1fr)] grid-rows-subgrid gap-y-0 overflow-hidden rounded-3xl bg-[#140b1d] ring-1', MOLDURA[posicao])}>
-      <button onClick={onDetails} onLoadCapture={medir} className="relative block w-full overflow-hidden" aria-label={`Ver detalhes de ${p.nome}${posicao ? `, ${posicao}º lugar` : ''}`}>
-        <span aria-hidden="true" className="block w-full" style={{ aspectRatio: proporcao }} />
-        <FotoInteira p={p} icon={icon} topo />
+      <button onClick={onDetails} className="relative block w-full overflow-hidden" aria-label={`Ver detalhes de ${p.nome}${posicao ? `, ${posicao}º lugar` : ''}`}>
+        <span aria-hidden="true" className="block w-full" style={{ aspectRatio: PROPORCAO_PADRAO }} />
+        <FotoInteira p={p} icon={icon} />
         {disponivel === 0 && <span className="absolute inset-0 bg-black/45 backdrop-grayscale" />}
         {/* pendurada na borda de cima, no canto esquerdo da foto; o texto fica com a largura toda */}
         <Medalha posicao={posicao} className="absolute left-1.5 top-0 h-auto w-8 min-[380px]:w-9 sm:left-2.5 sm:w-12" />
       </button>
       <div className="flex flex-col p-3 sm:p-4">
         <Link to={`/p/${p.slug}`} className="block text-balance break-words text-[13px] font-semibold leading-snug transition hover:text-cyan-200 sm:text-[15px]"><NomeProduto nome={p.nome} /></Link>
-        {p.apresentacao && <span className="mt-1 block text-[11px] leading-tight text-white/60 sm:text-xs">{p.apresentacao}</span>}
-        <div className="mt-2 flex flex-col items-start gap-1.5 empty:hidden"><StockTag product={p} reservations={reservations} /><PriceTier p={p} /></div>
+        {apresentacaoNova(p) && <span className="mt-1 block text-[11px] leading-tight text-white/60 sm:text-xs">{p.apresentacao}</span>}
+        <div className="mt-2 flex flex-col items-start gap-1.5 empty:hidden">{!esgotado && <StockTag product={p} reservations={reservations} />}<PriceTier p={p} /></div>
         <div className="mt-auto pt-3">
           <div className="border-t border-white/10 pt-3">
             <span className="block whitespace-nowrap font-display text-xl font-bold leading-none text-gold sm:text-2xl">{brl(p.preco_venda)}</span>
