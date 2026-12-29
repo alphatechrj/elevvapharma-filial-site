@@ -1,51 +1,7 @@
-// Efeitos visuais da marca: poeira dourada, cartões com profundidade, ornamentos e faixa animada.
+// Efeitos visuais da marca: cartões com profundidade, ornamentos e faixa animada.
 import { motion } from 'framer-motion'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { cx } from './ui'
-
-const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-/** Partículas douradas e roxas subindo devagar (canvas leve, pausa em aba oculta). */
-export function GoldDust({ density = 0.00009 }: { density?: number }) {
-  const ref = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    if (reduced()) return
-    const c = ref.current!, ctx = c.getContext('2d')!
-    let w = 0, h = 0, raf = 0
-    type P = { x: number; y: number; r: number; vy: number; vx: number; a: number; t: number; gold: boolean }
-    let ps: P[] = []
-    const dpr = Math.min(2, window.devicePixelRatio || 1)
-    const resize = () => {
-      w = c.clientWidth; h = c.clientHeight
-      c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      const n = Math.min(140, Math.round(w * h * density))
-      ps = Array.from({ length: n }, () => spawn(true))
-    }
-    const spawn = (anywhere = false): P => ({
-      x: Math.random() * w, y: anywhere ? Math.random() * h : h + 10, r: Math.random() * 1.6 + 0.3,
-      vy: -(Math.random() * 0.25 + 0.05), vx: (Math.random() - 0.5) * 0.12, a: Math.random() * 0.6 + 0.2,
-      t: Math.random() * Math.PI * 2, gold: Math.random() < 0.75,
-    })
-    const tick = () => {
-      ctx.clearRect(0, 0, w, h)
-      for (const p of ps) {
-        p.y += p.vy; p.x += p.vx + Math.sin((p.t += 0.01)) * 0.08
-        if (p.y < -10) Object.assign(p, spawn())
-        const tw = 0.6 + Math.sin(p.t * 3) * 0.4
-        ctx.beginPath()
-        ctx.fillStyle = p.gold ? `rgba(245,205,107,${p.a * tw})` : `rgba(190,130,255,${p.a * tw})`
-        ctx.shadowBlur = 8; ctx.shadowColor = p.gold ? 'rgba(245,205,107,.8)' : 'rgba(170,90,255,.8)'
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill()
-      }
-      raf = requestAnimationFrame(tick)
-    }
-    const vis = () => { cancelAnimationFrame(raf); if (!document.hidden) raf = requestAnimationFrame(tick) }
-    resize(); tick()
-    window.addEventListener('resize', resize); document.addEventListener('visibilitychange', vis)
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); document.removeEventListener('visibilitychange', vis) }
-  }, [density])
-  return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 z-[-1] h-full w-full" />
-}
 
 /** Cartão da vitrine: sem inclinação 3D nem molas (deixavam a página pesada); o contorno dourado continua. */
 export function TiltCard({ children, className }: { children: ReactNode; className?: string; max?: number }) {

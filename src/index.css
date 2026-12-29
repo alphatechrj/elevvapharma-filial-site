@@ -51,47 +51,13 @@ body {
   overscroll-behavior-y: none;
 }
 
-/* fundo futurista: grade + brilhos */
-.bg-cyber {
-  position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background:
-    radial-gradient(60rem 30rem at 85% -10%, rgba(155, 48, 255, .28), transparent 60%),
-    radial-gradient(50rem 30rem at -10% 25%, rgba(192, 38, 211, .16), transparent 60%),
-    radial-gradient(40rem 26rem at 50% 110%, rgba(233, 185, 73, .10), transparent 60%),
-    var(--color-ink);
-}
-/* véus de fumaça roxa + poeira dourada, como na marca */
-.bg-cyber::before {
-  content: ""; position: absolute; inset: -20%;
-  background:
-    conic-gradient(from 200deg at 30% 40%, transparent 0 60%, rgba(155,48,255,.10) 70%, transparent 80%),
-    conic-gradient(from 20deg at 75% 70%, transparent 0 55%, rgba(192,38,211,.08) 65%, transparent 78%);
-  filter: blur(40px);
-  animation: veil 28s ease-in-out infinite alternate;
-}
-.bg-cyber::after {
-  content: ""; position: absolute; inset: 0;
-  background-image:
-    radial-gradient(1.5px 1.5px at 20% 30%, rgba(245,205,107,.7), transparent),
-    radial-gradient(1px 1px at 70% 20%, rgba(245,205,107,.6), transparent),
-    radial-gradient(1.5px 1.5px at 85% 60%, rgba(245,205,107,.5), transparent),
-    radial-gradient(1px 1px at 40% 80%, rgba(245,205,107,.5), transparent),
-    radial-gradient(1px 1px at 10% 70%, rgba(201,155,255,.6), transparent),
-    radial-gradient(1.5px 1.5px at 60% 50%, rgba(201,155,255,.4), transparent);
-  background-size: 420px 420px;
-  animation: dust 40s linear infinite;
-  opacity: .8;
-}
-/* painel: mesmo fundo, sem movimento (o desfoque dos cartões não precisa ser recalculado a cada quadro) */
-.bg-parado::before, .bg-parado::after { animation: none; }
-@keyframes veil { to { transform: rotate(12deg) scale(1.1); } }
-@keyframes dust { to { background-position: 0 -420px; } }
+/* camada do fundo: presa na tela e sem animação (a arte vem de .bg-loja) */
+.bg-cyber { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
 
 /* site e telas da equipe: arte roxa e dourada com DNA e moléculas */
 .bg-loja {
   background: url(/fundo-loja.webp) center / cover no-repeat, var(--color-ink);
 }
-.bg-loja::before, .bg-loja::after { display: none; }
 /* loja: sem animações em loop (bordas girando, brilhos passando, anéis do logo, ícones sem foto girando) — página mais leve */
 .bg-loja ~ * .shine::before, .bg-loja ~ * .border-glow::before, .bg-loja ~ * .shimmer,
 .bg-loja ~ * .orbit-1, .bg-loja ~ * .orbit-2, .bg-loja ~ * .anel-girando { animation: none; }
@@ -99,7 +65,7 @@ body {
 .bg-loja ~ *, .bg-loja ~ * *, .bg-loja ~ * *::before, .bg-loja ~ * *::after { -webkit-backdrop-filter: none; backdrop-filter: none; }
 .bg-loja ~ * .glass { background: rgba(20, 12, 27, .55); }
 /* telas da equipe: cartões e menu lateral quase opacos, para tabelas e números continuarem fáceis de ler */
-.bg-parado::after { display: block; content: ""; position: absolute; inset: 0; background: rgba(8, 3, 12, .55); opacity: 1; }
+.bg-parado::after { content: ""; position: absolute; inset: 0; background: rgba(8, 3, 12, .55); }
 .bg-parado ~ * .glass { background: rgba(20, 12, 27, .88); }
 .bg-parado ~ * aside { background: rgba(18, 8, 24, .9); }
 /* computador e telas deitadas: versão horizontal da mesma arte */
