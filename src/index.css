@@ -134,8 +134,10 @@ body {
 /* topo da loja */
 .topo-faixa { transition: background .25s, box-shadow .25s; padding-inline: 16px; }
 .topo-faixa::after { content: ""; position: absolute; inset: auto 0 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(233,185,73,.75) 30%, rgba(155,48,255,.75) 75%, transparent); opacity: .55; transition: opacity .25s; }
-/* a sombra sem desfoque leva a cor até as bordas da tela sem criar rolagem lateral */
-.topo-faixa.topo-rolou { background: #11081a; box-shadow: 0 0 0 100vmax #11081a; clip-path: inset(0 -100vmax); }
+/* a sombra sem desfoque leva a cor até as bordas da tela sem criar rolagem lateral. Tamanho e recorte são fixos e só a cor
+   muda: se o recorte saísse ao voltar ao topo, a sombra cobriria a tela inteira por um instante (a página piscava) */
+.topo-faixa { box-shadow: 0 0 0 100vmax transparent; clip-path: inset(0 -100vmax); }
+.topo-faixa.topo-rolou { background: #11081a; box-shadow: 0 0 0 100vmax #11081a; }
 .topo-faixa.topo-rolou::after { opacity: 1; }
 .rodape-loja { background: rgba(10,5,16,.6); box-shadow: 0 0 28px 24px rgba(10,5,16,.6); }
 .glow-ring { box-shadow: 0 0 0 1px rgba(233, 185, 73, .45), 0 0 24px -4px rgba(233, 185, 73, .5); }

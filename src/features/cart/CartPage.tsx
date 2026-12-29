@@ -83,7 +83,7 @@ export function CartPage() {
         </div>
         {/* o cliente vê o frete dos itens do carrinho sem precisar preencher o pedido */}
         <section aria-label="Calcular frete" className="mt-4 border-t border-white/10 pt-4">
-          <CalcularFrete linha rotulo="Calcular frete pelo CEP" itens={rows.map(({ l }) => ({ product_id: l.product_id, qtd: l.qtd }))} />
+          <CalcularFrete automatico rotulo="Calcular frete pelo CEP" itens={rows.map(({ l }) => ({ product_id: l.product_id, qtd: l.qtd }))} />
         </section>
         <Button size="lg" className="mt-4 w-full shine" disabled={problems.length > 0} onClick={() => nav('/checkout')}>Finalizar pedido</Button>
         {problems.length > 0 && <p className="mt-2 text-center text-xs text-rose-300">Ajuste as quantidades indisponíveis para continuar.</p>}
