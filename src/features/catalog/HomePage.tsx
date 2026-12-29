@@ -1,3 +1,4 @@
+import { voarParaSacola, type Destino } from '../../lib/voarParaSacola'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Check, Search, ShoppingBag, X, Flame, Lock } from 'lucide-react'
@@ -194,7 +195,7 @@ function useAdd(p: Product, reservations: Reservation[]) {
   const add = useCart((s) => s.add)
   const inCart = useCart((s) => s.lines.find((l) => l.product_id === p.id)?.qtd ?? 0)
   const st = stockState(p, reservations)
-  return { canAdd: st.disponivel > inCart, add: () => { add(p.id, 1, st.disponivel); toast.ok(`${p.nome} no carrinho`) }, disponivel: st.disponivel }
+  return { canAdd: st.disponivel > inCart, add: () => { add(p.id, 1, st.disponivel)}, disponivel: st.disponivel }
 }
 
 type CardProps = { p: Product; posicao: number; icon?: string; catName?: string; reservations: Reservation[]; onDetails: () => void }
@@ -235,10 +236,11 @@ function AvisoEstoque({ p, reservations, className }: { p: Product; reservations
   )
 }
 
+const AN = (new URLSearchParams(location.search).get('an') ?? 'topo') as Destino
 /** Botão de compra, igual em todos os cards. */
 function BotaoAdicionar({ p, added, esgotado, className, ...rest }: { p: Product; added: boolean; esgotado: boolean; disabled: boolean; onClick: () => void; className?: string }) {
   return (
-    <button {...rest} aria-label={`Adicionar ${p.nome} ao carrinho`}
+    <button {...rest} onClick={(e) => { const b = e.currentTarget; rest.onClick(); requestAnimationFrame(() => requestAnimationFrame(() => voarParaSacola(b, AN))) }} aria-label={`Adicionar ${p.nome} ao carrinho`}
       className={cx('relative flex h-11 items-center justify-center gap-1.5 rounded-full text-sm font-bold transition active:scale-[.97]',
         esgotado ? 'bg-[#1a0f24]/80 text-white/70 ring-1 ring-inset ring-white/15' : 'btn-ouro cta-brilho cta-reflexo disabled:opacity-40', className)}>
       {added ? <><Check className="size-[18px]" strokeWidth={2.75} aria-hidden="true" /> Adicionado</> : esgotado ? 'Esgotado'
