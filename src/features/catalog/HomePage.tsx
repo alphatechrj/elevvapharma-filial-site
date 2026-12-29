@@ -236,7 +236,7 @@ function Hero({ ct }: { ct: SiteContent }) {
         <motion.div style={{ x: orbX, y: orbY }} className="order-first mx-auto md:order-last md:block">
           {/* a logo aparece já visível (sem começar transparente): só um leve crescimento */}
           <motion.div
-            className="relative size-44 sm:size-72">
+            className={cx('relative size-44 sm:size-72', ct.hero_selo.trim() && 'mb-9 sm:mb-16')}>
             <div className="orbit orbit-3" />
             <div className="orbit orbit-2"><span className="orbit-dot" /></div>
             <div className="orbit orbit-1"><span className="orbit-dot" /></div>
@@ -246,16 +246,16 @@ function Hero({ ct }: { ct: SiteContent }) {
               // enquanto a imagem grande baixa, o círculo já mostra a logo pequena (a mesma do cabeçalho, já carregada)
               style={{ backgroundImage: 'url(/elevva-512.webp)', backgroundSize: 'cover', backgroundPosition: 'center' }}
               className="relative size-full rounded-full object-cover gold-ring" />
+            {/* selo: plaquinha centrada na base do anel externo da logo (o fundo sólido esconde a linha do anel atrás do texto) */}
+            {ct.hero_selo.trim() && (
+              <p className="absolute left-1/2 top-[120%] w-max max-w-[17rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#120818] px-4 py-1.5 text-center text-[11px] font-medium tracking-[0.16em] text-cyan-200 ring-1 ring-cyan-400/50 sm:max-w-[22rem]">
+                {ct.hero_selo}
+              </p>
+            )}
           </motion.div>
         </motion.div>
 
         <div className="text-center md:text-left">
-          {ct.hero_selo.trim() && (
-          <motion.p {...entra(0)}
-            className="mb-4 inline-flex items-center rounded-full bg-white/[.04] px-3 py-1.5 text-[11px] tracking-[0.2em] text-cyan-200 ring-1 ring-cyan-400/30 backdrop-blur">
-            {ct.hero_selo}
-          </motion.p>
-          )}
           <h1 className="font-display text-[2.4rem] font-bold leading-[1.05] sm:text-6xl lg:text-7xl">
             {inicio.map((w, i) => <Word key={'i' + i}>{w}</Word>)}
             {ct.hero_titulo_destaque && <Word className="shimmer">{ct.hero_titulo_destaque}</Word>}
