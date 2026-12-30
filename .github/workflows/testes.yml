@@ -1,0 +1,44 @@
+# Testes automáticos da filial a cada envio para o main. Avisa por e-mail se falhar; quem publica o site é a Vercel.
+name: testes
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tipos (site e backend)
+        run: npm run typecheck
+      - name: Testes do backend (Convex em memória)
+        run: npm test
+      - name: Testes de unidade
+        run: npm run test:unit
+      - name: Instalar navegador de teste
+        run: |
+          npm install --no-save playwright axe-core
+          npx playwright install --with-deps chromium
+      - name: Jornadas principais no navegador (loja, pedido, frete, Rifinha, Lista, painel)
+        env:
+          E2E_OUT: ${{ runner.temp }}/elevva-e2e
+        run: bash tests/e2e/rodar.sh site-publico pedido-completo frete jornadas painel-abre rifinha-reserva rifinha-pagos rifinha-quantidade rifinha-sorteador sorteio-qa parcelamento centros
+      - name: Guardar telas e saídas se falhar
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: saidas-dos-testes
+          path: ${{ runner.temp }}/elevva-e2e
+          retention-days: 7

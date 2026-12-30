@@ -1,0 +1,53 @@
+# Backup diário do Convex da FILIAL (projeto elevva-pharma-filial, confident-peccary-119): dados + fotos, guardado por 30 dias.
+# Para ligar, nesta ordem:
+#   1. Deixe este repositório PRIVADO. O backup tem nome, telefone e endereço de clientes, e em repositório público qualquer
+#      pessoa com conta no GitHub baixaria o arquivo. Enquanto for público, este arquivo não faz backup nenhum.
+#   2. No Convex da FILIAL, gere uma chave de produção com permissão de backup e cadastre em
+#      GitHub > Settings > Secrets and variables > Actions > New repository secret, com o nome CONVEX_BACKUP_KEY.
+#      Nunca use a chave da matriz.
+# Para restaurar: baixe o artefato e rode `npx convex import --prod --replace-all backup-AAAA-MM-DD.zip`.
+name: backup-diario
+on:
+  schedule:
+    - cron: '23 6 * * *'   # 03:23 em Brasília
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Conferir se o repositório é privado
+        id: repo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PRIVADO=$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)
+          echo "privado=$PRIVADO" >> "$GITHUB_OUTPUT"
+          [ "$PRIVADO" = true ] || echo "::warning::Repositório público: nenhum backup foi feito, para não expor dados de clientes"
+      - uses: actions/checkout@v4
+        if: steps.repo.outputs.privado == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.repo.outputs.privado == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+        if: steps.repo.outputs.privado == 'true'
+      - name: Exportar dados e fotos do Convex
+        if: steps.repo.outputs.privado == 'true'
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_BACKUP_KEY }}
+        run: |
+          if [ -z "$CONVEX_DEPLOY_KEY" ]; then echo "::error::Falta o secret CONVEX_BACKUP_KEY (veja o topo deste arquivo)"; exit 1; fi
+          case "$CONVEX_DEPLOY_KEY" in *confident-peccary-119*) ;; *) echo "::error::Esta chave não é do Convex da filial"; exit 1;; esac
+          STAMP=$(date -u +%Y-%m-%d)
+          npx convex export --include-file-storage --path "backup-$STAMP.zip"
+          ls -lh "backup-$STAMP.zip"
+      - uses: actions/upload-artifact@v4
+        if: steps.repo.outputs.privado == 'true'
+        with:
+          name: backup-${{ github.run_id }}
+          path: backup-*.zip
+          retention-days: 30
