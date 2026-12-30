@@ -1,6 +1,6 @@
 {
   "framework": "vite",
-  "buildCommand": "npx convex deploy --cmd 'VITE_CONVEX_SITE_URL=/api npm run build'",
+  "buildCommand": "npx convex deploy --cmd 'PRERENDER_OBRIGATORIO=1 VITE_CONVEX_SITE_URL=/api npm run build'",
   "outputDirectory": "dist",
   "images": {
     "sizes": [
@@ -56,10 +56,10 @@
       "source": "/painel/(.*)",
       "destination": "/painel.html"
     },
-    {
-      "source": "/((?!api/).*)",
-      "destination": "/index.html"
-    }
+    { "source": "/(carrinho|checkout)", "destination": "/app.html" },
+    { "source": "/(pedido|f|p|c)/:chave", "destination": "/app.html" },
+    { "source": "/(rifinha|rifa|rifas|rifinhas|sorteio|sorteios|lista|listamisteriosa|lista-misteriosa)", "destination": "/app.html" },
+    { "source": "/(rifinha-admin|sorteio-admin)", "destination": "/app.html" }
   ],
   "headers": [
     {
@@ -83,7 +83,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud https://*.convex.site https://viacep.com.br https://brasilapi.com.br https://nominatim.openstreetmap.org; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; upgrade-insecure-requests"
+          "value": "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://confident-peccary-119.convex.cloud wss://confident-peccary-119.convex.cloud https://viacep.com.br https://brasilapi.com.br https://nominatim.openstreetmap.org; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; upgrade-insecure-requests"
         }
       ]
     },

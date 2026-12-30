@@ -112,9 +112,10 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
   )
 }
 
-export function Spinner({ label }: { label?: string }) {
+/** `tela`: ocupa a tela toda, para o rodapé não aparecer e depois "pular" quando os produtos chegam. */
+export function Spinner({ label, tela }: { label?: string; tela?: boolean }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 py-16 text-white/50">
+    <div className={cx('flex flex-col items-center gap-3 py-16 text-white/50', tela ? 'min-h-[100svh] justify-start pt-24' : 'justify-center')}>
       <div className="size-10 animate-spin rounded-full border-2 border-white/10 border-t-cyan-400" />
       {label && <span className="text-sm">{label}</span>}
     </div>

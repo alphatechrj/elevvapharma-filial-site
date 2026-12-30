@@ -31,7 +31,7 @@ export function ProductPage() {
   useTitulo(nome ? tituloDe(nome) : loaded ? `Produto não encontrado | ${NOME_LOJA}` : null)
   useNaoIndexar(loaded && !nome)
 
-  if (!loaded) return <Spinner />
+  if (!loaded) return <Spinner tela />
   const p = products.find((x) => x.slug === slug)
   if (!p) return <Empty title="Produto não encontrado"><Link to="/" className="text-cyan-300 underline">Voltar ao catálogo</Link></Empty>
   const cat = categories.find((c) => c.id === p.category_id)

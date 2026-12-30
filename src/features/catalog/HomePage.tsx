@@ -100,7 +100,7 @@ export function HomePage() {
   const folgaDestaque = recortes[1] || recortes[2] ? 'max-md:mb-[7.5%]' : undefined
   const offers = useMemo(() => buildOffers(products, categories), [products, categories])
 
-  if (!loaded) return <Spinner label="Carregando catálogo…" />
+  if (!loaded) return <Spinner tela label="Carregando catálogo…" />
   if (error) return <Empty title="Não foi possível carregar o catálogo">{error}</Empty>
   const catOf = (p: Product | null) => categories.find((c) => c.id === p?.category_id)
 

@@ -71,6 +71,11 @@ const trilha = (itens) => ({ '@type': 'BreadcrumbList', itemListElement: itens.m
 const colecao = (name, caminho, itens) => ({ '@type': 'CollectionPage', name, url: SITE + caminho, inLanguage: 'pt-BR',
   mainEntity: { '@type': 'ItemList', numberOfItems: itens.length, itemListElement: itens.map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: p.nome, url: `${SITE}/p/${so(p.slug)}/` })) } })
 
+// app.html: a loja para os endereços que só existem no React (carrinho, pedido…; lista em vercel.json > rewrites).
+// 404.html: a Vercel entrega com status 404 em qualquer outro endereço, e o React mostra "Página não encontrada".
+// Gravados antes de falar com o Convex: sem eles, essas páginas não abririam.
+for (const f of ['app.html', '404.html']) writeFileSync(join(DIST, f), readFileSync(join(DIST, 'index.html'), 'utf8'))
+
 const base = convexUrl()
 // PRERENDER_OBRIGATORIO=1 (deploy automático): se faltar dado, o build FALHA em vez de publicar páginas genéricas por cima das boas
 const falhou = (msg) => { console.warn('prerender: ' + msg + (process.env.PRERENDER_OBRIGATORIO ? '' : '; mantendo as páginas genéricas.')); process.exit(process.env.PRERENDER_OBRIGATORIO ? 1 : 0) }
@@ -94,7 +99,16 @@ const grava = (caminho, html) => {
   writeFileSync(join(dir, 'index.html'), html)
 }
 
-// home (sobrescreve dist/index.html: continua sendo o fallback do site)
+// a 1ª foto da vitrine é o que mais demora a aparecer na home: este aviso faz o navegador buscá-la junto com o HTML, sem esperar o
+// JavaScript e o Convex. Tamanhos iguais aos de srcSetFoto (src/lib/imagem.ts) e `sizes` igual ao de ProductVisual; a ordem é a da
+// vitrine (HomePage: ordemDaLoja, com estoque). Se a ordem mudar depois, só se perde o adiantamento.
+const primeiro = [...produtos].sort((a, b) => a.ordem - b.ordem || Number(b.destaque) - Number(a.destaque) || a.nome.localeCompare(b.nome, 'pt-BR')).find((p) => p.estoque > 0)
+const foto = primeiro?.images?.[0]?.url
+const avisoFoto = foto?.startsWith(base.replace(/\/$/, '') + '/api/storage/')
+  ? `<link rel="preload" as="image" fetchpriority="high" imagesizes="(max-width: 640px) 50vw, 320px" imagesrcset="${[256, 384, 640, 828, 1080, 1200]
+    .map((w) => `/_vercel/image?url=${encodeURIComponent(foto)}&amp;w=${w}&amp;q=88 ${w}w`).join(', ')}" />` : ''
+
+// home (sobrescreve dist/index.html)
 writeFileSync(join(DIST, 'index.html'), pagina(modelo, {
   titulo: `${NOME} | Envio para todo o Brasil`,
   descricao: 'Catálogo Elevva Pharma Rio. Pedido online, Pix ou cartão e envio para todo o Brasil.',
@@ -103,7 +117,7 @@ writeFileSync(join(DIST, 'index.html'), pagina(modelo, {
     + (categorias.length ? `<nav><ul>${categorias.map((c) => `<li><a href="/c/${so(c.slug)}/">${esc(c.nome)}</a></li>`).join('')}</ul></nav>` : '')
     + lista(produtos) + '</main>',
   dados: colecao(NOME, '/', produtos),
-}))
+}).replace('</title>', () => `</title>\n    ${avisoFoto}`))
 
 // dinâmicas (rifinha e lista misteriosa): cada uma com o próprio cartão de prévia no WhatsApp/redes, separado da loja
 const dinamicas = [

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import handler from '../../api/[...path]'
 
@@ -100,5 +101,56 @@ describe('Vercel Edge Proxy /api/*', () => {
     expect(chamadas.map((c) => new URL(c.url).pathname)).toEqual(
       ['/loja/pedido', '/loja/pedido', '/loja/cliente', '/loja/cliente', '/loja/frete', '/loja/frete',
         '/rifinha/reservar', '/rifinha/reservar', '/sorteio/inscrever', '/sorteio/inscrever'])
+  })
+
+  describe('proteção contra robôs (Turnstile)', () => {
+    const ligar = (segredo: string, sucesso: boolean | 'fora') => {
+      vi.stubEnv('CONVEX_SITE', 'https://exemplo.convex.site'); vi.stubEnv('PROXY_SECRET', 'segredo-do-teste'); vi.stubEnv('TURNSTILE_SECRET', segredo)
+      const urls: string[] = []
+      vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+        urls.push(url)
+        if (!url.includes('siteverify')) return new Response('{"ok":true}')
+        if (sucesso === 'fora') throw new Error('rede')
+        return new Response(JSON.stringify({ success: sucesso }))
+      }))
+      return urls
+    }
+    const rotas = ['/loja/pedido', '/rifinha/reservar', '/sorteio/inscrever']
+    it('sem a chave cadastrada, nada muda para o cliente', async () => {
+      const urls = ligar('', false)
+      for (const c of rotas) expect((await handler(post('{}', {}, '/api' + c))).status).toBe(200)
+      expect(urls.some((u) => u.includes('siteverify'))).toBe(false)
+    })
+    it('com a chave, envio sem token não chega ao Convex; frete e consulta de cliente seguem livres', async () => {
+      const urls = ligar('s', true)
+      for (const c of rotas) expect((await handler(post('{}', {}, '/api' + c))).status).toBe(403)
+      expect((await handler(post('{}', {}, '/api/proxy?__caminho=/loja/pedido'))).status).toBe(403)
+      expect(urls).toHaveLength(0)
+      expect((await handler(post('{}', {}, '/api/loja/frete'))).status).toBe(200)
+    })
+    it('token bom passa, ruim é recusado, e Cloudflare fora do ar não trava a venda', async () => {
+      const com = () => handler(post('{}', { 'x-turnstile': 'tok' }, '/api/loja/pedido'))
+      ligar('s', true); expect((await com()).status).toBe(200)
+      ligar('s', false); expect((await com()).status).toBe(403)
+      ligar('s', 'fora'); expect((await com()).status).toBe(200)
+    })
+  })
+})
+
+describe('vercel.json', () => {
+  const v = JSON.parse(readFileSync('vercel.json', 'utf8')) as { rewrites: { source: string; destination: string }[]; headers: { source: string; headers: { key: string; value: string }[] }[] }
+  it('o navegador só pode falar com o Convex desta loja', () => {
+    const csp = v.headers[0].headers.find((h) => h.key === 'Content-Security-Policy')!.value.match(/connect-src ([^;]+)/)![1]
+    expect(csp).not.toContain('*.convex')
+    expect(csp.match(/[a-z]+-[a-z]+-\d+(?=\.convex)/g)).toEqual(['confident-peccary-119', 'confident-peccary-119'])
+  })
+  it('toda rota do App abre, e endereço que não existe não vira a loja com 200', () => {
+    const regras = v.rewrites.map((r) => new RegExp('^' + r.source.replace(/:\w+/g, '[^/]+') + '$'))
+    const abre = (c: string) => regras.some((r) => r.test(c))
+    const app = readFileSync('src/App.tsx', 'utf8'), pre = readFileSync('scripts/prerender.mjs', 'utf8')
+    const rotas = [...app.matchAll(/path="([^"*]+)"/g)].map((m) => m[1]).slice(0, [...app.matchAll(/path="([^"*]+)"/g)].findIndex((m) => m[1] === 'painel') + 1)
+    expect(rotas).toContain('carrinho')
+    for (const r of rotas) if (!pre.includes(`caminho: '${r}'`)) expect(abre('/' + r.replace(/:\w+/, 'x')), r).toBe(true)
+    for (const c of ['/nao-existe', '/.env', '/.git/config', '/assets/antigo-123.js', '/wp-admin/x']) expect(abre(c), c).toBe(false)
   })
 })
