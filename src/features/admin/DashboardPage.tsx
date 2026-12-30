@@ -11,7 +11,7 @@ import { Saudacao } from '../staff/Saudacao'
 import { totaisPeriodo } from './totaisPeriodo'
 import { useLeituras } from './useLeituras'
 import type { DashboardAcoes, DashboardService, DashboardStats, GoalProgress, Product, ProductReportRow, ReportSummary, SellerReportRow } from '../../lib/types'
-import { PeriodPicker, fmtDay, initialPeriod, type Period } from '../reports/parts'
+import { fmtDay, initialPeriod, type Period } from '../reports/parts'
 import { AreaChart, ChartCard, Donut, GoalRing, HBars, SERIES, Sparkline, short as shortReais } from './dashCharts'
 import { brl as brlReal } from '../../lib/format'
 
@@ -34,7 +34,7 @@ function fillDays(from: string, to: string, serie: ReportSummary['serie']) {
 
 /** Partes da tela, com o nome que aparece no aviso quando a leitura falha. */
 const PARTES = {
-  hoje: 'vendas de hoje', produtos: 'estoque', resumo: 'faturamento do período', mais: 'produtos mais vendidos', vendedores: 'vendas por vendedor',
+  hoje: 'vendas de hoje', produtos: 'estoque', resumo: 'faturamento em 30 dias', mais: 'produtos mais vendidos', vendedores: 'vendas por vendedor',
   atendimento: 'atendimento e envios', acoes: 'dinâmicas', metas: 'metas',
 }
 type Parte = keyof typeof PARTES
@@ -43,6 +43,7 @@ export function DashboardPage() {
   const [s, setS] = useState<DashboardStats | null>(null)
   const [products, setProducts] = useState<Product[] | null>(null)
   const [goals, setGoals] = useState<GoalProgress[] | null>(null)
+  // sempre os últimos 30 dias; para escolher outras datas, a tela de Relatórios
   const [period, setPeriod] = useState<Period>(() => initialPeriod('30d'))
   const [sum, setSum] = useState<ReportSummary | null>(null)
   const [top, setTop] = useState<ProductReportRow[] | null>(null)
@@ -56,6 +57,8 @@ export function DashboardPage() {
   const short = (v: number) => (oculto ? MASCARA : shortReais(v))
 
   const refresh = useCallback(() => {
+    // painel aberto de um dia para o outro: os 30 dias andam junto
+    setPeriod((p) => { const n = initialPeriod('30d'); return n.to === p.to ? p : n })
     ler('hoje', api.dashboard(), setS)
     ler('produtos', api.listProducts(true), setProducts)
     ler('metas', api.goalsProgress(true), setGoals)
@@ -119,7 +122,6 @@ export function DashboardPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <BotaoSaldo oculto={oculto} onClick={alternarSaldo} />
-          <PeriodPicker value={period} onChange={setPeriod} />
         </div>
       </div>
       {avisoFalha}
@@ -134,7 +136,7 @@ export function DashboardPage() {
           { n: s.produtos_sem_medidas ?? 0, label: 'produto(s) sem peso/medidas', to: '/painel/produtos', cls: 'bg-amber-400/15 text-amber-100 ring-amber-400/40' },
           { n: s.erros_frete_24h ?? 0, label: 'erro(s) de frete nas últimas 24 h', to: '/painel/erros-frete', cls: 'bg-white/5 text-white/80 ring-white/15' },
         ].filter((a) => a.n > 0) as { n: number | string; label: string; to: string; cls: string }[]
-        if ((svc?.diferenca_frete ?? 0) > 0) alerts.push({ n: brl(svc!.diferenca_frete), label: 'de frete pago pela loja no período (centro mais caro)', to: '/painel/pedidos', cls: 'bg-amber-400/10 text-amber-100 ring-amber-400/30' })
+        if ((svc?.diferenca_frete ?? 0) > 0) alerts.push({ n: brl(svc!.diferenca_frete), label: 'de frete pago pela loja em 30 dias (centro mais caro)', to: '/painel/pedidos', cls: 'bg-amber-400/10 text-amber-100 ring-amber-400/30' })
         return alerts.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {alerts.map((a) => (
@@ -162,9 +164,9 @@ export function DashboardPage() {
 
       {/* PERÍODO */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi icon={<Wallet />} label="Faturamento no período" value={ou(tot.faturamento)} tone="gold"
+        <Kpi icon={<Wallet />} label="Faturamento em 30 dias" value={ou(tot.faturamento)} tone="gold"
           spark={fatAcoes > 0 && tot.pedidos ? origem(brl(tot.pedidos.faturamento), brl(fatAcoes)) : <Sparkline values={days.map((d) => d.faturamento)} />} />
-        <Kpi icon={<TrendingUp />} label="Lucro no período" value={sum?.lucro != null ? brl(sum.lucro) : '—'} tone="violet"
+        <Kpi icon={<TrendingUp />} label="Lucro em 30 dias" value={sum?.lucro != null ? brl(sum.lucro) : '—'} tone="violet"
           spark={fatAcoes > 0
             ? <p className="text-[11px] text-white/55">Pedidos pagos e dinâmicas.</p>
             : <Sparkline values={days.map((d) => d.lucro ?? 0)} color={SERIES.violet} />} />
@@ -191,7 +193,7 @@ export function DashboardPage() {
             </div>
 
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-              <ChartCard title="Total geral no período">
+              <ChartCard title="Total geral em 30 dias">
                 <div className="mb-4">
                   <div className="font-display text-3xl font-bold text-gold">{ou(tot.faturamento)}</div>
                   <div className="text-xs text-white/45">site e WhatsApp (pagos) + dinâmicas</div>
@@ -202,7 +204,7 @@ export function DashboardPage() {
                 ]} />}
               </ChartCard>
               <ChartCard title="Dinâmicas por lista">
-                {acoes.por_grupo.length === 0 ? <p className="py-6 text-center text-sm text-white/40">Nenhuma ação confirmada no período.</p> : (
+                {acoes.por_grupo.length === 0 ? <p className="py-6 text-center text-sm text-white/40">Nenhuma ação confirmada nos últimos 30 dias.</p> : (
                   <Donut centerLabel="em ações" format={brl} centerFormat={short}
                     slices={acoes.por_grupo.map((g, i) => ({ label: `${g.grupo} · ${g.clientes} ${g.clientes === 1 ? 'nome' : 'nomes'} · ${g.itens} itens`, value: g.total, color: coresGrupo[i % coresGrupo.length] }))} />
                 )}
@@ -219,11 +221,11 @@ export function DashboardPage() {
 
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               <ChartCard title="Dinâmicas: produtos">
-                <HBars color={SERIES.violet} empty="Nenhuma ação confirmada no período."
+                <HBars color={SERIES.violet} empty="Nenhuma ação confirmada nos últimos 30 dias."
                   rows={acoes.por_produto.map((p) => ({ label: nomeCurto(p.produto), value: p.total, sub: `${p.un} un.` }))} />
               </ChartCard>
               <ChartCard title="Dinâmicas: clientes que mais compraram">
-                <HBars color={SERIES.teal} empty="Nenhuma ação confirmada no período."
+                <HBars color={SERIES.teal} empty="Nenhuma ação confirmada nos últimos 30 dias."
                   rows={acoes.top_clientes.map((c) => ({ label: c.cliente, value: c.total, sub: `${c.itens} ${c.itens === 1 ? 'item' : 'itens'}` }))} />
               </ChartCard>
             </div>
@@ -242,14 +244,14 @@ export function DashboardPage() {
           <Donut slices={slices} centerLabel="pedidos" />
         </ChartCard>
         <ChartCard title="Produtos mais vendidos">
-          <HBars color={SERIES.gold} empty={vazio(top, 'mais', 'Nenhuma venda no período.')}
+          <HBars color={SERIES.gold} empty={vazio(top, 'mais', 'Nenhuma venda nos últimos 30 dias.')}
             rows={(top ?? []).slice(0, 6).map((r) => ({ label: r.nome, value: r.faturamento, sub: `${r.qtd} un.` }))} />
         </ChartCard>
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <ChartCard title="Vendas por vendedor">
-          <HBars color={SERIES.violet} empty={vazio(sellers, 'vendedores', 'Nenhuma venda no período.')}
+          <HBars color={SERIES.violet} empty={vazio(sellers, 'vendedores', 'Nenhuma venda nos últimos 30 dias.')}
             rows={(sellers ?? []).slice(0, 6).map((r) => ({ label: r.nome, value: r.faturamento,
               sub: `site ${brl(r.faturamento_site ?? 0)} · WhatsApp/link ${brl(r.faturamento_outros ?? 0)} · ${r.pedidos} ${r.pedidos === 1 ? 'pedido' : 'pedidos'}` }))} />
         </ChartCard>
@@ -271,7 +273,7 @@ export function DashboardPage() {
       {/* ATENDIMENTO (Fase 2) */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <ChartCard title="Tempo até o 1º contato (site, horário comercial)">
-          <HBars color={SERIES.teal} empty={vazio(svc, 'atendimento', 'Nenhum pedido do site no período.')} format={(m) => fmtMin(m)}
+          <HBars color={SERIES.teal} empty={vazio(svc, 'atendimento', 'Nenhum pedido do site nos últimos 30 dias.')} format={(m) => fmtMin(m)}
             rows={(svc?.primeiro_contato ?? []).map((r) => ({
               label: r.responsavel, value: r.media_min ?? 0,
               sub: `${r.pedidos} ${r.pedidos === 1 ? 'pedido' : 'pedidos'}${r.sem_contato ? ` · ${r.sem_contato} sem contato` : ''}${r.media_min == null ? ' · sem contatos registrados' : ''}`,
@@ -286,7 +288,7 @@ export function DashboardPage() {
         </ChartCard>
       </div>
       <ChartCard title="Pedidos por centro de envio" right={<Link to="/painel/centros" className="text-xs text-cyan-300">Centros</Link>}>
-        <HBars color={SERIES.gold} empty={vazio(svc, 'atendimento', 'Nenhum pedido no período.')} format={(v) => `${v} ${v === 1 ? 'pedido' : 'pedidos'}`}
+        <HBars color={SERIES.gold} empty={vazio(svc, 'atendimento', 'Nenhum pedido nos últimos 30 dias.')} format={(v) => `${v} ${v === 1 ? 'pedido' : 'pedidos'}`}
           rows={(svc?.por_centro ?? []).map((c) => ({ label: c.centro, value: c.pedidos }))} />
       </ChartCard>
 
