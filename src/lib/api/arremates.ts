@@ -42,7 +42,9 @@ type Ped = Omit<AcaoPedido, 'itens'> & { custo_total: number; itens: (AcaoPedido
 const hojeSP = () => new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10)
 const unid = (n: number) => `${n} ${n === 1 ? 'unidade' : 'unidades'}`
 
-export function makeArrematesDemo(ehAdmin: () => boolean): ArrematesApi {
+export interface LinhaAcaoDemo { dia: string; qtd: number; receita: number; custo: number }
+/** `expor` recebe a leitura das vendas das dinâmicas, que o relatório da demonstração soma como o servidor faz. */
+export function makeArrematesDemo(ehAdmin: () => boolean, expor?: (linhas: () => LinhaAcaoDemo[]) => void): ArrematesApi {
   let seq = 0
   const uid = () => `d${++seq}-${Date.now().toString(36)}`
   const agora = () => new Date().toISOString()
@@ -121,6 +123,7 @@ export function makeArrematesDemo(ehAdmin: () => boolean): ArrematesApi {
     custo_unitario: 50, custo_total: 600, created_at: agora() })
   ds.push({ id: uid(), nome: 'Dinâmica de hoje', data: hojeSP(), status: 'aberta', created_at: agora() })
 
+  expor?.(() => peds.filter((p) => p.status !== 'cancelado').flatMap((p) => p.itens.map((i) => ({ dia: p.data, qtd: i.qtd, receita: i.valor, custo: i.custo }))))
   return {
     async resumo(from, to) {
       exigirAdm()

@@ -226,6 +226,8 @@ export interface Order {
   updated_at: string
   order_items: OrderItem[]
   order_status_history?: StatusHistory[]
+  /** Veio da lista (sem itens nem histórico): o detalhe abre com `getOrder` */
+  resumo?: boolean
 }
 
 export interface OrderLink {

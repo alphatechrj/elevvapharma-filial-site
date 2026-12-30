@@ -7,6 +7,7 @@ import { api } from '../../lib/api'
 import { brl, dateTime, digits, ENTREGA_LABEL, STATUS_LABEL, timeLeft } from '../../lib/format'
 import { Card, Empty, Select, Spinner, StatusBadge, cx, toast } from '../../components/ui'
 import { useMe } from './StaffLayout'
+import { Saudacao } from './Saudacao'
 import { OrderDetail } from './OrderDetail'
 import { proximoPasso } from './proximoPasso'
 import type { Channel, Delivery, Order, OrderStatus, Profile, ShippingCenter } from '../../lib/types'
@@ -58,8 +59,12 @@ export function OrdersPage() {
     api.listStaff().then(setStaff).catch(() => {})
     api.listCenters().then(setCenters).catch(() => {})
     const off = api.subscribeOrders(refresh)
-    const t = setInterval(refresh, 60_000)
-    return () => { off(); clearInterval(t) }
+    // a lista já se atualiza a cada mudança (subscribeOrders); esta releitura é só reserva (reservas que vencem),
+    // e não roda com a aba escondida (economia de leitura do banco)
+    const t = setInterval(() => { if (document.visibilityState === 'visible') refresh() }, 60_000)
+    const vis = () => { if (document.visibilityState === 'visible') refresh() }
+    document.addEventListener('visibilitychange', vis)
+    return () => { off(); clearInterval(t); document.removeEventListener('visibilitychange', vis) }
   }, [refresh])
 
   const mine = useCallback((o: Order) => o.responsavel_id === me.id || o.seller_id === me.id, [me.id])
@@ -84,7 +89,17 @@ export function OrdersPage() {
     return [...l].sort((a, b) => peso(b) - peso(a) || (semContato(a) && semContato(b) ? Date.parse(a.created_at) - Date.parse(b.created_at) : Date.parse(b.created_at) - Date.parse(a.created_at)))
   }, [orders, aba, mine, status, resp, centro, canal, modal, q])
 
-  const open = orders?.find((o) => o.id === openId) ?? null
+  // a lista vem sem itens e histórico: o pedido aberto é lido completo, e de novo quando muda
+  const resumoAberto = orders?.find((o) => o.id === openId) ?? null
+  const [detalhe, setDetalhe] = useState<Order | null>(null)
+  const [recarga, setRecarga] = useState(0)
+  useEffect(() => {
+    if (!openId) { setDetalhe(null); return }
+    let vivo = true
+    api.getOrder(openId).then((d) => { if (vivo) setDetalhe(d) }).catch((e) => { if (vivo) toast.err(e) })
+    return () => { vivo = false }
+  }, [openId, resumoAberto?.updated_at, recarga])
+  const open = detalhe && detalhe.id === openId ? detalhe : null
   const alertas = useMemo(() => {
     const base = (orders ?? []).filter((o) => aba !== 'meus' || mine(o))
     return { semResp: (orders ?? []).filter(semResponsavel).length, semContato: base.filter((o) => semContato(o) && !semResponsavel(o)).length, reserva: base.filter(reservaPerto).length }
@@ -96,7 +111,10 @@ export function OrdersPage() {
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-2xl">Pedidos</h1>
+        <div>
+          <p className="text-sm text-white/65"><Saudacao /></p>
+          <h1 className="font-display text-2xl">Pedidos</h1>
+        </div>
         <div className="flex rounded-xl bg-white/5 p-1 ring-1 ring-white/10">
           {(['aguardando', 'meus', 'todos'] as const).map((a) => (
             <button key={a} onClick={() => setAba(a)} className={cx('rounded-lg px-3 py-1.5 text-sm transition', aba === a ? 'btn-neon' : 'text-white/60')}>
@@ -212,7 +230,7 @@ export function OrdersPage() {
         </div>
       )}
 
-      <OrderDetail order={open} staff={staff} centers={centers} me={me} onClose={() => setParams({})} onChanged={refresh} />
+      <OrderDetail order={open} staff={staff} centers={centers} me={me} onClose={() => setParams({})} onChanged={() => { refresh(); setRecarga((n) => n + 1) }} />
     </div>
   )
 }

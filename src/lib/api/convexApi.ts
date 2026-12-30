@@ -188,7 +188,7 @@ export function createConvexApi(url: string, siteUrl: string): Api {
     },
 
     // ───── pedidos ─────
-    async listOrders() { return q(fn.pedidos.listar) },
+    async listOrders() { return q(fn.pedidos.listarLeve) },
     async getOrder(id) { return q(fn.pedidos.obter, { id }) },
     subscribeOrders(cb) {
       let primeira = true

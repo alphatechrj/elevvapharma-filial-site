@@ -1,7 +1,7 @@
 // MODO DEMONSTRAÇÃO: replica as regras do banco (estoque, reserva, permissões) no navegador.
 // Serve para testar tudo sem precisar do servidor (Convex). Dados ficam no localStorage deste aparelho.
 import type { Api } from './types'
-import { makeArrematesDemo } from './arremates'
+import { makeArrematesDemo, type LinhaAcaoDemo } from './arremates'
 import { makeParcelamentoDemo } from './parcelamento'
 import { makeSorteioDemo } from './sorteio'
 import { makeRifinhaDemo } from './rifinha'
@@ -211,10 +211,11 @@ const wait = <T>(v: T) => new Promise<T>((r) => setTimeout(() => r(structuredClo
 function deny(): never { throw new Error('Sem permissão') }
 
 export function createDemoApi(): Api {
+  let linhasAcoes: () => LinhaAcaoDemo[] = () => []
   iniciar()
   return {
     mode: 'demo',
-    arremates: makeArrematesDemo(isAdmin),
+    arremates: makeArrematesDemo(isAdmin, (f) => { linhasAcoes = f }),
     parcelamento: makeParcelamentoDemo(isAdmin, () => db.settings.max_parcelas, (n) => { db.settings.max_parcelas = n; save() }),
     sorteio: makeSorteioDemo(),
     rifinha: makeRifinhaDemo(),
@@ -728,14 +729,15 @@ export function createDemoApi(): Api {
     // ---------- Fase 2 ----------
     async reportSummary(from, to, sellerId) {
       const adm = isAdmin()
-      const ls = lines(scope(sellerId)).filter((l) => l.dia >= from && l.dia <= to)
+      const pedidos = lines(scope(sellerId))
+      const ls = [...pedidos, ...(scope(sellerId) ? [] : linhasAcoes().map((l) => ({ ...l, order_id: null })))].filter((l) => l.dia >= from && l.dia <= to)
       const serie = []
       for (let d = new Date(from + 'T12:00:00'); spDate(d.toISOString()) <= to; d = new Date(d.getTime() + 86400_000)) {
         const dia = spDate(d.toISOString()), dl = ls.filter((l) => l.dia === dia)
         serie.push({ dia, faturamento: r2(sum(dl, 'receita')), lucro: adm ? r2(sum(dl, 'receita') - sum(dl, 'custo')) : null })
       }
       return wait({
-        pedidos: new Set(ls.map((l) => l.order_id)).size, itens: sum(ls, 'qtd'), faturamento: r2(sum(ls, 'receita')),
+        pedidos: new Set(ls.filter((l) => l.order_id).map((l) => l.order_id)).size, itens: sum(ls, 'qtd'), faturamento: r2(sum(ls, 'receita')),
         custo: adm ? r2(sum(ls, 'custo')) : null, lucro: adm ? r2(sum(ls, 'receita') - sum(ls, 'custo')) : null, serie,
       })
     },

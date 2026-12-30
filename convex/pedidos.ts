@@ -58,12 +58,26 @@ async function comDetalhes(ctx: QueryCtx, o: Pedido) {
 
 // ───────────── leitura ─────────────
 
+async function visiveisPara(ctx: QueryCtx, eu: Doc<'profiles'>) {
+  const recentes = await ctx.db.query('orders').withIndex('por_criacao').order('desc').take(eu.role === 'admin' ? 500 : 2000)
+  return recentes.filter((o) => podeVer(eu, o)).slice(0, 500)
+}
+
+/** Lista da tela de Pedidos, sem itens nem histórico: o pedido aberto é lido com `obter`. */
+export const listarLeve = query({
+  args: {},
+  handler: async (ctx) => {
+    const eu = await exigirEquipe(ctx)
+    return (await visiveisPara(ctx, eu)).map((o) => ({ ...saida(o), order_items: [], order_status_history: [], resumo: true }))
+  },
+})
+
+/** Lista completa (itens e histórico de cada pedido): só para o assistente do painel, que precisa dos itens. */
 export const listar = query({
   args: {},
   handler: async (ctx) => {
     const eu = await exigirEquipe(ctx)
-    const recentes = await ctx.db.query('orders').withIndex('por_criacao').order('desc').take(eu.role === 'admin' ? 500 : 2000)
-    const visiveis = recentes.filter((o) => podeVer(eu, o)).slice(0, 500)
+    const visiveis = await visiveisPara(ctx, eu)
     const out = await Promise.all(visiveis.map((o) => comDetalhes(ctx, o)))
     // custo do item só para a ADM
     return eu.role === 'admin' ? out : out.map((o) => ({ ...o, order_items: o.order_items.map((i) => ({ ...i, custo_unit: undefined })) }))
