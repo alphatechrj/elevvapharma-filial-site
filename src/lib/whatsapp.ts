@@ -121,6 +121,8 @@ export function orderMessage(o: {
   enderecoSalvo?: string | null
   forma: PayMethod
   parcelas: number
+  /** Forma escolhida com o valor simulado (ex.: "3x de R$ 35,00 no cartão (total R$ 105,00)"); sem ela, só a forma */
+  pagamentoSimulado?: string | null
   vendedor: string | null
   entrega: Delivery
   km: number | null
@@ -150,7 +152,9 @@ export function orderMessage(o: {
     if (o.cliente.referencia) L.push(`Referência: ${o.cliente.referencia}`)
   }
   L.push('')
-  L.push(`💳 *Pagamento:* ${PAY_LABEL[o.forma]}${o.forma === 'credito' ? ` em ${o.parcelas}x (taxas da maquininha por conta do comprador)` : ''}`)
+  L.push(o.pagamentoSimulado
+    ? `💳 *Pagamento:* ${o.pagamentoSimulado}`
+    : `💳 *Pagamento:* ${PAY_LABEL[o.forma]}${o.forma === 'credito' ? ` em ${o.parcelas}x (taxas da maquininha por conta do comprador)` : ''}`)
   L.push(`🧑‍💼 *Vendedor:* ${o.vendedor ?? 'Não informado'}`)
   if (o.entrega === 'a_combinar') L.push('🚚 *Frete:* a combinar pelo WhatsApp')
   else if (o.entrega === 'motoboy') L.push(`🚚 *Frete:* Motoboy — a combinar${o.km != null ? ` (~${o.km} km)` : ''}`)

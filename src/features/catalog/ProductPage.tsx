@@ -11,6 +11,7 @@ import { Button, Empty, Spinner, cx, toast } from '../../components/ui'
 import { StockTag } from './StockTag'
 import { PriceTier } from './PriceTier'
 import { FreteProduto } from './FreteProduto'
+import { ParcelaLinha } from './ParcelaLinha'
 import { NOME_LOJA, useNaoIndexar, useTitulo, tituloDe } from '../../lib/usePagina'
 
 export function ProductPage() {
@@ -76,6 +77,7 @@ export function ProductPage() {
               <div aria-live="polite">
                 <div className="text-xs uppercase tracking-widest text-white/50">{qtdSel === 1 ? 'Preço' : `Total de ${qtdSel} ampolas`}</div>
                 <div className="font-display text-3xl font-bold text-gold">{brl(totalSel)}</div>
+                <ParcelaLinha valor={totalSel} className="mt-0.5 text-sm" />
                 <div className="text-sm text-white/60">{brl(precoPorUnidade(totalSel, qtdSel))} por ampola</div>
               </div>
 
@@ -106,7 +108,10 @@ export function ProductPage() {
             </>
           ) : (
             <>
-              <div className="font-display text-3xl font-bold text-gold">{brl(p.preco_venda)}</div>
+              <div>
+                <div className="font-display text-3xl font-bold text-gold">{brl(p.preco_venda)}</div>
+                <ParcelaLinha valor={p.preco_venda} className="mt-0.5 text-sm" />
+              </div>
               <PriceTier p={p} />
             </>
           )}

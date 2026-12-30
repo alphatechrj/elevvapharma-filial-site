@@ -10,6 +10,7 @@ import { Button, Card, Field, Input, Select, Spinner, Textarea, cx, toast } from
 import { PushCard } from './PushCard'
 import { NovoCicloCard } from './NovoCicloCard'
 import type { BusinessClosure, Settings } from '../../lib/types'
+import { ParcelamentoCard } from './ParcelamentoCard'
 
 const DIAS: [string, string][] = [['1', 'Segunda'], ['2', 'Terça'], ['3', 'Quarta'], ['4', 'Quinta'], ['5', 'Sexta'], ['6', 'Sábado'], ['7', 'Domingo']]
 
@@ -38,7 +39,7 @@ export function SettingsPage() {
     try {
       await api.saveSettings({
         nome_loja: s!.nome_loja, whatsapp_loja: digits(s!.whatsapp_loja), reserva_horas: Number(s!.reserva_horas),
-        max_parcelas: Number(s!.max_parcelas), resumo_diario_hora: Number(s!.resumo_diario_hora ?? 21),
+        resumo_diario_hora: Number(s!.resumo_diario_hora ?? 21),
         horario_comercial: horario, push_fora_horario: !!s!.push_fora_horario,
         lembrete_assumir_min: Math.min(240, Math.max(1, Math.floor(Number(s!.lembrete_assumir_min ?? 15)))),
         fator_rota: Number(s!.fator_rota ?? 1.3), cotacao_cache_min: Number(s!.cotacao_cache_min ?? 10),
@@ -66,8 +67,7 @@ export function SettingsPage() {
         <div className="grid grid-cols-2 gap-3">
           <Field label="Nome da loja" className="col-span-2"><Input value={s.nome_loja} onChange={(e) => up('nome_loja', e.target.value)} /></Field>
           <Field label="WhatsApp da loja" className="col-span-2" hint="Aparece no rodapé do site"><Input inputMode="tel" value={maskPhone(s.whatsapp_loja)} onChange={(e) => up('whatsapp_loja', digits(e.target.value))} /></Field>
-          <Field label="Reserva de estoque (horas)" hint="Contadas só no horário comercial"><Input inputMode="decimal" value={s.reserva_horas} onChange={(e) => up('reserva_horas', e.target.value)} /></Field>
-          <Field label="Máximo de parcelas"><Input inputMode="numeric" value={s.max_parcelas} onChange={(e) => up('max_parcelas', e.target.value)} /></Field>
+          <Field label="Reserva de estoque (horas)" className="col-span-2" hint="Contadas só no horário comercial"><Input inputMode="decimal" value={s.reserva_horas} onChange={(e) => up('reserva_horas', e.target.value)} /></Field>
           <Field label="Resumo do dia (push) às" className="col-span-2" hint="Todas as ADMs recebem o total do dia nesse horário">
             <Select value={s.resumo_diario_hora ?? 21} onChange={(e) => up('resumo_diario_hora', Number(e.target.value))}>
               {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}
@@ -161,6 +161,9 @@ export function SettingsPage() {
       </Section>
 
       <Button loading={busy} onClick={save}>Salvar configurações</Button>
+
+      {/* tem o próprio botão de salvar (com confirmação); o máximo de parcelas da loja fica aqui */}
+      <ParcelamentoCard />
 
       <NovoCicloCard />
 

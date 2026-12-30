@@ -21,6 +21,7 @@ import { PriceTier } from './PriceTier'
 import type { Category, Product, Reservation } from '../../lib/types'
 import { OfferCarousel, type Offer } from '@/components/ui/offer-carousel'
 import { FreteProduto } from './FreteProduto'
+import { ParcelaLinha } from './ParcelaLinha'
 
 /** Busca sem diferenciar maiúsculas nem acentos: "omega" encontra "Ômega". */
 const semAcento = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -276,6 +277,7 @@ function CardDestaque({ p, posicao, icon, catName, reservations, onDetails }: Ca
       <div className="mx-3 mt-auto flex items-center justify-between gap-3 border-t border-white/10 py-3 sm:mx-4 sm:py-4">
         <div className="min-w-0">
           <span className="block whitespace-nowrap font-display text-2xl font-bold leading-none text-gold sm:text-[28px]">{brl(p.preco_venda)}</span>
+          <ParcelaLinha curta valor={p.preco_venda} className="mt-0.5 text-[11px] leading-tight" />
           <LinhaAtacado p={p} />
         </div>
         <BotaoAdicionar p={p} added={added} esgotado={disponivel === 0} disabled={bloqueado} onClick={onAdd} className="w-[calc(50%-8px)] shrink-0" />
@@ -307,6 +309,7 @@ function ProductCard({ p, posicao, icon, reservations, onDetails }: CardProps) {
       <Link to={`/p/${p.slug}`} className="relative block break-words px-3 pt-3 text-[13px] font-semibold leading-snug transition hover:text-cyan-200 sm:px-4 sm:text-[15px]"><NomeProduto p={p} /></Link>
       <div className="relative mx-3 mt-2.5 border-t border-white/10 pt-2.5 sm:mx-4">
         <span className="block whitespace-nowrap font-display text-xl font-bold leading-none text-gold sm:text-2xl">{brl(p.preco_venda)}</span>
+        <ParcelaLinha curta valor={p.preco_venda} className="mt-1 text-[11px] leading-tight" />
         <LinhaAtacado p={p} />
       </div>
       <div className="p-3 sm:p-4 sm:pt-3">

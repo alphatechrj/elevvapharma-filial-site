@@ -66,5 +66,5 @@ A Fase 3 já está preparada: existe a tabela `payments`, vazia, para um pagamen
 ## Decisões tomadas (dá para mudar)
 - A mensagem de WhatsApp vai para o **vendedor escolhido**. Se o cliente escolher "Ninguém ainda", vai para o WhatsApp da loja.
 - O raio de 40 km é medido em **linha reta** a partir das coordenadas do CEP (BrasilAPI ou OpenStreetMap, ambos grátis). Se não houver coordenadas, vale a regra "mesma cidade = motoboy".
-- No crédito, o site mostra só o número de parcelas e o aviso de que as taxas ficam com o comprador. O valor é combinado no WhatsApp.
+- **Simulador de parcelas** (Configurações › Taxas de parcelamento, só ADM; `convex/parcelamento.ts` e `convex/lib/parcelamento.ts`): só informativo, sem integração com banco. Em cada parcela vale a maior taxa entre os bancos ativos; o Mercado Pago começa desligado. Salvar muda o site na hora. Sem taxas preenchidas, o crédito continua no site só com o número de parcelas e o aviso de que as taxas ficam com o comprador. As taxas são da filial: nada é compartilhado com a matriz.
 - "Pedido recebido" é o pedido que chegou pelo site ou por link e ainda não foi conferido. Depois que o vendedor confere, vira "aguardando pagamento". Pedido lançado no caixa já entra como "aguardando pagamento".

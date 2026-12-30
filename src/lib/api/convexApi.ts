@@ -15,6 +15,7 @@ import { TOTAL_PADRAO, type RifinhaApi } from './rifinha'
 import type { SorteioApi } from './sorteio'
 import type { ArrematesApi } from './arremates'
 import type { IaApi } from './ia'
+import { makeParcelamentoConvex } from './parcelamento'
 
 /** Traduz mensagens técnicas para português (mesmas regras da v1, adaptadas ao Convex). */
 const PT: [RegExp, string][] = [
@@ -374,7 +375,9 @@ export function createConvexApi(url: string, siteUrl: string): Api {
     },
   }
 
-  const completo = { arremates, sorteio, rifinha, ia, ...impl, ...relatorios }
+  const parcelamento = makeParcelamentoConvex(cx, q, m)
+
+  const completo = { arremates, sorteio, rifinha, ia, parcelamento, ...impl, ...relatorios }
   return new Proxy(completo, {
     get: (t, k) => (k in t ? (t as any)[k] : typeof k === 'string' ? pendente(k) : undefined),
   }) as Api

@@ -2,6 +2,7 @@
 // Serve para testar tudo sem precisar do servidor (Convex). Dados ficam no localStorage deste aparelho.
 import type { Api } from './types'
 import { makeArrematesDemo } from './arremates'
+import { makeParcelamentoDemo } from './parcelamento'
 import { makeSorteioDemo } from './sorteio'
 import { makeRifinhaDemo } from './rifinha'
 import { makeIaDemo } from './ia'
@@ -213,6 +214,7 @@ export function createDemoApi(): Api {
   return {
     mode: 'demo',
     arremates: makeArrematesDemo(isAdmin),
+    parcelamento: makeParcelamentoDemo(isAdmin, () => db.settings.max_parcelas, (n) => { db.settings.max_parcelas = n; save() }),
     sorteio: makeSorteioDemo(),
     rifinha: makeRifinhaDemo(),
     ia: makeIaDemo(),

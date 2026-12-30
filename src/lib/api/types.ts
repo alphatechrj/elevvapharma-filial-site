@@ -8,6 +8,7 @@ import type { ArrematesApi } from './arremates'
 import type { SorteioApi } from './sorteio'
 import type { RifinhaApi } from './rifinha'
 import type { IaApi } from './ia'
+import type { ParcelamentoApi } from './parcelamento'
 
 /** Contrato único de dados. Implementado pelo Convex (produção) e pelo modo demonstração (localStorage). */
 export interface Api {
@@ -20,6 +21,8 @@ export interface Api {
   rifinha: RifinhaApi
   /** Área IA do painel (só ADM) */
   ia: IaApi
+  /** Simulador de parcelas: regras públicas, simulação do checkout e painel do ADM */
+  parcelamento: ParcelamentoApi
   // público
   getSettings(): Promise<Settings>
   listCategories(includeInactive?: boolean): Promise<Category[]>

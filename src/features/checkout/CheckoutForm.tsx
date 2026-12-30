@@ -1,6 +1,10 @@
 import { curta } from '../../lib/avisoCurto'
+import { useSimulacao } from '../../lib/parcelamento'
+import { resumoPagamento } from '../../lib/resumoPagamento'
+import { paraCentavos, textoForma } from '../../../convex/lib/parcelamento'
+import { FormasPagamento } from './FormasPagamento'
 import { motion, AnimatePresence } from 'framer-motion'
-import { AlertCircle, Check, ChevronRight, CreditCard, Loader2, MapPin, Package, QrCode, UserCheck, UserRound } from 'lucide-react'
+import { AlertCircle, Check, ChevronRight, CreditCard, Loader2, MapPin, Package, UserCheck, UserRound } from 'lucide-react'
 import { MotoIcon, WhatsAppIcon } from '../../components/BrandIcons'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api } from '../../lib/api'
@@ -203,6 +207,16 @@ export function CheckoutForm({ lines, mode, link, staff, me, onCreated, cep: cep
   const sedex = ship?.modalidade === 'sedex' ? ship.sedex : null
   const total = totalProdutos + (sedex?.valor ?? 0)
   const payLocked = !!link?.forma_pagamento
+  // simulação de parcelas (servidor): produtos + Sedex já cotado; motoboy e frete a combinar ficam fora do valor
+  const freteForaDoTotal = ship?.modalidade !== 'sedex'
+  const simulacao = useSimulacao(paraCentavos(total))
+  const opcaoCartao = forma === 'credito' ? simulacao?.opcoes.find((o) => o.parcelas === parcelas) ?? null : null
+  // site e link: o resumo mostra o total da forma escolhida (com a taxa do cartão); o painel segue com o total do pedido
+  const resumoPag = mode === 'caixa' ? null : resumoPagamento({
+    sim: simulacao, forma, parcelas, base: total,
+    entrega: !ship || ship.modalidade === 'invalido' ? null : freteForaDoTotal ? 'fora' : 'inclusa',
+  })
+  const pagamentoSimulado = forma === 'credito' && opcaoCartao ? `${textoForma(opcaoCartao, brl)}${freteForaDoTotal ? ' + entrega' : ''} (simulado)` : null
 
   // telefone identifica o cliente
   useEffect(() => {
@@ -376,6 +390,7 @@ export function CheckoutForm({ lines, mode, link, staff, me, onCreated, cep: cep
         cliente: { ...c, nome: usarSalvo ? lookup?.nome ?? c.nome : c.nome },
         enderecoSalvo: usarSalvo ? lookup?.endereco : null,
         forma: order.forma_pagamento, parcelas: order.parcelas,
+        pagamentoSimulado: order.forma_pagamento === forma && order.parcelas === parcelas ? pagamentoSimulado : null,
         vendedor: sellerName, entrega, km: entrega === 'motoboy' ? ship?.distancia_km ?? null : null,
         sedex: entrega === 'sedex' ? sedex : null, centro,
         reservadoAte: order.reservado_ate,
@@ -604,20 +619,10 @@ export function CheckoutForm({ lines, mode, link, staff, me, onCreated, cep: cep
       {mode === 'caixa' && secaoDados}
       {mode === 'caixa' && produtos}
 
-      <Section n={3} id="ck-pagamento" icon={<CreditCard className="size-4" />} title="Pagamento">
-        <div className="grid grid-cols-2 gap-3">
-          <PayOption active={forma === 'pix'} disabled={payLocked && forma !== 'pix'} onClick={() => setForma('pix')} icon={<QrCode className="size-6" />} label="Pix" />
-          <PayOption active={forma === 'credito'} disabled={payLocked && forma !== 'credito'} onClick={() => setForma('credito')} icon={<CreditCard className="size-6" />} label="Crédito" />
-        </div>
-        {forma === 'credito' && (
-          <div className="mt-3">
-            <Field label="Parcelas" hint="As taxas da maquininha ficam por conta do comprador e são informadas no WhatsApp.">
-              <Select value={parcelas} disabled={payLocked && !!link?.parcelas} onChange={(e) => setParcelas(Number(e.target.value))}>
-                {Array.from({ length: maxParc }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}x {n === 1 ? '(à vista no crédito)' : '+ taxas'}</option>)}
-              </Select>
-            </Field>
-          </div>
-        )}
+      <Section n={3} id="ck-pagamento" icon={<CreditCard className="size-4" />} title="Formas de pagamento">
+        <FormasPagamento sim={simulacao} forma={forma} parcelas={parcelas} setForma={setForma} setParcelas={setParcelas}
+          formaTravada={payLocked ? link!.forma_pagamento! : null} parcelasTravadas={payLocked && link?.parcelas ? link.parcelas : null}
+          semSimulacaoMostraCredito maxParcelas={maxParc} freteForaDoTotal={freteForaDoTotal} />
       </Section>
 
       {mode === 'caixa' && staff && staff.length > 0 && (
@@ -642,7 +647,9 @@ export function CheckoutForm({ lines, mode, link, staff, me, onCreated, cep: cep
             <div key={r.product_id} className="flex justify-between text-white/70"><span>{r.qtd}x {r.p.nome}</span><span>{brl(valorLinha(r.p, r.qtd))}</span></div>
           ))}
           {sedex && <div className="flex justify-between text-white/70"><span>Frete {sedex.servico}{mode === 'caixa' && ship?.centro ? ` · ${ship.centro.nome}` : ''}</span><span>{brl(sedex.valor)}</span></div>}
-          <div className="flex justify-between pt-2 text-base font-semibold"><span>Total</span><span className="font-display">{brl(total)}</span></div>
+          <div className="flex justify-between pt-2 text-base font-semibold"><span>{resumoPag?.rotulo ?? 'Total'}</span>
+            <span className="font-display">{!resumoPag ? brl(total) : resumoPag.valor == null ? <Loader2 aria-label="Calculando" className="size-4 animate-spin" /> : brl(resumoPag.valor)}</span></div>
+          {resumoPag?.detalhe && <div className="text-xs text-white/60">{resumoPag.detalhe}</div>}
           {ship && ship.modalidade !== 'sedex' && ship.modalidade !== 'invalido' && (
             <div className="text-xs text-white/40">+ frete a combinar pelo WhatsApp</div>
           )}
@@ -670,7 +677,8 @@ export function CheckoutForm({ lines, mode, link, staff, me, onCreated, cep: cep
               <div className={cx('truncate text-[11px]', submitErr ? 'text-rose-300' : pendente ? 'text-amber-200/80' : 'text-emerald-300')}>
                 {submitErr ?? (pendente ? curta(pendente.msg) : 'Tudo pronto ✓')}
               </div>
-              <div className="font-display text-lg leading-tight">{brl(total)}</div>
+              <div className="font-display text-lg leading-tight">{!resumoPag ? brl(total) : resumoPag.valor == null ? '…' : brl(resumoPag.valor)}</div>
+              {resumoPag && <div className="truncate text-[11px] text-white/60">{resumoPag.rotulo}{forma === 'credito' ? ` em ${parcelas}x` : ''}</div>}
             </div>
             <Button className="shrink-0" loading={sending} onClick={submit}>
               {!pendente ? (mode === 'caixa' ? 'Lançar pedido' : 'Finalizar') : 'Continuar'}
@@ -733,15 +741,6 @@ export function OpcaoFrete({ ativa, onClick, icon, titulo, sub, valor, rotulo }:
         <span className="block truncate text-xs text-white/50">{sub}</span>
       </span>
       <span className="shrink-0 font-display text-base">{valor}</span>
-    </button>
-  )
-}
-
-function PayOption({ active, disabled, onClick, icon, label }: { active: boolean; disabled?: boolean; onClick: () => void; icon: ReactNode; label: string }) {
-  return (
-    <button disabled={disabled} onClick={onClick}
-      className={cx('flex flex-col items-center gap-1 rounded-2xl py-4 ring-1 transition disabled:opacity-30', active ? 'bg-cyan-400/15 ring-cyan-300 glow-ring' : 'bg-white/5 ring-white/10')}>
-      {icon}<span className="text-sm font-medium">{label}</span>
     </button>
   )
 }

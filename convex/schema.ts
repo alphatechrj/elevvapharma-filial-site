@@ -55,6 +55,14 @@ export default defineSchema({
     pacote_peso_g: v.number(), pacote_altura_cm: v.number(), pacote_largura_cm: v.number(), pacote_comprimento_cm: v.number(),
     updated_at: v.string(),
   }),
+  /** Simulador de parcelas: taxa (%) de cada banco por número de parcelas (posição 0 = 1x). Só informativo. */
+  taxasParcelamento: defineTable({
+    banco: v.string(), ativo: v.boolean(), taxas: v.array(v.union(v.number(), v.null())), ordem: v.number(), atualizadoEm: v.string(),
+  }).index('por_ordem', ['ordem']),
+  /** Simulador de parcelas: regras gerais (documento único). Parcela mínima em centavos. */
+  configParcelamento: defineTable({
+    semJurosAte: v.number(), parcelaMinimaCentavos: v.number(), maxParcelas: v.number(), atualizadoEm: v.string(),
+  }),
   business_closures: defineTable({ dia: v.string(), descricao: v.string(), created_at: v.string() }).index('por_dia', ['dia']),
 
   // ───────────── catálogo ─────────────
