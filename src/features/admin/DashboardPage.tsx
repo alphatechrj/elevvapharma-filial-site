@@ -115,11 +115,8 @@ export function DashboardPage() {
   return (
     <SaldoProvider value={oculto}>
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl"><Saudacao /></h1>
-          <p className="text-xs text-white/55">Atualiza sozinho a cada pedido novo.</p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-2xl"><Saudacao /></h1>
         <div className="flex flex-wrap items-center gap-2">
           <BotaoSaldo oculto={oculto} onClick={alternarSaldo} />
         </div>
