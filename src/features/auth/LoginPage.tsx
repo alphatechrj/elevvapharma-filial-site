@@ -1,4 +1,3 @@
-import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { LogIn } from 'lucide-react'
 import { useState } from 'react'
@@ -6,11 +5,9 @@ import { api, isDemo } from '../../lib/api'
 import { DEMO_PASSWORD, DEMO_USERS } from '../../lib/api/demoApi'
 import { Button, Card, Field, Input, toast } from '../../components/ui'
 import { Logo } from '../catalog/PublicLayout'
-import { usePanelManifest } from '../../lib/pwa'
 
-export function LoginPage() {
-  usePanelManifest()
-  const nav = useNavigate()
+/** Entrada da equipe: aparece dentro de /painel enquanto ninguém entrou (StaffLayout). */
+export function LoginPage({ aoEntrar }: { aoEntrar: () => Promise<void> }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
@@ -21,7 +18,7 @@ export function LoginPage() {
       await api.signIn(e ?? email, p ?? password)
       const prof = await api.currentProfile()
       if (!prof) { await api.signOut(); throw new Error('Usuário sem acesso ao painel. Peça ao ADM para ativar sua conta.') }
-      nav(prof.role === 'admin' ? '/painel/dashboard' : '/painel/pedidos', { replace: true })
+      await aoEntrar()
     } catch (err) {
       toast.err(err)
     } finally {

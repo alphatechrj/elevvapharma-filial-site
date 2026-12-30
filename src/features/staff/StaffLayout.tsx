@@ -8,6 +8,7 @@ import { Avatar, squareImage } from '../../components/Avatar'
 import { DemoBanner, Logo } from '../catalog/PublicLayout'
 import { usePanelManifest } from '../../lib/pwa'
 import type { Profile } from '../../lib/types'
+import { LoginPage } from '../auth/LoginPage'
 
 type Grupo = 'Vendas' | 'Grupo do WhatsApp' | 'Loja' | 'Gestão'
 const GRUPOS: Grupo[] = ['Vendas', 'Grupo do WhatsApp', 'Loja', 'Gestão']
@@ -23,8 +24,8 @@ const ITEMS: Item[] = [
   { to: 'ia', label: 'Elevva IA', short: 'IA', icon: Bot, admin: true, grupo: 'Vendas' },
   { to: 'arremates', label: 'Dinâmicas', icon: Gavel, grupo: 'Grupo do WhatsApp' },
   // ficam fora do /painel (endereço próprio), mas o ADM precisa achar pelo menu
-  { to: '/rifinha-admin', label: 'Rifinha', icon: Ticket, admin: true, grupo: 'Grupo do WhatsApp' },
-  { to: '/sorteio-admin', label: 'Lista misteriosa', icon: Gift, admin: true, grupo: 'Grupo do WhatsApp' },
+  { to: 'rifinha', label: 'Rifinha', icon: Ticket, admin: true, grupo: 'Grupo do WhatsApp' },
+  { to: 'lista-misteriosa', label: 'Lista misteriosa', icon: Gift, admin: true, grupo: 'Grupo do WhatsApp' },
   { to: 'produtos', label: 'Produtos', icon: Package, admin: true, grupo: 'Loja' },
   { to: 'categorias', label: 'Categorias', icon: Tags, admin: true, grupo: 'Loja' },
   { to: 'conteudo', label: 'Conteúdo do site', icon: LayoutTemplate, admin: true, grupo: 'Loja' },
@@ -72,7 +73,8 @@ export function StaffLayout() {
   )
 
   if (loading) return <Spinner label="Carregando…" />
-  if (!profile) return <Navigate to="/login" replace />
+  // sem login, a entrada aparece no próprio endereço: depois de entrar, a pessoa continua na tela que abriu
+  if (!profile) return <LoginPage aoEntrar={refresh} />
   const isAdmin = profile.role === 'admin'
   const seg = pathname.split('/')[2]
   if (!isAdmin && ADMIN_ONLY.includes(seg)) return <Navigate to="/painel/pedidos" replace />

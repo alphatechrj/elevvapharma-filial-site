@@ -7,15 +7,15 @@ const B=E2E_BASE; const R=[]; const ok=(n,c,x='')=>R.push([c?'OK ':'FALHA',n,x])
  const br=await chromium.launch(); const ctx=await br.newContext({viewport:{width:390,height:900},deviceScaleFactor:2,permissions:['clipboard-read','clipboard-write']});
  const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
  const S=E2E_OUT;
- await p.goto(B+'/rifinha-admin'); await p.waitForTimeout(1200); ok('A01 sem login -> /login', p.url().endsWith('/login'));
- await p.goto(B+'/login'); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Bruno")'); await p.waitForTimeout(800);
- await p.goto(B+'/rifinha-admin'); await p.waitForTimeout(1200); ok('A02 vendedor -> redireciona', /\/painel\/pedidos/.test(p.url()), p.url());
+ await p.goto(B+'/painel/rifinha'); await p.waitForTimeout(1200); ok('A01 sem login mostra a entrada, sem nada do painel', await p.getByRole('heading',{name:'Painel da equipe'}).count()===1 && await p.locator('aside, nav.bottom-bar').count()===0);
+ await p.goto(B+'/painel'); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Bruno")'); await p.waitForTimeout(800);
+ await p.goto(B+'/painel/rifinha'); await p.waitForTimeout(1200); ok('A02 vendedor -> redireciona', /\/painel\/pedidos/.test(p.url()), p.url());
  await p.evaluate(()=>localStorage.clear());
  const agora=new Date().toISOString();
  await p.goto(B+'/rifinha'); await p.evaluate(a=>localStorage.setItem('elevva-demo-rifinha',JSON.stringify([
   {numero:3,nome:'Ana Souza',telefone:'21912345678',pago:true,created_at:a},{numero:7,nome:'Bia Lima',telefone:'21977776666',pago:false,created_at:a},{numero:12,nome:'Caio Nunes',telefone:'21966665555',pago:false,created_at:a},{numero:22,nome:'Ana Souza',telefone:'21912345678',pago:false,created_at:a}])),agora);
- await p.goto(B+'/login'); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(800);
- await p.goto(B+'/rifinha-admin'); await p.waitForSelector('text=Copiar modelo');
+ await p.goto(B+'/painel'); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(800);
+ await p.goto(B+'/painel/rifinha'); await p.waitForSelector('text=Copiar modelo');
  const stats=await p.locator('section[aria-live]').innerText();
  ok('B01 reservados 4/40', stats.includes('4/40'), stats.replace(/\n/g,' '));
  ok('B02 pagos 1; recebido R$ 20,00; a receber R$ 60,00', /Pagos/.test(stats) && /R\$\s?20,00/.test(stats) && /R\$\s?60,00/.test(stats));

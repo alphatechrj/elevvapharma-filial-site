@@ -12,8 +12,8 @@ const rodando = (p) => p.evaluate(() => document.getAnimations().filter((a) => a
  // fundo parado (pedido do dono): sem véu animado nem partículas
  ok('site público: sem animação de fundo', !(await rodando(p)).some((a) => a.startsWith('veil') || a.startsWith('dust')))
  ok('site público: sem partículas', await p.locator('canvas[aria-hidden]').count() === 0)
- await p.goto(B+'/login'); await p.evaluate(()=>localStorage.clear()); await p.reload(); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(800)
- for (const r of ['/painel/dashboard','/painel/pedidos','/painel/produtos','/painel/arremates','/painel/relatorios','/rifinha-admin','/sorteio-admin']) {
+ await p.goto(B+'/painel'); await p.evaluate(()=>localStorage.clear()); await p.reload(); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(800)
+ for (const r of ['/painel/dashboard','/painel/pedidos','/painel/produtos','/painel/arremates','/painel/relatorios','/painel/rifinha','/painel/lista-misteriosa']) {
    await p.goto(B+r); await p.waitForTimeout(1800)
    const a = await rodando(p)
    ok(r+': nenhuma animação infinita rodando', a.length === 0, [...new Set(a)].slice(0,4).join(' | '))

@@ -7,7 +7,7 @@ const ok = (n, c, x) => { t++; if (!c) f++; console.log((c ? 'OK ' : 'FALHA ') +
   const br = await chromium.launch(); const errs = []
   const c = await br.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
   const p = await c.newPage(); p.on('pageerror', (e) => errs.push(e.message))
-  await p.goto(B + '/login'); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(1200)
+  await p.goto(B + '/painel'); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(1200)
   await p.goto(B + '/painel/centros'); const botoes = p.getByRole('button', { name: 'Recalcular ponto pelo CEP' }); await botoes.first().waitFor()
   ok('C01 cada centro tem o botão', (await botoes.count()) >= 1)
   const mapa = p.getByRole('link', { name: 'Conferir o ponto no mapa' }).first()

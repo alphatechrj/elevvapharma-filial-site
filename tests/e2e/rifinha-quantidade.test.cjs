@@ -6,8 +6,8 @@ const B = E2E_BASE; const R = []; const ok = (n, c, x = '') => R.push([c ? 'OK '
 ;(async () => {
   const br = await chromium.launch(); const ctx = await br.newContext({ viewport: { width: 390, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] }); const p = await ctx.newPage()
   const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()) })
-  await p.goto(B + '/login'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(800)
-  await p.goto(B + '/rifinha-admin'); await p.waitForSelector('text=Reservados')
+  await p.goto(B + '/painel'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(800)
+  await p.goto(B + '/painel/rifinha'); await p.waitForSelector('text=Reservados')
   ok('Q01 padrão: 40 números', /40 números/.test(await p.locator('header').innerText()) && /0\/40/.test(await p.locator('section[aria-live=polite]').innerText()))
   const alterar = async (n) => { await p.getByRole('button', { name: 'Alterar quantidade' }).click(); await p.getByLabel('Números', { exact: true }).fill(String(n)); await p.getByRole('button', { name: 'Salvar', exact: true }).click(); await p.waitForTimeout(600) }
   await alterar(25)
@@ -22,7 +22,7 @@ const B = E2E_BASE; const R = []; const ok = (n, c, x = '') => R.push([c ? 'OK '
   await p.click('button[aria-label="Número 25, disponível"]'); await p.fill('input[autocomplete=name]', 'Bia Lima'); await p.fill('input[type=tel]', '(11) 98888-7777'); await p.getByRole('button', { name: /Reservar/ }).click(); await p.waitForSelector('text=Números reservados!')
   ok('Q06 reservar o último número (25) funciona', true)
   // não deixa reduzir abaixo do reservado
-  await p.goto(B + '/rifinha-admin'); await p.waitForSelector('text=Reservados'); await alterar(20)
+  await p.goto(B + '/painel/rifinha'); await p.waitForSelector('text=Reservados'); await alterar(20)
   const err = await p.locator('#total-erro').innerText().catch(() => '')
   ok('Q07 baixar para 20 com o 25 reservado: recusa e explica', /número 25 já está reservado/.test(err), err.slice(0, 120))
   await p.getByLabel('Números', { exact: true }).fill('300'); await p.getByRole('button', { name: 'Salvar', exact: true }).click(); await p.waitForTimeout(300)

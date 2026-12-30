@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Navigate } from 'react-router-dom'
 import { Check, CheckCheck, CheckCircle2, ClipboardCopy, Clock, KeyRound, Pencil, Plus, RefreshCw, Trash2, Undo2, X } from 'lucide-react'
 import { api } from '../../lib/api'
 import { WhatsAppIcon } from '../../components/BrandIcons'
@@ -118,7 +118,7 @@ export function RifinhaAdminPage() {
   const pagos = (dados ?? []).filter((p) => p.pago).length
 
   if (loading) return <Spinner label="Carregando…" />
-  if (!profile) return <Navigate to="/login" replace />
+  if (!profile) return <Navigate to="/painel" replace />
   if (!isAdmin) return <Navigate to="/painel/pedidos" replace />
 
   async function copiarModelo() {
@@ -248,10 +248,8 @@ export function RifinhaAdminPage() {
   ]
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
-      <Link to="/painel/dashboard" className="text-sm text-white/50 underline">Voltar ao painel</Link>
-
-      <header className="mt-5 flex items-center gap-4">
+    <div className="mx-auto max-w-2xl">
+      <header className="mt-2 flex items-center gap-4">
         <img src="/elevva-512.webp" alt="" width={56} height={56} className="gold-ring size-14 shrink-0 rounded-full" />
         <div className="min-w-0">
           <h1 className="font-display text-2xl font-bold tracking-wide text-gold">Rifinha</h1>

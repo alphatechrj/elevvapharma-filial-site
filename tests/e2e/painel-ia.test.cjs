@@ -6,7 +6,7 @@ const { chromium } = require('playwright'); const B=E2E_BASE; const R=[]; const 
  const br=await chromium.launch()
  for (const [nome,vp] of [['celular',{width:390,height:844}],['computador',{width:1280,height:800}]]) {
   const ctx=await br.newContext({viewport:vp}); const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
-  await p.goto(B+'/login'); await p.evaluate(()=>localStorage.clear()); await p.reload(); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(800)
+  await p.goto(B+'/painel'); await p.evaluate(()=>localStorage.clear()); await p.reload(); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(800)
   await p.goto(B+'/painel/ia'); await p.waitForSelector('text=Exemplos do que dá para pedir')
   ok(nome+': página da Elevva IA abre com exemplos', true)
   if (nome==='computador') { ok(nome+': menu mostra "Elevva IA"', await p.locator('a[href="/painel/ia"]', { hasText: 'Elevva IA' }).count()>0)
@@ -37,7 +37,7 @@ const { chromium } = require('playwright'); const B=E2E_BASE; const R=[]; const 
  }
  // vendedor não vê nem acessa
  const ctx=await br.newContext({viewport:{width:1280,height:800}}); const p=await ctx.newPage()
- await p.goto(B+'/login'); await p.evaluate(()=>localStorage.clear()); await p.reload(); await p.waitForSelector('text=Modo demonstração')
+ await p.goto(B+'/painel'); await p.evaluate(()=>localStorage.clear()); await p.reload(); await p.waitForSelector('text=Modo demonstração')
  const vend=p.locator('button:has-text("Vendedor"), button:has-text("Bruno"), button:has-text("Carlos")').first()
  if (await vend.count()) { await vend.click(); await p.waitForTimeout(800); await p.goto(B+'/painel/ia'); await p.waitForTimeout(1200)
    ok('vendedor: redirecionado para fora da Elevva IA', !p.url().includes('/painel/ia'), p.url())

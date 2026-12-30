@@ -10,7 +10,7 @@ clientsClaim()
 cleanupOutdatedCaches()
 precacheAndRoute(self.__WB_MANIFEST)
 
-// SPA: /login e /painel/* abrem painel.html (app "Elevva Painel"); o resto abre index.html (loja).
+// SPA: /painel/* abrem painel.html (app "Elevva Painel"); o resto abre index.html (loja).
 // Rede primeiro: com internet o cliente sempre recebe a versão mais nova do site. Antes a página guardada no
 // aparelho abria primeiro, e quem tinha uma versão antiga (sem /rifinha, por exemplo) caía na loja.
 // Sem internet (ou rede muito lenta), usa a página guardada: o site continua abrindo offline.
@@ -21,7 +21,7 @@ const redePrimeiro = (pagina: string) => async ({ request }: { request: Request 
     const t = setTimeout(() => ctrl.abort(), 4000)
     const r = await fetch(request, { signal: ctrl.signal })
     clearTimeout(t)
-    // redirecionamento do servidor (ex.: /admin -> /painel/dashboard): entrega para o navegador seguir
+    // redirecionamento do servidor (ex.: /login -> /painel): entrega para o navegador seguir
     if (r.ok || r.type === 'opaqueredirect') return r
   } catch { /* sem rede: usa a página guardada */ }
   return (await matchPrecache(pagina)) ?? Response.error()

@@ -7,7 +7,7 @@ const R = []; const ok = (n, c, x = '') => R.push([c ? 'OK ' : 'FALHA', n, x])
 ;(async () => {
   const br = await chromium.launch(); const c = await br.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' /* sem o cache do app (1ª visita ou cache limpo) */ }); const p = await c.newPage()
   const baixados = new Set(); p.on('response', (r) => { if (/\/assets\/.*\.js$/.test(r.url())) baixados.add(r.url()) })
-  await p.goto(B + '/login'); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(1500)
+  await p.goto(B + '/painel'); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(1500)
   await p.goto(B + '/painel/pedidos'); await p.waitForTimeout(2000)
   // a partir daqui, o primeiro arquivo .js ainda não baixado falha (é o da próxima tela)
   let derrubado = null, cargas = 0

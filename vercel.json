@@ -29,8 +29,15 @@
     ]
   },
   "redirects": [
-    { "source": "/admin", "destination": "/painel/dashboard", "permanent": false },
-    { "source": "/admin/:path*", "destination": "/painel/dashboard", "permanent": false },
+    { "source": "/(admin|login)", "destination": "/painel", "permanent": false },
+    { "source": "/(admin|login)/", "destination": "/painel", "permanent": false },
+    { "source": "/admin/:path*", "destination": "/painel", "permanent": false },
+    { "source": "/rifinha-admin", "destination": "/painel/rifinha", "permanent": false },
+    { "source": "/rifinha-admin/", "destination": "/painel/rifinha", "permanent": false },
+    { "source": "/sorteio-admin", "destination": "/painel/lista-misteriosa", "permanent": false },
+    { "source": "/sorteio-admin/", "destination": "/painel/lista-misteriosa", "permanent": false },
+    { "source": "/sorteio", "destination": "/lista-misteriosa", "permanent": false },
+    { "source": "/sorteio/", "destination": "/lista-misteriosa", "permanent": false },
     {
       "source": "/(.*)",
       "has": [
@@ -45,10 +52,6 @@
   ],
   "rewrites": [ { "source": "/api/(.*)", "destination": "/api/proxy?__caminho=/$1" },
     {
-      "source": "/login",
-      "destination": "/painel.html"
-    },
-    {
       "source": "/painel",
       "destination": "/painel.html"
     },
@@ -58,8 +61,7 @@
     },
     { "source": "/(carrinho|checkout)", "destination": "/app.html" },
     { "source": "/(pedido|f|p|c)/:chave", "destination": "/app.html" },
-    { "source": "/(rifinha|rifa|rifas|rifinhas|sorteio|sorteios|lista|listamisteriosa|lista-misteriosa)", "destination": "/app.html" },
-    { "source": "/(rifinha-admin|sorteio-admin)", "destination": "/app.html" }
+    { "source": "/(rifinha|rifa|rifas|rifinhas|sorteio|sorteios|lista|listamisteriosa|lista-misteriosa)", "destination": "/app.html" }
   ],
   "headers": [
     {

@@ -5,7 +5,7 @@ const { chromium } = require('playwright'); const B=E2E_BASE; const R=[]; const 
 (async()=>{
  const br=await chromium.launch(); const ctx=await br.newContext({viewport:{width:390,height:900}}); const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
  p.on('dialog', (d) => d.accept())
- await p.goto(B+'/login'); await p.evaluate(()=>localStorage.clear()); await p.reload(); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(1000);
+ await p.goto(B+'/painel'); await p.evaluate(()=>localStorage.clear()); await p.reload(); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(1000);
 
  // 0) antes de cadastrar taxas: o cliente continua podendo escolher crédito e parcelas (seletor simples)
  await p.goto(B+'/'); await p.waitForTimeout(800)

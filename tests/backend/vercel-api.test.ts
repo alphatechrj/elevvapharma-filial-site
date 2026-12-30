@@ -144,6 +144,13 @@ describe('vercel.json', () => {
     expect(csp).not.toContain('*.convex')
     expect(csp.match(/[a-z]+-[a-z]+-\d+(?=\.convex)/g)).toEqual(['confident-peccary-119', 'confident-peccary-119'])
   })
+  it('endereços antigos levam para os novos, e o destino existe', () => {
+    const r = JSON.parse(readFileSync('vercel.json', 'utf8')).redirects as { source: string; destination: string; permanent: boolean }[]
+    const destino = (c: string) => r.find((x) => !('has' in x) && new RegExp('^' + x.source.replace(/:path\*/, '.*') + '$').test(c))?.destination
+    for (const [de, para] of [['/admin', '/painel'], ['/admin/x', '/painel'], ['/login', '/painel'], ['/rifinha-admin', '/painel/rifinha'], ['/sorteio-admin', '/painel/lista-misteriosa'], ['/sorteio', '/lista-misteriosa']]) { expect(destino(de), de).toBe(para); expect(destino(de + '/'), de + '/').toBe(para) }   // com barra também: é como sai ao copiar do navegador
+    for (const c of ['/painel', '/painel/rifinha', '/lista-misteriosa', '/rifinha', '/']) expect(destino(c), c).toBeUndefined()   // sem voltas infinitas
+    expect(readFileSync('scripts/prerender.mjs', 'utf8')).toContain("caminho: 'lista-misteriosa'")
+  })
   it('toda rota do App abre, e endereço que não existe não vira a loja com 200', () => {
     const regras = v.rewrites.map((r) => new RegExp('^' + r.source.replace(/:\w+/g, '[^/]+') + '$'))
     const abre = (c: string) => regras.some((r) => r.test(c))

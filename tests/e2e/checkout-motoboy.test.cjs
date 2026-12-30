@@ -16,7 +16,7 @@ const igual = (a, b) => Math.abs(a - b) < 0.011
   await ctx.route('**/nominatim.openstreetmap.org/**', json([]))
   try {
     // taxas de parcelamento, para conferir a simulação com a entrega dentro
-    await p.goto(B + '/login'); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(800)
+    await p.goto(B + '/painel'); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(800)
     await p.goto(B + '/painel/config'); await p.getByLabel('Infinity 1x (%)').fill('5'); await p.getByLabel('Infinity 2x (%)').fill('6'); await p.getByLabel('Infinity 3x (%)').fill('8')
     await p.getByRole('button', { name: 'Salvar taxas de parcelamento' }).click(); await p.waitForSelector('text=Última atualização')
     const prod = await p.evaluate(() => { const x = JSON.parse(localStorage.getItem('elevva-demo-v3')).products.find((y) => y.estoque > 0 && !y.oferta_progressiva); return { id: x.id, preco: x.preco_venda } })

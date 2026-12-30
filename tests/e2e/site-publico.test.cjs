@@ -44,25 +44,25 @@ const RUIDO=/Failed to load resource|net::ERR|viacep|nominatim|photon|brasilapi|
  ok('L20 a home tem um título principal com o nome da loja', (await pv.locator('main h1').count())===1 && /Catálogo Elevva Pharma/.test(h1[0]), h1.join(' | '));
  await pv.locator('footer').getByRole('link',{name:'Política de privacidade'}).click(); await pv.waitForSelector('h1:has-text("Política de privacidade")'); const s21=await larg(pv), a21=await axe(pv);
  ok('L21 política de privacidade abre pelo rodapé, sem erro, rolagem lateral ou falha de acessibilidade', pv.url()===B+'/privacidade' && /Política de privacidade/.test(await pv.title()) && pv.erros.length===0 && s21[0]<=s21[1] && a21.length===0, [pv.url(),s21.join('/'),a21.join(','),pv.erros.join('|')].join(' '));
- for (const r of ['/rifinha','/sorteio']) { const d=await novoCtx(); await d.goto(B+r); const l=d.locator('form summary',{hasText:'Privacidade dos seus dados'}); await l.click({timeout:8000}).catch(()=>{}); const v=await d.locator('form details p').isVisible().catch(()=>false), a=await axe(d); ok('L22 '+r+' mostra o aviso de privacidade no formulário, sem falha de acessibilidade', v && a.length===0, a.join(',')); }
+ for (const r of ['/rifinha','/lista-misteriosa']) { const d=await novoCtx(); await d.goto(B+r); const l=d.locator('form summary',{hasText:'Privacidade dos seus dados'}); await l.click({timeout:8000}).catch(()=>{}); const v=await d.locator('form details p').isVisible().catch(()=>false), a=await axe(d); ok('L22 '+r+' mostra o aviso de privacidade no formulário, sem falha de acessibilidade', v && a.length===0, a.join(',')); }
  // ========== PAINEL (ADM) ==========
- const a=await novoCtx(); await a.goto(B+'/login'); await a.waitForSelector('text=Modo demonstração'); info('P00 acessibilidade login',(await axe(a)).join(', ')||'sem violações');
+ const a=await novoCtx(); await a.goto(B+'/painel'); await a.waitForSelector('text=Modo demonstração'); info('P00 acessibilidade login',(await axe(a)).join(', ')||'sem violações');
  await a.click('button:has-text("Ana")'); await a.waitForTimeout(1200); ok('P01 login do ADM leva ao dashboard', /\/painel\/dashboard/.test(a.url()), a.url().replace(B,''));
  const rotas=['dashboard','pedidos','novo','links','produtos','conteudo','relatorios','caixa','metas','categorias','equipe','historico','config','centros','erros-frete','arremates'];
  for (const r of rotas) { a.erros.length=0; await a.goto(B+'/painel/'+r); await a.waitForTimeout(1500); const txt=(await a.locator('main').innerText().catch(()=> '')).length; const s=await larg(a);
    ok('P02 /painel/'+r+' abre sem erro, com conteúdo e sem rolagem lateral', a.erros.length===0 && txt>30 && s[0]<=s[1] && a.url().includes('/painel/'+r), `texto=${txt} larg=${s.join('/')} ${a.erros.join('|')}`); }
  for (const [r,nome] of [['dashboard','dashboard'],['pedidos','pedidos'],['produtos','produtos'],['config','configurações'],['relatorios','relatórios']]) { await a.goto(B+'/painel/'+r); await a.waitForTimeout(1200); info('P03 acessibilidade '+nome, (await axe(a)).join(', ')||'sem violações'); }
  // desktop
- const d=await novoCtx(1440); await d.goto(B+'/login'); await d.waitForSelector('text=Modo demonstração'); await d.click('button:has-text("Ana")'); await d.waitForTimeout(1000);
+ const d=await novoCtx(1440); await d.goto(B+'/painel'); await d.waitForSelector('text=Modo demonstração'); await d.click('button:has-text("Ana")'); await d.waitForTimeout(1000);
  for (const r of ['dashboard','pedidos','produtos','relatorios']) { await d.goto(B+'/painel/'+r); await d.waitForTimeout(1200); const s=await larg(d); ok('P04 /painel/'+r+' em tela grande (1440px) sem rolagem lateral', s[0]<=s[1] && d.erros.length===0, s.join('/')+' '+d.erros.join('|')); }
  // ========== VENDEDOR ==========
- const v=await novoCtx(); await v.goto(B+'/login'); await v.waitForSelector('text=Modo demonstração'); await v.click('button:has-text("Bruno")'); await v.waitForTimeout(1000);
+ const v=await novoCtx(); await v.goto(B+'/painel'); await v.waitForSelector('text=Modo demonstração'); await v.click('button:has-text("Bruno")'); await v.waitForTimeout(1000);
  ok('V01 login do vendedor leva aos pedidos', /\/painel\/pedidos/.test(v.url()), v.url().replace(B,''));
  for (const r of ['dashboard','produtos','config','equipe','caixa','metas','historico','centros','conteudo','categorias','erros-frete']) { await v.goto(B+'/painel/'+r); await v.waitForTimeout(700); ok('V02 vendedor NÃO acessa /painel/'+r, /\/painel\/pedidos/.test(v.url()), v.url().replace(B,'')); }
  for (const r of ['pedidos','novo','links','relatorios']) { v.erros.length=0; await v.goto(B+'/painel/'+r); await v.waitForTimeout(1000); ok('V03 vendedor acessa /painel/'+r, v.url().includes('/painel/'+r) && v.erros.length===0, v.erros.join('|')); }
- for (const rota of ['/sorteio-admin','/rifinha-admin']) { await v.goto(B+rota); await v.waitForTimeout(1200); ok('V04 vendedor não acessa '+rota, /\/painel\/pedidos/.test(v.url()), v.url().replace(B,'')); }
+ for (const rota of ['/painel/lista-misteriosa','/painel/rifinha']) { await v.goto(B+rota); await v.waitForTimeout(1200); ok('V04 vendedor não acessa '+rota, /\/painel\/pedidos/.test(v.url()), v.url().replace(B,'')); }
  // sem login
- const s0=await novoCtx(); for (const rota of ['/painel/pedidos','/painel/dashboard','/sorteio-admin','/rifinha-admin']) { await s0.goto(B+rota); await s0.waitForTimeout(1200); ok('A01 sem login '+rota+' vai para /login', s0.url().endsWith('/login'), s0.url().replace(B,'')); }
+ const s0=await novoCtx(); for (const rota of ['/painel/pedidos','/painel/dashboard','/painel/lista-misteriosa','/painel/rifinha']) { await s0.goto(B+rota); await s0.waitForTimeout(1200); ok('A01 sem login '+rota+' mostra a entrada, sem nada do painel', await s0.getByRole('heading',{name:'Painel da equipe'}).count()===1 && await s0.locator('aside, nav.bottom-bar').count()===0, s0.url().replace(B,'')); }
  await br.close();
  console.log(R.map(r=>r.join(' | ')).join('\n')); console.log('TOTAL',R.filter(r=>r[0]!=='INFO').length,'FALHAS',R.filter(r=>r[0]==='FALHA').length);
 })().catch(e=>{console.log(R.map(r=>r.join(' | ')).join('\n')); console.error('ERRO',e.message.split('\n').slice(0,3).join(' | ')); process.exit(1)});

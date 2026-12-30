@@ -125,7 +125,7 @@ writeFileSync(join(DIST, 'index.html'), pagina(modelo, {
 // dinâmicas (rifinha e lista misteriosa): cada uma com o próprio cartão de prévia no WhatsApp/redes, separado da loja
 const dinamicas = [
   { caminho: 'rifinha', titulo: `Rifinha | ${NOME}`, descricao: 'Escolha seus números, reserve o seu e participe da Rifinha Elevva.', imagem: '/og-rifinha.jpg', h1: 'Rifinha' },
-  { caminho: 'sorteio', titulo: `Lista misteriosa | ${NOME}`, descricao: 'Entre na lista misteriosa da Elevva e concorra. É só informar nome e telefone.', imagem: '/og-lista-misteriosa.jpg', h1: 'Lista misteriosa' },
+  { caminho: 'lista-misteriosa', titulo: `Lista misteriosa | ${NOME}`, descricao: 'Entre na lista misteriosa da Elevva e concorra. É só informar nome e telefone.', imagem: '/og-lista-misteriosa.jpg', h1: 'Lista misteriosa' },
 ]
 // política de privacidade: o texto completo vem do React (src/features/catalog/PrivacidadePage.tsx)
 const institucionais = [

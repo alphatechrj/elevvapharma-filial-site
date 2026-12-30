@@ -10,7 +10,7 @@ const R = []; const ok = (n, c, x = '') => R.push([c ? 'OK ' : 'FALHA', n, x])
   try {
     const c = await br.newContext({ ...devices['iPhone 13'], locale: 'pt-BR' }); const p = await c.newPage()
     const erros = []; p.on('pageerror', (e) => erros.push(e.message.slice(0, 140)))
-    await p.goto(B + '/login'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForSelector('text=Modo demonstração')
+    await p.goto(B + '/painel'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForSelector('text=Modo demonstração')
     await p.click('button:has-text("Ana")'); await p.waitForTimeout(800)
     await p.goto(B + '/painel/config'); await p.getByRole('button', { name: 'Começar novo ciclo…' }).click()
     const dlg = p.getByRole('dialog', { name: 'Começar um novo ciclo?' })

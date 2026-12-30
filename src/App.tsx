@@ -18,7 +18,6 @@ const CartPage = load(telasDeCompra.carrinho, 'CartPage')
 const CheckoutPage = load(telasDeCompra.checkout, 'CheckoutPage')
 const SuccessPage = load(telasDeCompra.pedido, 'SuccessPage')
 const OrderLinkPage = load(() => import('./features/order-link/OrderLinkPage'), 'OrderLinkPage')
-const LoginPage = load(() => import('./features/auth/LoginPage'), 'LoginPage')
 const StaffLayout = load(() => import('./features/staff/StaffLayout'), 'StaffLayout')
 const PanelHome = load(() => import('./features/staff/StaffLayout'), 'PanelHome')
 const OrdersPage = load(() => import('./features/staff/OrdersPage'), 'OrdersPage')
@@ -47,7 +46,7 @@ const IAPage = load(() => import('./features/ia/IAPage'), 'IAPage')
  *  o resto mostra "Página não encontrada" dentro do layout da loja (antes ia calado para a home), com "noindex". */
 const APELIDOS: [RegExp, string][] = [
   [/^\/(rifinha|rifa|rifas|rifinhas)$/, '/rifinha'],
-  [/^\/(sorteio|sorteios|lista|listamisteriosa|lista-misteriosa)$/, '/sorteio'],
+  [/^\/(sorteio|sorteios|lista|listamisteriosa|lista-misteriosa)$/, '/lista-misteriosa'],
 ]
 function RotaDesconhecida() {
   const { pathname, search } = useLocation()
@@ -100,11 +99,8 @@ export default function App() {
             <Route path="privacidade" element={<PrivacidadePage />} />
             <Route path="*" element={<RotaDesconhecida />} />
           </Route>
-          <Route path="sorteio" element={<SorteioPage />} />
-          <Route path="sorteio-admin" element={<SorteioAdminPage />} />
+          <Route path="lista-misteriosa" element={<SorteioPage />} />
           <Route path="rifinha" element={<RifinhaPage />} />
-          <Route path="rifinha-admin" element={<RifinhaAdminPage />} />
-          <Route path="login" element={<LoginPage />} />
           <Route path="painel" element={<StaffLayout />}>
             <Route index element={<PanelHome />} />
             <Route path="pedidos" element={<OrdersPage />} />
@@ -124,10 +120,16 @@ export default function App() {
             <Route path="config" element={<SettingsPage />} />
             <Route path="centros" element={<CentersPage />} />
             <Route path="erros-frete" element={<ShippingErrorsPage />} />
+            <Route path="rifinha" element={<RifinhaAdminPage />} />
+            <Route path="lista-misteriosa" element={<SorteioAdminPage />} />
             <Route path="arremates" element={<ArrematesPage />} />
             <Route path="arremates/:id" element={<ArrematesPage />} />
           </Route>
-          <Route path="admin/*" element={<Navigate to="/painel/dashboard" replace />} />
+          {/* a entrada da equipe é só /painel; os endereços antigos levam para o novo (o servidor já redireciona, aqui é para o app aberto) */}
+          <Route path="login" element={<Navigate to="/painel" replace />} />
+          <Route path="admin/*" element={<Navigate to="/painel" replace />} />
+          <Route path="rifinha-admin" element={<Navigate to="/painel/rifinha" replace />} />
+          <Route path="sorteio-admin" element={<Navigate to="/painel/lista-misteriosa" replace />} />
         </Routes>
       </Suspense>
       </ErrorBoundary>

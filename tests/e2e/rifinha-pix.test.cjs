@@ -35,8 +35,8 @@ const PIX={tipo:'telefone',chave:'+5511948187124',recebedor:'HELLEN NUNES',cidad
  await p.goto(B+'/rifinha'); await p.evaluate((x)=>{const a=new Date(Date.now()-26*3600*1000).toISOString(), b=new Date(Date.now()-5*60000).toISOString();
    localStorage.setItem('elevva-demo-rifinha',JSON.stringify([{numero:3,nome:'Ana Souza',telefone:'11912345678',pago:false,created_at:a},{numero:21,nome:'Ana Souza',telefone:'11912345678',pago:false,created_at:a},{numero:9,nome:'Bia Lima',telefone:'21977776666',pago:false,created_at:b},{numero:30,nome:'Caio',telefone:'21966665555',pago:true,created_at:b}]));
    localStorage.removeItem('elevva-demo-rifinha-pix')},0);
- await p.goto(B+'/login'); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(800);
- await p.goto(B+'/rifinha-admin'); await p.waitForSelector('text=Copiar modelo');
+ await p.goto(B+'/painel'); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(800);
+ await p.goto(B+'/painel/rifinha'); await p.waitForSelector('text=Copiar modelo');
  ok('Y01 sem Pix: aviso para cadastrar', (await p.locator('text=Cadastre sua chave Pix').count())===1);
  await p.click('button:has-text("Configurar Pix")'); await p.waitForSelector('text=Chave Pix da rifinha');
  await p.fill('input[placeholder="(11) 90000-0000"]','123'); await p.fill('input[placeholder="Como aparece no banco"]','Hellen Nunes'); await p.click('button:has-text("Salvar Pix")');

@@ -8,8 +8,8 @@ const B=E2E_BASE; const R=[]; const ok=(n,c,x='')=>R.push([c?'OK ':'FALHA',n,x])
  const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('console',m=>{if(m.type()==='error')errs.push(m.text())}); const S=E2E_OUT;
  await p.goto(B+'/rifinha'); await p.evaluate(()=>localStorage.clear()); await p.reload(); await p.waitForSelector('text=Escolha seus números');
  ok('P01 sem edição: página pública mostra os 3 prêmios padrão', (await p.locator('section[aria-label="Prêmios"] li').count())===3 && (await p.locator('section[aria-label="Prêmios"]').innerText()).includes('estoque'));
- await p.goto(B+'/login'); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(800);
- await p.goto(B+'/rifinha-admin'); await p.waitForSelector('text=Editar prêmios');
+ await p.goto(B+'/painel'); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(800);
+ await p.goto(B+'/painel/rifinha'); await p.waitForSelector('text=Editar prêmios');
  ok('A01 admin mostra os 3 prêmios padrão', (await p.locator('section:has(h2:text("Prêmios")) li').count())===3);
  await p.click('button:has-text("Editar prêmios")'); await p.waitForSelector('text=1º prêmio');
  ok('A02 editor traz 3 campos preenchidos', (await p.locator('input[placeholder^="Ex.:"]').count())===3 && (await p.locator('input[placeholder^="Ex.:"]').first().inputValue())==='a gente seleciona no site');
@@ -38,7 +38,7 @@ const B=E2E_BASE; const R=[]; const ok=(n,c,x='')=>R.push([c?'OK ':'FALHA',n,x])
  await p.screenshot({path:S+'pr_pub.png'});
  await p.evaluate(AXE); const ax2=await p.evaluate(async()=>(await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa']}})).violations.map(v=>v.id+'('+v.nodes.length+')')); ok('P04 acessibilidade da página com 4 prêmios', ax2.length===0, ax2.join(','));
  // um prêmio só: sem botão remover
- await p.goto(B+'/rifinha-admin'); await p.waitForSelector('text=Editar prêmios'); await p.click('button:has-text("Editar prêmios")');
+ await p.goto(B+'/painel/rifinha'); await p.waitForSelector('text=Editar prêmios'); await p.click('button:has-text("Editar prêmios")');
  for (const i of [3,2,1]) await p.click(`button[aria-label="Remover o ${i+1}º prêmio"]`);
  ok('A12 com 1 prêmio não dá para remover (mínimo 1)', (await p.locator('button[aria-label^="Remover o"]').count())===0);
  await p.locator('input[placeholder^="Ex.:"]').first().fill('x'); await p.click('button:has-text("Salvar prêmios")'); ok('A13 texto de 1 letra bloqueado', (await p.locator('[role=alert]').innerText()).includes('Preencha'));

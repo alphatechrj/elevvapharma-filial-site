@@ -9,7 +9,7 @@ const { chromium, devices } = require('playwright'); const R = []; const ok = (n
   // troca de tela sem recarregar: a demonstração guarda as dinâmicas só na memória
   const ir = async (rota) => { await p.evaluate((r) => { history.pushState({}, '', r); dispatchEvent(new PopStateEvent('popstate')) }, rota); await p.waitForTimeout(900) }
   try {
-    await p.goto(B + '/login'); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(900)
+    await p.goto(B + '/painel'); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(900)
     await ir('/painel/dashboard'); await p.waitForSelector('text=Faturamento em 30 dias')
     ok('D01 título é a saudação com o primeiro nome', /^(Bom dia|Boa tarde|Boa noite), Ana!$/.test(await p.locator('main h1').innerText()), await p.locator('main h1').innerText())
     // a `api` da página, achada entre os arquivos já carregados da build

@@ -7,7 +7,7 @@ const ok = (n, c, x) => { t++; if (!c) f++; console.log((c ? 'ok ' : 'FALHA ') +
   const br = await chromium.launch(); const errs = []
   const nova = async (w, h, quem) => {
     const c = await br.newContext({ viewport: { width: w, height: h } }); const p = await c.newPage(); p.on('pageerror', (e) => errs.push(e.message))
-    await p.goto(B + '/login'); await p.waitForSelector('text=Modo demonstração'); await p.click(`button:has-text("${quem}")`); await p.waitForTimeout(900); return p
+    await p.goto(B + '/painel'); await p.waitForSelector('text=Modo demonstração'); await p.click(`button:has-text("${quem}")`); await p.waitForTimeout(900); return p
   }
   const ir = async (p, r) => { await p.goto(B + r); await p.waitForTimeout(1200) }
   let p = await nova(390, 780, 'Ana')

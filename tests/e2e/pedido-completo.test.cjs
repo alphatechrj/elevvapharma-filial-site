@@ -19,7 +19,7 @@ const nodes=async(p,regra)=>{ await p.evaluate(AXE); return p.evaluate(async(r)=
  if(/\/pedido\//.test(p.url())){ const t=(await p.locator('body').innerText()).replace(/\s+/g,' '); console.log('tela de sucesso mostra código/WhatsApp:', /WhatsApp/i.test(t), '| trecho:', t.slice(120,300)); console.log('a11y sucesso:', (await nodes(p,'color-contrast')).length,'contraste'); }
  // detalhes de acessibilidade
  const q=await c.newPage(); await q.goto(B+'/'); await q.waitForSelector('a[href^="/p/"]'); await q.waitForTimeout(800); console.log('\n[vitrine] contraste:'); for(const n of await nodes(q,'color-contrast')) console.log('  ',n.msg,'\n    ',n.html);
- await q.goto(B+'/login'); await q.waitForSelector('text=Modo demonstração'); await q.click('button:has-text("Ana")'); await q.waitForTimeout(900);
+ await q.goto(B+'/painel'); await q.waitForSelector('text=Modo demonstração'); await q.click('button:has-text("Ana")'); await q.waitForTimeout(900);
  await q.goto(B+'/painel/config'); await q.waitForTimeout(1500); console.log('\n[painel/config] campos sem rótulo:'); for(const n of await nodes(q,'label')) console.log('  ',n.msg,'\n    ',n.html);
  await q.goto(B+'/painel/relatorios'); await q.waitForTimeout(1500); console.log('\n[painel/relatorios] área rolável sem teclado:'); for(const n of await nodes(q,'scrollable-region-focusable')) console.log('  ',n.msg,'\n    ',n.html);
  await br.close();})();

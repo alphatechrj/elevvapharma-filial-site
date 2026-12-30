@@ -8,7 +8,7 @@ const ok = (n, c, x) => { t++; if (!c) f++; console.log((c ? 'OK ' : 'FALHA ') +
   const c = await br.newContext({ viewport: { width: 390, height: 797 }, screen: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
   await c.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }))
   const p = await c.newPage(); p.on('pageerror', (e) => errs.push(e.message))
-  await p.goto(B + '/login'); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(1500)
+  await p.goto(B + '/painel'); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(1500)
   ok('B01 usa a altura do aparelho', (await p.evaluate(() => document.documentElement.style.getPropertyValue('--app-h'))) === '844px')
   const barra = () => p.locator('.bottom-bar').evaluate((e) => { const r = e.getBoundingClientRect(); return `${Math.round(r.top)}-${Math.round(r.bottom)}` })
   const vistos = new Set(), curtas = []

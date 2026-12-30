@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 
 /**
- * Nas telas da equipe (/login e /painel) troca o manifest do PWA pelo do painel.
+ * Nas telas da equipe (/painel) troca o manifest do PWA pelo do painel.
  * Assim, "Adicionar à tela inicial" a partir dessas telas cria o app "Elevva Painel",
  * que abre direto no painel — separado do app da loja.
  */

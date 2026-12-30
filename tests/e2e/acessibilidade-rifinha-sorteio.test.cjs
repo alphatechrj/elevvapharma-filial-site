@@ -6,13 +6,13 @@ const B=E2E_BASE; const PIX={tipo:'telefone',chave:'+5511948187124',recebedor:'H
 (async()=>{ const br=await chromium.launch(); const ctx=await br.newContext({viewport:{width:390,height:900}}); const p=await ctx.newPage();
  const scan=async(nome)=>{ await p.evaluate(AXE); const r=await p.evaluate(async()=>await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}}));
    const graves=r.violations.map(v=>`${v.impact}: ${v.id} (${v.nodes.length}) ${v.help}`); console.log(nome.padEnd(34), graves.length? '\n    '+graves.join('\n    ') : 'sem violações'); };
- await p.goto(B+'/sorteio'); await p.waitForSelector('text=Participar'); await p.waitForTimeout(600); await scan('/sorteio');
+ await p.goto(B+'/lista-misteriosa'); await p.waitForSelector('text=Participar'); await p.waitForTimeout(600); await scan('/lista-misteriosa');
  await p.fill('input[autocomplete=name]','Ana'); await p.fill('input[type=tel]','11912345678'); await p.click('text=Participar'); await p.waitForSelector('text=Você está na lista!'); await scan('/sorteio (sucesso)');
  await p.goto(B+'/rifinha'); await p.evaluate(x=>{localStorage.setItem('elevva-demo-rifinha-pix',JSON.stringify(x))},PIX); await p.reload(); await p.waitForSelector('text=Escolha seus números'); await p.waitForTimeout(600); await scan('/rifinha');
  await p.click('button[aria-label="Número 03, disponível"]'); await p.fill('input[autocomplete=name]','Ana'); await p.fill('input[type=tel]','11912345678'); await p.getByRole('button',{name:/Reservar/}).click(); await p.waitForSelector('text=Já paguei'); await p.waitForTimeout(1200); await scan('/rifinha (pagamento Pix)');
  await p.click('summary:has-text("QR Code")'); await p.waitForSelector('img[alt="QR Code do Pix"]'); await scan('/rifinha (QR aberto)');
- await p.goto(B+'/login'); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(800);
- await p.goto(B+'/rifinha-admin'); await p.waitForSelector('text=Copiar modelo'); await p.waitForTimeout(500); await scan('/rifinha-admin');
+ await p.goto(B+'/painel'); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(800);
+ await p.goto(B+'/painel/rifinha'); await p.waitForSelector('text=Copiar modelo'); await p.waitForTimeout(500); await scan('/painel/rifinha');
  await p.click('button:has-text("Editar")'); await p.waitForSelector('text=Chave Pix da rifinha'); await scan('/rifinha-admin (editar Pix)');
- await p.goto(B+'/sorteio-admin'); await p.waitForSelector('text=Copiar lista').catch(()=>{}); await p.waitForTimeout(500); await scan('/sorteio-admin');
+ await p.goto(B+'/painel/lista-misteriosa'); await p.waitForSelector('text=Copiar lista').catch(()=>{}); await p.waitForTimeout(500); await scan('/painel/lista-misteriosa');
  await br.close();})();

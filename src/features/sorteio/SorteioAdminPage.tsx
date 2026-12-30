@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Navigate } from 'react-router-dom'
 import { Check, ClipboardCopy, RefreshCw, Trash2 } from 'lucide-react'
 import { api } from '../../lib/api'
 import { useSession } from '../../lib/store'
@@ -44,7 +44,7 @@ export function SorteioAdminPage() {
   useEffect(() => { if (isAdmin) carregar() }, [isAdmin, carregar])
 
   if (loading) return <Spinner label="Carregando…" />
-  if (!profile) return <Navigate to="/login" replace />
+  if (!profile) return <Navigate to="/painel" replace />
   if (!isAdmin) return <Navigate to="/painel/pedidos" replace />
 
   async function copiarLista() {
@@ -69,10 +69,8 @@ export function SorteioAdminPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
-      <Link to="/painel/dashboard" className="text-sm text-white/50 underline">Voltar ao painel</Link>
-
-      <header className="mt-5 flex items-center gap-4">
+    <div className="mx-auto max-w-2xl">
+      <header className="mt-2 flex items-center gap-4">
         <img src="/elevva-512.webp" alt="" width={56} height={56} className="gold-ring size-14 shrink-0 rounded-full" />
         <div className="min-w-0">
           <h1 className="font-display text-2xl font-bold tracking-wide text-gold">Lista misteriosa</h1>
@@ -100,7 +98,7 @@ export function SorteioAdminPage() {
 
       <div className="mt-4">
         {lista === null ? (erro ? null : <Spinner label="Carregando lista…" />)
-          : lista.length === 0 ? <Empty title="Ninguém na lista ainda">Quando alguém participar, aparece aqui. Divulgue o link elevvapharma.site/sorteio.</Empty>
+          : lista.length === 0 ? <Empty title="Ninguém na lista ainda">Quando alguém participar, aparece aqui. Divulgue o link elevvapharma.site/lista-misteriosa.</Empty>
           : (
             <Card className="p-0">
               <ol className="divide-y divide-white/5">

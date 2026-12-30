@@ -11,7 +11,7 @@ const ok=(n,c,x='')=>{R.push([c?'OK ':'FALHA',n,x]); };
  const nome=()=>p.locator('input[autocomplete=name]'), tel=()=>p.locator('input[type=tel]');
  const go=async u=>{await p.goto(B+u)};
  // ---------- PÚBLICA ----------
- await go('/sorteio'); await p.waitForSelector('text=Participar');
+ await go('/lista-misteriosa'); await p.waitForSelector('text=Participar');
  ok('P01 carrega sem erro de página', errs.length===0, errs.join('|'));
  const txt=await p.locator('body').innerText();
  ok('P02 sem elementos da loja (carrinho/catálogo)', !/carrinho|catálogo|checkout/i.test(txt));
@@ -34,34 +34,34 @@ const ok=(n,c,x='')=>{R.push([c?'OK ':'FALHA',n,x]); };
  ok('P15 duplo clique grava só 1 cadastro', demo.length===1, 'cadastros='+demo.length);
  ok('P16 telefone gravado só com dígitos', demo[0]?.telefone==='21912345678', demo[0]?.telefone);
  ok('P17 mensagem de sucesso + gratidão', (await p.locator('body').innerText()).includes('Gratidão'));
- await go('/sorteio'); await nome().fill('Outra'); await tel().fill('+55 21 91234-5678'); await p.click('text=Participar');
+ await go('/lista-misteriosa'); await nome().fill('Outra'); await tel().fill('+55 21 91234-5678'); await p.click('text=Participar');
  ok('P18 mesmo telefone (formato diferente) -> já cadastrado', await p.locator('[role=alert]').innerText().then(t=>/já está na lista/i.test(t)));
  // teclado
- await go('/sorteio'); await nome().focus(); await p.keyboard.type('Joana'); await p.keyboard.press('Tab'); await p.keyboard.type('11987654321'); await p.keyboard.press('Enter');
+ await go('/lista-misteriosa'); await nome().focus(); await p.keyboard.type('Joana'); await p.keyboard.press('Tab'); await p.keyboard.type('11987654321'); await p.keyboard.press('Enter');
  ok('P19 Enter envia o formulário', await p.waitForSelector('text=Você está na lista!',{timeout:3000}).then(()=>true).catch(()=>false));
  // layout
- for (const w of [320,360,768,1440]) { await p.setViewportSize({width:w,height:800}); await go('/sorteio'); await p.waitForSelector('text=Participar');
+ for (const w of [320,360,768,1440]) { await p.setViewportSize({width:w,height:800}); await go('/lista-misteriosa'); await p.waitForSelector('text=Participar');
    const sw=await p.evaluate(()=>[document.documentElement.scrollWidth,window.innerWidth]); ok(`P20 sem rolagem horizontal em ${w}px`, sw[0]<=sw[1], sw.join('/')); }
  await p.setViewportSize({width:390,height:860});
  // movimento reduzido
- const ctx2=await br.newContext({reducedMotion:'reduce'}); const p2=await ctx2.newPage(); await p2.goto(B+'/sorteio'); await p2.waitForSelector('text=Participar');
+ const ctx2=await br.newContext({reducedMotion:'reduce'}); const p2=await ctx2.newPage(); await p2.goto(B+'/lista-misteriosa'); await p2.waitForSelector('text=Participar');
  const anim=await p2.evaluate(()=>getComputedStyle(document.querySelector('svg.animate-\\[spin_60s_linear_infinite\\]')).animationName); ok('P21 movimento reduzido desliga o giro do selo', anim==='none', anim); await ctx2.close();
  // label/acessibilidade
  ok('P22 campos têm rótulo associado', (await p.locator('label:has(input)').count())>=2);
  ok('P23 logo decorativo oculto de leitores (aria-hidden)', (await p.locator('[aria-hidden=true] img').count())>=1);
 
  // ---------- ADMIN ----------
- await go('/sorteio-admin'); await p.waitForTimeout(1200); ok('A01 sem login -> /login', p.url().endsWith('/login'), p.url());
+ await go('/painel/lista-misteriosa'); await p.waitForTimeout(1200); ok('A01 sem login mostra a entrada, sem nada do painel', await p.getByRole('heading',{name:'Painel da equipe'}).count()===1 && await p.locator('aside, nav.bottom-bar').count()===0, p.url());
  // vendedor
- await go('/login'); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Bruno")'); await p.waitForTimeout(900);
- await go('/sorteio-admin'); await p.waitForTimeout(1200); ok('A02 vendedor (não admin) -> redireciona', /\/painel\/pedidos/.test(p.url()), p.url());
+ await go('/painel'); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Bruno")'); await p.waitForTimeout(900);
+ await go('/painel/lista-misteriosa'); await p.waitForTimeout(1200); ok('A02 vendedor (não admin) -> redireciona', /\/painel\/pedidos/.test(p.url()), p.url());
  await p.evaluate(()=>{localStorage.clear(); sessionStorage.clear()}); 
  // repovoar 12 participantes
  const nomes=['Ana Lima','Bruno Costa','Carla Dias','Diego Reis','Elisa Nunes','Fábio Neto','Gabi Rocha','Hugo Lima','Íris Melo','João Pedro Almeida Guimarães Albuquerque de Souza Junior','Kátia Brito','Lívia Cruz'];
  const lista=nomes.map((n,i)=>({id:'id'+i,nome:n,telefone:'219'+String(10000000+i),created_at:new Date(Date.now()-(12-i)*60000).toISOString()}));
- await go('/sorteio'); await p.evaluate(l=>localStorage.setItem('elevva-demo-sorteio',JSON.stringify(l)),lista);
- await go('/login'); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(900);
- await go('/sorteio-admin'); await p.waitForSelector('text=Copiar lista');
+ await go('/lista-misteriosa'); await p.evaluate(l=>localStorage.setItem('elevva-demo-sorteio',JSON.stringify(l)),lista);
+ await go('/painel'); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(900);
+ await go('/painel/lista-misteriosa'); await p.waitForSelector('text=Copiar lista');
  ok('A03 total correto (12)', (await p.locator('section[aria-live]').first().innerText()).includes('12'));
  const linhas=await p.locator('ol >> nth=-1').locator('li').count(); ok('A04 12 linhas na lista', linhas===12, ''+linhas);
  const primeiro=await p.locator('ol >> nth=-1').locator('li').first().innerText(); ok('A05 mais antigo primeiro (Ana Lima)', primeiro.includes('Ana Lima'));

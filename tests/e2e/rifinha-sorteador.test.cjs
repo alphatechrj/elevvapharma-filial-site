@@ -9,7 +9,7 @@ const base=()=>[{numero:3,nome:'Ana Souza',telefone:'11912345678',pago:true},{nu
  const br=await chromium.launch(); const mk=(o={})=>br.newContext({viewport:{width:390,height:900},permissions:['clipboard-read','clipboard-write'],...o});
  const ctx=await mk(); const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
  const seed=async(pg,lista,extra={})=>{ await pg.goto(B+'/rifinha'); await pg.evaluate(([l,e])=>{localStorage.clear(); localStorage.setItem('elevva-demo-rifinha',JSON.stringify(l)); for(const k in e) localStorage.setItem(k,e[k])},[lista,extra]); };
- const entrar=async(pg)=>{ await pg.goto(B+'/login'); await pg.waitForSelector('text=Modo demonstração'); await pg.click('button:has-text("Ana")'); await pg.waitForTimeout(700); await pg.goto(B+'/rifinha-admin'); await pg.waitForSelector('text=Copiar modelo'); };
+ const entrar=async(pg)=>{ await pg.goto(B+'/painel'); await pg.waitForSelector('text=Modo demonstração'); await pg.click('button:has-text("Ana")'); await pg.waitForTimeout(700); await pg.goto(B+'/painel/rifinha'); await pg.waitForSelector('text=Copiar modelo'); };
  const ganhadores=async(pg)=>pg.locator('section:has(h2:text("Sortear os prêmios")) ol > li');
  const nums=async(pg)=>(await pg.locator('section:has(h2:text("Sortear os prêmios")) ol > li span.grid').allInnerTexts()).map(x=>parseInt(x,10));
  const sortearTodos=async(pg,espera=3600)=>{ await pg.getByRole('button',{name:/Sortear (os \d+ prêmios|o prêmio|tudo de novo)/}).click(); await pg.waitForTimeout(espera); };

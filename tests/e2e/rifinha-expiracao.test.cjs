@@ -8,13 +8,13 @@ const PIX={tipo:'telefone',chave:'+5511948187124',recebedor:'HELLEN NUNES',cidad
  const br=await chromium.launch(); const ctx=await br.newContext({viewport:{width:390,height:900},deviceScaleFactor:2}); const errs=[];
  const c=await ctx.newPage(), a=await ctx.newPage(); for(const p of [c,a]){p.on('pageerror',e=>errs.push(e.message)); p.on('console',m=>{if(m.type()==='error')errs.push(m.text())})}
  await ctx.clock.install({time:new Date('2026-11-17T12:00:00')});
- await a.goto(B+'/login'); await a.evaluate(x=>{localStorage.clear(); localStorage.setItem('elevva-demo-rifinha-pix',JSON.stringify(x))},PIX); await a.reload(); await a.waitForSelector('text=Modo demonstração'); await a.click('button:has-text("Ana")'); await a.waitForTimeout(800);
+ await a.goto(B+'/painel'); await a.evaluate(x=>{localStorage.clear(); localStorage.setItem('elevva-demo-rifinha-pix',JSON.stringify(x))},PIX); await a.reload(); await a.waitForSelector('text=Modo demonstração'); await a.click('button:has-text("Ana")'); await a.waitForTimeout(800);
  await c.goto(B+'/rifinha'); await c.waitForSelector('text=Escolha seus números');
  const reservar=async(nums,nome,tel)=>{ await c.bringToFront(); for(const n of nums) await c.click(`button[aria-label="Número ${String(n).padStart(2,'0')}, disponível"]`); await c.fill('input[autocomplete=name]',nome); await c.fill('input[type=tel]',tel); await c.getByRole('button',{name:/Reservar/}).click(); await c.waitForSelector('text=Números reservados!'); };
  await reservar([23,7],'Patrick Alves','(21) 97474-6670'); await ctx.clock.runFor(1500);
  const t=()=>c.locator('[role=timer]').innerText();
  ok('E01 relógio perto de 05:00 com 2 números', /0(4:5\d|5:00)/.test(await t()), (await t()).split('\n')[0]);
- await a.bringToFront(); await a.goto(B+'/rifinha-admin'); await a.waitForSelector('text=Reservados'); await ctx.clock.runFor(1500);
+ await a.bringToFront(); await a.goto(B+'/painel/rifinha'); await a.waitForSelector('text=Reservados'); await ctx.clock.runFor(1500);
  const l23=await a.locator('li:has(span:text-is("23"))').first().innerText(); ok('E02 painel mostra a contagem "expira em 0x:xx" na reserva', /expira em 0[45]:\d\d/.test(l23), l23.replace(/\n/g,' ').slice(0,80));
  await a.bringToFront();
  await a.getByRole('button',{name:'Marcar número 07 como pago'}).click(); await a.waitForTimeout(400); await ctx.clock.runFor(12000);

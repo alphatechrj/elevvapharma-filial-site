@@ -31,8 +31,8 @@ const PIX={tipo:'telefone',chave:'+5511948187124',recebedor:'HELLEN NUNES',cidad
  ok('R07 se todos foram liberados, volta para a grade', (await p.locator('text=Números reservados!').count())===0);
  ok('R08 tela guardada com dado corrompido não quebra a página', await (async()=>{ await p.evaluate(()=>localStorage.setItem('elevva-rifinha-pagamento','{lixo')); await p.reload(); await p.waitForSelector('text=Escolha seus números',{timeout:5000}); return true })());
  // ---- admin
- await p.goto(B+'/login'); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(800);
- await p.goto(B+'/rifinha-admin'); await p.waitForSelector('text=Copiar modelo');
+ await p.goto(B+'/painel'); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(800);
+ await p.goto(B+'/painel/rifinha'); await p.waitForSelector('text=Copiar modelo');
  ok('D01 cartão do Pix mostra o contato do comprovante', (await p.locator('section:has-text("Pix configurado")').innerText()).includes('Comprovante para Eduardo, (11) 95913-8332'));
  await p.click('button:has-text("Editar")'); await p.waitForSelector('text=Chave Pix da rifinha');
  ok('D02 editor traz nome e WhatsApp preenchidos', (await p.locator('input[placeholder="Eduardo"]').inputValue())==='Eduardo' && (await p.locator('input[placeholder="(11) 90000-0000"]').last().inputValue())==='(11) 95913-8332');

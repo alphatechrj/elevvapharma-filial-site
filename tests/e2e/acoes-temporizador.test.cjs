@@ -11,7 +11,7 @@ const R = []; const ok = (n, c, x = '') => R.push([c ? 'OK ' : 'FALHA', n, x])
     const c = await br.newContext({ viewport: { width: 1366, height: 900 }, timezoneId: 'America/Sao_Paulo', locale: 'pt-BR' }); const p = await c.newPage()
     const erros = []; p.on('pageerror', (e) => erros.push(e.message.slice(0, 140)))
     await p.clock.install({ time: new Date('2026-12-04T19:00:00-03:00') })
-    await p.goto(B + '/login'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForSelector('text=Modo demonstração')
+    await p.goto(B + '/painel'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForSelector('text=Modo demonstração')
     await p.click('button:has-text("Ana")'); await p.waitForTimeout(800)
     await p.goto(B + '/painel/arremates?aba=dinamicas'); await p.waitForSelector('#t-din')
 

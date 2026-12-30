@@ -41,7 +41,7 @@ export function DemoBanner() {
   if (!isDemo) return null
   return (
     <div className="bg-gradient-to-r from-amber-500/15 via-fuchsia-500/15 to-violet-500/15 px-4 py-1.5 text-center text-[11px] text-white/60">
-      Modo demonstração — dados salvos só neste navegador. <Link to="/login" className="underline">Entrar no painel</Link>
+      Modo demonstração — dados salvos só neste navegador. <Link to="/painel" className="underline">Entrar no painel</Link>
     </div>
   )
 }

@@ -9,7 +9,7 @@ const B = E2E_BASE; const R = []; const ok = (n, c, x = '') => R.push([c ? 'OK '
   const br = await chromium.launch()
   const errs = []
   const nova = async (w = 390) => { const c = await br.newContext({ viewport: { width: w, height: 844 }, deviceScaleFactor: 2 }); const p = await c.newPage(); p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|net::ERR/.test(m.text())) errs.push(m.text()) }); return p }
-  const entrar = async (p, quem) => { await p.goto(B + '/login'); await p.waitForSelector('text=Modo demonstração'); await p.click(`button:has-text("${quem}")`); await p.waitForTimeout(1000) }
+  const entrar = async (p, quem) => { await p.goto(B + '/painel'); await p.waitForSelector('text=Modo demonstração'); await p.click(`button:has-text("${quem}")`); await p.waitForTimeout(1000) }
 
   // 1) painel: ADM acha a Rifinha e a Lista misteriosa pelo menu (celular e computador)
   let p = await nova()
@@ -18,12 +18,11 @@ const B = E2E_BASE; const R = []; const ok = (n, c, x = '') => R.push([c ? 'OK '
   await abrirMenu()
   const chipR = p.getByRole('link', { name: 'Rifinha', exact: true }), chipL = p.getByRole('link', { name: 'Lista misteriosa', exact: true })
   ok('J01 celular: menu do painel tem "Rifinha" e "Lista misteriosa"', (await chipR.count()) >= 1 && (await chipL.count()) >= 1)
-  await chipR.first().click(); await p.waitForURL('**/rifinha-admin'); await p.waitForTimeout(900)
+  await chipR.first().click(); await p.waitForURL('**/painel/rifinha'); await p.waitForTimeout(900)
   ok('J02 "Rifinha" abre o painel da Rifinha', /Reservados/.test(await p.locator('body').innerText()))
-  await p.getByRole('link', { name: 'Voltar ao painel' }).click(); await p.waitForTimeout(900)
   await abrirMenu()
-  await p.getByRole('link', { name: 'Lista misteriosa', exact: true }).first().click(); await p.waitForURL('**/sorteio-admin'); await p.waitForTimeout(900)
-  ok('J03 "Lista misteriosa" abre a lista do sorteio', /sorteio-admin$/.test(p.url()))
+  await p.getByRole('link', { name: 'Lista misteriosa', exact: true }).first().click(); await p.waitForURL('**/painel/lista-misteriosa'); await p.waitForTimeout(900)
+  ok('J03 "Lista misteriosa" abre a lista do sorteio', /\/painel\/lista-misteriosa$/.test(p.url()))
   await p.context().close()
   p = await nova(1280); await entrar(p, 'Ana'); await p.goto(B + '/painel/pedidos'); await p.waitForTimeout(1200)
   ok('J04 computador: menu lateral também tem os dois', (await p.locator('aside').getByRole('link', { name: 'Rifinha' }).count()) === 1 && (await p.locator('aside').getByRole('link', { name: 'Lista misteriosa' }).count()) === 1)

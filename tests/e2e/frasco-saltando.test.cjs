@@ -15,7 +15,7 @@ async function preparar(br) {
   const p = await (await br.newContext({ locale: 'pt-BR' })).newPage()
   await p.goto(B + '/'); await p.waitForSelector('#catalogo article')
   ordem = await p.evaluate(() => [...document.querySelectorAll('#catalogo article')].map((a) => a.querySelector('a[href^="/p/"]').getAttribute('href').slice(3)))
-  await p.goto(B + '/login'); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(800)
+  await p.goto(B + '/painel'); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(800)
   await p.goto(B + '/painel/config'); p.on('dialog', (d) => d.accept()); await p.getByRole('button', { name: 'Zerar demonstração' }).click()
   await p.waitForFunction((k) => localStorage.getItem(k), KEY, { timeout: 8000 }); await p.waitForLoadState(); dados = await p.evaluate((k) => localStorage.getItem(k), KEY); await p.context().close()
 }
