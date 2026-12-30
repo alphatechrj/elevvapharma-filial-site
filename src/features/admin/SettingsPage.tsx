@@ -39,6 +39,7 @@ export function SettingsPage() {
       if (!v.abre || !v.fecha || v.fecha <= v.abre) return toast.err(`Horário de ${DIAS.find((x) => x[0] === d)?.[1]}: o fechamento precisa ser depois da abertura`)
     }
     setBusy(true)
+    setMudou(false) // antes de gravar: o que for editado enquanto salva continua marcado como pendente
     try {
       await api.saveSettings({
         nome_loja: s!.nome_loja, whatsapp_loja: digits(s!.whatsapp_loja), reserva_horas: Number(s!.reserva_horas),
@@ -49,8 +50,8 @@ export function SettingsPage() {
         frete_provedor: s!.frete_provedor ?? 'superfrete', frete_simular_falha: s!.frete_simular_falha ?? 'nenhuma',
         frete_preco_teste: !!s!.frete_preco_teste, mensagem_contato: modeloContato(s!.mensagem_contato),
       })
-      reload(); setMudou(false); toast.ok('Configurações salvas')
-    } catch (e) { toast.err(e) } finally { setBusy(false) }
+      reload(); toast.ok('Configurações salvas')
+    } catch (e) { setMudou(true); toast.err(e) } finally { setBusy(false) }
   }
 
   async function addClosure() {
