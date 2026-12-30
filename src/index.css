@@ -39,10 +39,9 @@ html, body, #root { min-height: 100%; }
 /* sem "efeito elástico" do iPhone ao rolar: ele arrastava as barras fixas junto */
 html { overscroll-behavior: none; }
 /* barra de baixo do painel: presa na tela, em camada própria (não treme nem sai do lugar ao rolar) */
-.bottom-bar { position: fixed; left: 0; right: 0; bottom: 0; transform: translate3d(0, 0, 0); will-change: transform;
-  transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
-/* rolando para baixo a barra se esconde; rolando para cima ela volta */
-.bottom-bar[data-hidden="1"] { transform: translate3d(0, 110%, 0); }
+.bottom-bar { position: fixed; left: 0; right: 0; bottom: 0; transform: translate3d(0, 0, 0); }
+/* a cor da barra continua para baixo: se o iPhone medir a tela a menos, não aparece uma faixa de outra cor */
+.bottom-bar::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 80px; background: inherit; pointer-events: none; }
 body {
   background: var(--color-ink);
   color: #e6e8f2;
@@ -221,9 +220,9 @@ html { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .14) transpar
 .panel-top { padding-top: env(safe-area-inset-top); }
 @media (display-mode: standalone) {
   .panel-top { padding-top: calc(env(safe-area-inset-top) + 26px); }
-  /* altura real da tela medida ao abrir (evita a faixa vazia do iOS no primeiro carregamento) */
-  .min-h-dvh { min-height: var(--app-h, 100dvh); }
 }
+/* app instalado: altura real da tela (--app-h, medida em main.tsx; evita a faixa vazia do iOS). No navegador ela não existe e vale 100dvh */
+.min-h-dvh { min-height: var(--app-h, 100dvh); }
 
 input, select, textarea { font-size: 16px; } /* evita zoom no iOS */
 /* iPhone: campo de data tem largura mínima própria e empurra a tela para o lado */

@@ -1,6 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
+import { alturaApp } from './lib/alturaApp'
 import App from './App'
 // fontes servidas pelo próprio site (antes vinham do Google Fonts e atrasavam a primeira pintura)
 import '@fontsource/cinzel/latin-500.css'
@@ -43,7 +44,10 @@ if ('serviceWorker' in navigator) {
 // até a pessoa arrastar. Aqui a página volta ao topo e recalcula o tamanho sozinha logo depois de abrir.
 const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true
 if (standalone) {
-  const medir = () => document.documentElement.style.setProperty('--app-h', `${window.innerHeight}px`)
+  const medir = () => document.documentElement.style.setProperty('--app-h', `${alturaApp({
+    innerWidth: window.innerWidth, innerHeight: window.innerHeight, screenWidth: screen.width, screenHeight: screen.height,
+    iphone: (navigator as any).standalone === true, // só o iOS tem esta propriedade
+  })}px`)
   // só na abertura volta ao topo (ao voltar de outro app, mantém onde a pessoa estava)
   let abriuEm = Date.now()
   const ajustar = () => { medir(); if (Date.now() - abriuEm < 1500 && window.scrollY !== 0) window.scrollTo(0, 0) }

@@ -53,7 +53,6 @@ export function StaffLayout() {
   const [perfilAberto, setPerfilAberto] = useState(false)
   const [menuAberto, setMenuAberto] = useState(false)
   useEffect(() => { setMenuAberto(false) }, [pathname])
-  const barraOculta = useHideOnScrollDown(pathname)
   const [menuRecolhido, setMenuRecolhido] = useMenuRecolhido()
   useEffect(() => { load() }, [load])
   useEffect(() => { setAusente(profile?.ausente ?? false) }, [profile?.id, profile?.ausente])
@@ -145,7 +144,7 @@ export function StaffLayout() {
       </div>
 
       {/* no iPhone a área da barrinha tem 34px; usamos só o necessário para não sobrar um vão embaixo */}
-      <nav data-hidden={barraOculta ? '1' : undefined} className="bottom-bar fixed inset-x-0 bottom-0 z-40 grid border-t border-white/10 bg-[#120818] pb-[max(6px,calc(env(safe-area-inset-bottom)-16px))] lg:hidden"
+      <nav className="bottom-bar fixed inset-x-0 bottom-0 z-40 grid border-t border-white/10 bg-[#120818] pb-[max(6px,calc(env(safe-area-inset-bottom)-16px))] lg:hidden"
         style={{ gridTemplateColumns: `repeat(${mobileItems.length + (isAdmin ? 1 : 0)}, minmax(0, 1fr))` }}>
         {mobileItems.map((i) => (
           <NavLink key={i.to} to={i.to} className={({ isActive }) => cx('flex min-w-0 flex-col items-center gap-1 pb-1 pt-2 text-[11px] leading-none', isActive ? 'text-cyan-300' : 'text-white/60')}>
@@ -251,27 +250,6 @@ function ProfileSheet({ open, onClose, profile, onChanged, ausenteBtn }: {
       </div>
     </Sheet>
   )
-}
-
-/** true enquanto a pessoa rola para baixo; volta a false ao rolar para cima, perto do topo, no fim da página ou ao trocar de tela. */
-function useHideOnScrollDown(pathname: string) {
-  const [oculta, setOculta] = useState(false)
-  useEffect(() => { setOculta(false) }, [pathname])
-  useEffect(() => {
-    let ultimo = window.scrollY
-    const onScroll = () => {
-      const y = window.scrollY
-      const fim = window.innerHeight + y >= document.documentElement.scrollHeight - 4
-      if (y < 60 || fim) setOculta(false)
-      else if (y - ultimo > 10) setOculta(true)
-      else if (ultimo - y > 10) setOculta(false)
-      else return // movimento pequeno: mantém como está e não atualiza a referência
-      ultimo = y
-    }
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
-  return oculta
 }
 
 function SideLink({ item, compacto }: { item: Item; compacto?: boolean }) {
