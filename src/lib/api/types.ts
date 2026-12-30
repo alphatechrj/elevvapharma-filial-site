@@ -97,6 +97,8 @@ export interface Api {
   // frete (ADM)
   listCenters(): Promise<ShippingCenter[]>
   /** Salva o centro e recalcula as coordenadas pelo CEP (se lat/lng não vierem preenchidas à mão). Devolve o id. */
+  /** Cópia da vitrine que desce junto com a página (só no site publicado); null se não deu */
+  catalogoRapido?(): Promise<{ products: Product[]; categories: Category[]; settings: Settings; reservations: Reservation[] } | null>
   saveCenter(c: Partial<ShippingCenter>, recalcular: boolean): Promise<{ id: string; aviso?: string }>
   deleteCenter(id: string): Promise<void>
   listShippingErrors(): Promise<ShippingError[]>

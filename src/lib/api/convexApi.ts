@@ -46,6 +46,8 @@ const ERRO_LOGIN: Record<string, string> = {
   PASSWORD_TOO_SHORT: 'E-mail ou senha inválidos', PASSWORD_HAS_SURROUNDING_WHITESPACE: 'A senha não pode começar nem terminar com espaço',
 }
 
+const comFotosEmOrdem = (p: Product): Product => ({ ...p, images: [...(p.images ?? [])].sort((x, y) => x.ordem - y.ordem) })
+
 export function createConvexApi(url: string, siteUrl: string): Api {
   const cx = new ConvexClient(url)
   // Renovar/encerrar a sessão NÃO pode passar pelo `cx`: ele fica parado esperando o token enquanto renova
@@ -117,11 +119,17 @@ export function createConvexApi(url: string, siteUrl: string): Api {
     mode: 'convex' as Api['mode'],
 
     // ───── público ─────
+    async catalogoRapido() {
+      const r = await fetch(siteUrl.replace(/\/$/, '') + '/catalogo')
+      if (!r.ok) return null
+      const c = await r.json()
+      return c?.products?.length ? { ...c, products: c.products.map(comFotosEmOrdem) } : null
+    },
     async getSettings() { return q<Settings>(fn.loja.configuracoes) },
     async listCategories(includeInactive) { return q<Category[]>(fn.loja.categorias, { incluirInativas: !!includeInactive }) },
     async listProducts(includeInactive) {
       const rows = await q<Product[]>(fn.loja.produtos, { incluirInativos: !!includeInactive })
-      return rows.map((p) => ({ ...p, images: [...(p.images ?? [])].sort((x, y) => x.ordem - y.ordem) }))
+      return rows.map(comFotosEmOrdem)
     },
     async listReservations() { return q(fn.loja.reservas, { agora: minuto() }) },
     async listPublicSellers() { return q(fn.equipe.vendedoresPublicos) },

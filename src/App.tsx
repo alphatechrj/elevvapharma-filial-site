@@ -2,20 +2,22 @@ import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { lazy, Suspense, useEffect, type ComponentType } from 'react'
 import { cx, Empty, Spinner, Toaster } from './components/ui'
 import { NOME_LOJA, usePagina } from './lib/usePagina'
+import { telasDeCompra } from './lib/telasDeCompra'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { PublicLayout } from './features/catalog/PublicLayout'
 import { HomePage } from './features/catalog/HomePage'
 import { ProductPage } from './features/catalog/ProductPage'
-import { PrivacidadePage } from './features/catalog/PrivacidadePage'
-import { CartPage } from './features/cart/CartPage'
-import { CheckoutPage } from './features/checkout/CheckoutPage'
-import { SuccessPage } from './features/checkout/SuccessPage'
-import { OrderLinkPage } from './features/order-link/OrderLinkPage'
 
 /** Painel e login carregam só quando alguém da equipe abre (o cliente da loja não baixa esse código). */
 const load = <K extends string>(imp: () => Promise<Record<K, ComponentType>>, name: K) =>
   lazy(() => imp().then((m) => ({ default: m[name] })))
 
+// a vitrine abre sem esperar as telas de compra; elas descem logo depois, com a loja já aberta (PublicLayout), e abrem na hora
+const PrivacidadePage = load(() => import('./features/catalog/PrivacidadePage'), 'PrivacidadePage')
+const CartPage = load(telasDeCompra.carrinho, 'CartPage')
+const CheckoutPage = load(telasDeCompra.checkout, 'CheckoutPage')
+const SuccessPage = load(telasDeCompra.pedido, 'SuccessPage')
+const OrderLinkPage = load(() => import('./features/order-link/OrderLinkPage'), 'OrderLinkPage')
 const LoginPage = load(() => import('./features/auth/LoginPage'), 'LoginPage')
 const StaffLayout = load(() => import('./features/staff/StaffLayout'), 'StaffLayout')
 const PanelHome = load(() => import('./features/staff/StaffLayout'), 'PanelHome')

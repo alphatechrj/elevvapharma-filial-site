@@ -7,13 +7,14 @@ import { useContent } from '../../lib/content'
 import { useBusca } from '../../lib/busca'
 import { FreteRapido } from './FreteRapido'
 import { waLink } from '../../lib/whatsapp'
-import { useCallback, useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useState } from 'react'
 import { useCart, useCatalog } from '../../lib/store'
 import { brl, valorLinha } from '../../lib/format'
 import { api, isDemo } from '../../lib/api'
 import { Ornament } from '../../components/fx'
 import { esperaDoVoo } from '../../lib/voarParaSacola'
-import { cx } from '../../components/ui'
+import { cx, Spinner } from '../../components/ui'
+import { adiantarTelasDeCompra } from '../../lib/telasDeCompra'
 
 /** `solid`: cores chapadas (sem texto em degradê) — o Safari do iPhone apaga texto em degradê sob vidro desfocado. */
 export function Logo({ small, solid, to = '/' }: { small?: boolean; solid?: boolean; to?: string }) {
@@ -46,7 +47,7 @@ export function DemoBanner() {
 }
 
 export function PublicLayout() {
-  const { load, loaded, products, settings } = useCatalog()
+  const { load, loaded, confirmado, products, settings } = useCatalog()
   const ct = useContent()
   const lines = useCart((s) => s.lines)
   const { pathname } = useLocation()
@@ -62,6 +63,8 @@ export function PublicLayout() {
     return () => window.removeEventListener('scroll', on)
   }, [])
   useEffect(() => { load(); const t = setInterval(load, 60_000); return () => clearInterval(t) }, [load])
+  // vitrine pronta e leitura direta feita: hora de baixar as telas de compra, sem disputar a internet com as primeiras fotos
+  useEffect(() => { if (!confirmado) return; const t = setTimeout(adiantarTelasDeCompra, 1500); return () => clearTimeout(t) }, [confirmado])
 
   // App aberto pelo ícone (PWA) na página inicial por alguém da equipe já logado → vai para o painel.
   const navigate = useNavigate()
@@ -136,7 +139,8 @@ export function PublicLayout() {
 
       {/* altura mínima: enquanto os produtos carregam, o rodapé já fica abaixo da dobra e não "pula" quando o conteúdo chega (CLS) */}
       <main className={cx('min-h-[calc(100svh-5rem)] px-4 pt-6', compra ? 'pb-4' : 'pb-6')}>
-        <Outlet />
+        {/* a troca de tela não apaga o topo enquanto a próxima desce */}
+        <Suspense fallback={<Spinner tela />}><Outlet /></Suspense>
       </main>
 
       {compra ? (

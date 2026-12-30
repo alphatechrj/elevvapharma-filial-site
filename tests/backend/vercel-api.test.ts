@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import handler from '../../api/[...path]'
 
 describe('Vercel Edge Proxy /api/*', () => {
@@ -152,5 +152,51 @@ describe('vercel.json', () => {
     expect(rotas).toContain('carrinho')
     for (const r of rotas) if (!pre.includes(`caminho: '${r}'`)) expect(abre('/' + r.replace(/:\w+/, 'x')), r).toBe(true)
     for (const c of ['/nao-existe', '/.env', '/.git/config', '/assets/antigo-123.js', '/wp-admin/x']) expect(abre(c), c).toBe(false)
+  })
+
+  describe('cópia rápida da vitrine (GET /api/catalogo)', () => {
+    let banco: Record<string, unknown>
+    const pedidos: { url: string; corpo: any; headers: Headers }[] = []
+    const abrir = (caminho = '/api/proxy?__caminho=/catalogo') => handler(new Request('https://elevvapharma.site' + caminho, { headers: { authorization: 'Bearer x', cookie: 'a=b' } }))
+    beforeEach(() => {
+      pedidos.length = 0
+      banco = { 'loja:produtos': [{ id: 'p1', preco_venda: 10 }], 'loja:categorias': [{ id: 'c1' }], 'loja:configuracoes': { whatsapp_loja: '1' }, 'loja:reservas': [] }
+      vi.stubEnv('CONVEX_SITE', 'https://exemplo.convex.site'); vi.stubEnv('PROXY_SECRET', 'segredo-do-teste')
+      vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
+        const corpo = JSON.parse(String(init.body)); pedidos.push({ url, corpo, headers: new Headers(init.headers) })
+        return corpo.path in banco ? Response.json({ status: 'success', value: banco[corpo.path] }) : Response.json({ status: 'error', errorMessage: 'interno' })
+      }))
+    })
+    it('junta as quatro consultas públicas desta loja, sem login nem segredo, guardadas por 1 minuto', async () => {
+      for (const c of ['/api/proxy?__caminho=/catalogo', '/api/catalogo']) {
+        pedidos.length = 0
+        const r = await abrir(c)
+        expect(r.status).toBe(200)
+        expect(await r.json()).toEqual({ products: [{ id: 'p1', preco_venda: 10 }], categories: [{ id: 'c1' }], settings: { whatsapp_loja: '1' }, reservations: [] })
+        expect(r.headers.get('vercel-cdn-cache-control')).toBe('max-age=60')
+        expect(r.headers.get('cache-control')).toBe('public, max-age=0, must-revalidate')
+        expect(pedidos).toHaveLength(4)
+        for (const p of pedidos) { expect(p.url).toBe('https://exemplo.convex.cloud/api/query'); expect([...p.headers.keys()]).toEqual(['content-type']) }
+        expect(pedidos.find((p) => p.corpo.path === 'loja:produtos')!.corpo.args).toEqual({})   // nunca pede os inativos
+      }
+    })
+    it.each([['consulta com erro', () => { delete banco['loja:reservas'] }], ['vitrine vazia', () => { banco['loja:produtos'] = [] }]])('%s: 503 sem detalhe e nada guardado', async (_n, estraga) => {
+      estraga()
+      const r = await abrir()
+      expect(r.status).toBe(503)
+      expect(await r.text()).toBe('{}')
+      expect(r.headers.get('cache-control')).toBe('no-store')
+      expect(r.headers.get('vercel-cdn-cache-control')).toBeNull()
+    })
+    it('GET em outro caminho continua recusado e não consulta nada', async () => {
+      for (const c of ['/api/proxy?__caminho=/loja/pedido', '/api/proxy?__caminho=@outro.site/catalogo', '/api/catalogo/x']) expect((await abrir(c)).status, c).toBe(405)
+      expect(pedidos).toHaveLength(0)
+    })
+    it('a página pede a cópia no mesmo endereço que o site usa; carrinho e pedido abrem sem o desenho da vitrine', () => {
+      const pre = readFileSync('scripts/prerender.mjs', 'utf8')
+      expect(pre).toContain('href="/api/catalogo"')
+      expect(readFileSync('src/lib/api/convexApi.ts', 'utf8')).toContain("+ '/catalogo')")
+      expect(pre.indexOf("'app.html'")).toBeLessThan(pre.indexOf('// home (sobrescreve'))   // app.html é gravado antes do desenho
+    })
   })
 })

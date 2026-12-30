@@ -42,6 +42,8 @@ export const useCart = create<CartState>()(
 // ---------- catálogo ----------
 interface CatalogState {
   loaded: boolean
+  /** false enquanto a tela usa a cópia rápida (até 1 min de idade); true depois da leitura direta do Convex */
+  confirmado: boolean
   settings: Settings | null
   categories: Category[]
   products: Product[]
@@ -49,9 +51,15 @@ interface CatalogState {
   error: string | null
   load: () => Promise<void>
 }
+let pediuRapido = false
 export const useCatalog = create<CatalogState>((set) => ({
-  loaded: false, settings: null, categories: [], products: [], reservations: [], error: null,
+  loaded: false, confirmado: false, settings: null, categories: [], products: [], reservations: [], error: null,
   load: async () => {
+    if (!pediuRapido) {
+      pediuRapido = true
+      // 1ª abertura: a cópia que já desceu junto com a página mostra a vitrine; a leitura direta, abaixo, troca pelos dados do momento
+      api.catalogoRapido?.().then((c) => { if (c) { salvarConteudo(c.settings.conteudo); set((st) => (st.loaded ? {} : { ...c, loaded: true, error: null })) } }).catch(() => { /* segue só com o Convex */ })
+    }
     try {
       // os textos do site chegam primeiro e já liberam o topo da tela inicial; o resto vem em paralelo
       const pSettings = api.getSettings()
@@ -59,9 +67,10 @@ export const useCatalog = create<CatalogState>((set) => ({
       const [settings, categories, products, reservations] = await Promise.all([
         pSettings, api.listCategories(), api.listProducts(), api.listReservations(),
       ])
-      set({ settings, categories, products, reservations, loaded: true, error: null })
+      set({ settings, categories, products, reservations, loaded: true, confirmado: true, error: null })
     } catch (e: any) {
-      set({ error: e.message ?? String(e), loaded: true })
+      // com produtos na tela, uma falha passageira não apaga a vitrine (o pedido confere preço e estoque no servidor)
+      set((st) => (st.products.length ? { loaded: true } : { error: e.message ?? String(e), loaded: true }))
     }
   },
 }))

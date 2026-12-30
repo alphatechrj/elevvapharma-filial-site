@@ -3,6 +3,7 @@
  * Repassa as rotas públicas da loja (/api/loja/*, /api/rifinha/*, /api/sorteio/*) para o Convex
  * acrescentando o IP real de quem acessa e o segredo compartilhado (PROXY_SECRET).
  */
+import { responderCatalogo } from '../worker/catalogo'
 import { chaveDeIp } from '../worker/ip'
 import { ROTAS_TURNSTILE } from '../worker/rotasTurnstile'
 import { conferirTurnstile } from '../worker/turnstile'
@@ -16,6 +17,8 @@ const ROTAS_PUBLICAS = new Set(['/loja/pedido', '/loja/cliente', '/loja/frete', 
 
 export default async function handler(req: Request): Promise<Response> {
   const url = new URL(req.url)
+  // cópia rápida da vitrine: só dados públicos, sem segredo e sem repassar nada de quem acessa
+  if (req.method === 'GET' && (url.searchParams.get('__caminho') ?? url.pathname.replace(/^\/api/, '')) === '/catalogo' && process.env.CONVEX_SITE) return responderCatalogo(process.env.CONVEX_SITE)
   if (req.method !== 'POST') return new Response('Método não permitido', { status: 405 })
 
   const convexSite = process.env.CONVEX_SITE

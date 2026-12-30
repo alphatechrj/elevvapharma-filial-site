@@ -16,7 +16,8 @@ import { FotoFundida, FotoInteira } from '../../components/FotoInteira'
 import { FrascoSaltando } from '../../components/FrascoSaltando'
 import { recorteDe } from '../../lib/recortes'
 import { voarParaSacola } from '../../lib/voarParaSacola'
-import { Button, Empty, Sheet, Spinner, cx } from '../../components/ui'
+import { VITRINE } from '../../lib/esqueleto.mjs'
+import { Button, Empty, Sheet, cx } from '../../components/ui'
 import { TiltCard } from '../../components/fx'
 import { StockTag } from './StockTag'
 import { PriceTier } from './PriceTier'
@@ -100,7 +101,7 @@ export function HomePage() {
   const folgaDestaque = recortes[1] || recortes[2] ? 'max-md:mb-[7.5%]' : undefined
   const offers = useMemo(() => buildOffers(products, categories), [products, categories])
 
-  if (!loaded) return <Spinner tela label="Carregando catálogo…" />
+  if (!loaded) return <div role="status" aria-label="Carregando catálogo…" className="min-h-[100svh]" dangerouslySetInnerHTML={{ __html: VITRINE }} />
   if (error) return <Empty title="Não foi possível carregar o catálogo">{error}</Empty>
   const catOf = (p: Product | null) => categories.find((c) => c.id === p?.category_id)
 

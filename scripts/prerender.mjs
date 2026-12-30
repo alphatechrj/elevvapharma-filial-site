@@ -7,6 +7,7 @@
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
+import { pagina as esqueleto } from '../src/lib/esqueleto.mjs'
 
 const SITE = (process.env.SITE ?? 'https://elevvapharma.site').replace(/\/$/, '')
 const DIST = 'dist'
@@ -38,7 +39,7 @@ const corta = (t, n) => { t = String(t ?? '').replace(/\s+/g, ' ').trim(); retur
 const so = (slug) => encodeURIComponent(slug)
 
 /** Troca título, descrição, canonical, Open Graph e Twitter do modelo e põe o conteúdo estático dentro de #root. */
-function pagina(modelo, { titulo, descricao, caminho, imagem, corpo, ogTitulo, ogDescricao, imagemAlt, dados }) {
+function pagina(modelo, { titulo, descricao, caminho, imagem, corpo, ogTitulo, ogDescricao, imagemAlt, dados, desenho }) {
   const url = SITE + caminho
   let h = modelo
   const troca = (re, novo) => { if (!re.test(h)) throw new Error('modelo sem ' + re); h = h.replace(re, () => novo) }
@@ -59,7 +60,9 @@ function pagina(modelo, { titulo, descricao, caminho, imagem, corpo, ogTitulo, o
     h = h.replace(/(<meta property="og:image" content=")[^"]*(" \/>)/, (_, a, b) => a + esc(imagem) + b)
     h = h.replace(/(<meta name="twitter:image" content=")[^"]*(" \/>)/, (_, a, b) => a + esc(imagem) + b)
   }
-  troca(/<div id="root"><\/div>/, `<div id="root" style="min-height:100vh"><div style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">${corpo}</div></div>`)
+  troca(/<div id="root"><\/div>/, `<div id="root" style="min-height:100vh"><div style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">${corpo}</div>${desenho ? esqueleto(desenho === 'vitrine') : ''}</div>`)
+  // a cópia da vitrine (worker/catalogo.ts) desce junto com o JavaScript; o mesmo pedido é feito por `catalogoRapido` (src/lib/api/convexApi.ts)
+  if (desenho) troca(/<\/head>/, '<link rel="preload" href="/api/catalogo" as="fetch" crossorigin="anonymous"></head>')
   return h
 }
 
@@ -116,7 +119,7 @@ writeFileSync(join(DIST, 'index.html'), pagina(modelo, {
   corpo: `<main><h1>${esc(NOME)}</h1><p>Catálogo e pedidos online, com atendimento pelo WhatsApp.</p>`
     + (categorias.length ? `<nav><ul>${categorias.map((c) => `<li><a href="/c/${so(c.slug)}/">${esc(c.nome)}</a></li>`).join('')}</ul></nav>` : '')
     + lista(produtos) + '</main>',
-  dados: colecao(NOME, '/', produtos),
+  dados: colecao(NOME, '/', produtos), desenho: 'vitrine',
 }).replace('</title>', () => `</title>\n    ${avisoFoto}`))
 
 // dinâmicas (rifinha e lista misteriosa): cada uma com o próprio cartão de prévia no WhatsApp/redes, separado da loja
@@ -144,7 +147,7 @@ for (const p of produtos) {
     descricao: corta(desc, 158),
     caminho: `/p/${so(p.slug)}/`,
     imagem: img && /^https:\/\//.test(img) ? img : null,
-    imagemAlt: p.nome,
+    imagemAlt: p.nome, desenho: 'topo',
     dados: trilha([[NOME, '/'], ...(cat ? [[cat.nome, `/c/${so(cat.slug)}/`]] : []), [p.nome, `/p/${so(p.slug)}/`]]),
     corpo: `<main><nav><a href="/">${esc(NOME)}</a>${cat ? ` › <a href="/c/${so(cat.slug)}/">${esc(cat.nome)}</a>` : ''}</nav>`
       + `<h1>${esc(p.nome)}</h1><p>${esc(brl(p.preco_venda))}</p>${p.descricao ? `<p>${esc(p.descricao)}</p>` : ''}</main>`,
@@ -157,7 +160,7 @@ for (const c of categorias) {
     titulo: `${corta(c.nome, 50)} | ${NOME}`,
     descricao: corta(`${c.nome} na Elevva Pharma Rio: veja preços, peça online e receba em todo o Brasil.`, 158),
     caminho: `/c/${so(c.slug)}/`,
-    corpo: `<main><nav><a href="/">${esc(NOME)}</a></nav><h1>${esc(c.nome)}</h1>${lista(doGrupo)}</main>`,
+    corpo: `<main><nav><a href="/">${esc(NOME)}</a></nav><h1>${esc(c.nome)}</h1>${lista(doGrupo)}</main>`, desenho: 'vitrine',
     dados: { '@graph': [trilha([[NOME, '/'], [c.nome, `/c/${so(c.slug)}/`]]), colecao(c.nome, `/c/${so(c.slug)}/`, doGrupo)] },
   }))
 }
