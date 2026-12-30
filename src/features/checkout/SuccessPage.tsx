@@ -9,6 +9,7 @@ import { cx, toast } from '../../components/ui'
 import { MotoIcon, WhatsAppIcon } from '../../components/BrandIcons'
 import type { BusinessStatus } from '../../lib/types'
 import { LAST_ORDER_KEY } from './CheckoutPage'
+import { TotalDoResumo, totalComEntrega } from './TotalDoResumo'
 import type { ThankYouSummary } from './CheckoutForm'
 
 const DIAS = ['', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom']
@@ -143,7 +144,7 @@ export function SuccessPage() {
           </Step>
           <Step estado="depois" ultimo icon={o?.entrega === 'motoboy' ? <MotoIcon className="size-4" /> : <Package className="size-4" />} titulo="Entrega"
             quando={o?.entrega === 'motoboy' ? 'Motoboy' : o?.entrega === 'sedex' ? 'Sedex' : undefined}>
-            {o?.entrega === 'motoboy' ? <>Um motoboy leva até você. O valor da corrida é combinado no WhatsApp.</>
+            {o?.entrega === 'motoboy' ? <>Um motoboy leva até você. {o.motoboy ? <>Entrega: <b className="text-white">{brl(o.motoboy)}</b>, confirmada no atendimento.</> : 'O valor da corrida é combinado no WhatsApp.'}</>
               : o?.entrega === 'sedex' ? <>Enviamos pelos Correios{o.prazo ? <> e chega em até <b className="text-white">{o.prazo} {o.prazo === 1 ? 'dia útil' : 'dias úteis'}</b> após o envio</> : ''}. Você recebe o código de rastreio.</>
               : <>A forma e o valor da entrega são combinados com você no WhatsApp.</>}
           </Step>
@@ -168,7 +169,7 @@ export function SuccessPage() {
             className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left">
             <span>
               <span className="block font-display text-xs tracking-[0.25em] text-white/50">RESUMO DO PEDIDO</span>
-              <span className="mt-0.5 block text-white/70">{qtdItens} {qtdItens === 1 ? 'item' : 'itens'} · <b className="font-display text-gold">{brl(o.total)}</b></span>
+              <span className="mt-0.5 block text-white/70">{qtdItens} {qtdItens === 1 ? 'item' : 'itens'} · <b className="font-display text-gold">{brl(totalComEntrega(o))}</b></span>
             </span>
             <ChevronDown className={cx('size-5 text-white/50 transition', resumoAberto && 'rotate-180')} />
           </button>
@@ -184,7 +185,7 @@ export function SuccessPage() {
                 <Row k="Produtos" v={brl(o.produtos)} />
                 <Row k="Entrega" v={
                   <span className="flex items-center gap-1.5">
-                    {o.entrega === 'motoboy' ? <><MotoIcon className="size-4 text-emerald-300" /> Motoboy · a combinar</>
+                    {o.entrega === 'motoboy' ? <><MotoIcon className="size-4 text-emerald-300" /> Motoboy · {o.motoboy ? brl(o.motoboy) : 'a combinar'}</>
                       : o.entrega === 'sedex' ? <><Package className="size-4 text-fuchsia-300" /> Sedex{o.frete != null ? ` · ${brl(o.frete)}` : ''}</>
                       : <>A combinar</>}
                   </span>} />
@@ -193,10 +194,7 @@ export function SuccessPage() {
                     {o.forma === 'pix' ? <><QrCode className="size-4" /> Pix</> : <><CreditCard className="size-4" /> Crédito{o.parcelas > 1 ? ` em ${o.parcelas}x` : ''}</>}
                   </span>} />
               </div>
-              <div className="mt-3 flex items-center justify-between rounded-2xl bg-white/[.04] px-4 py-3 ring-1 ring-white/10">
-                <span className="text-white/70">Total{o.entrega !== 'sedex' ? ' (sem frete)' : ''}</span>
-                <span className="font-display text-xl font-bold text-gold">{brl(o.total)}</span>
-              </div>
+              <TotalDoResumo o={o} />
             </div>
           )}
         </motion.div>

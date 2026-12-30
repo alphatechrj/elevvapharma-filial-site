@@ -30,6 +30,7 @@ import type * as lib_iaPrepara from "../lib/iaPrepara.js";
 import type * as lib_iaPrompt from "../lib/iaPrompt.js";
 import type * as lib_iaPedidos from "../lib/iaPedidos.js";
 import type * as lib_imagens from "../lib/imagens.js";
+import type * as lib_motoboy from "../lib/motoboy.js";
 import type * as lib_parcelamento from "../lib/parcelamento.js";
 import type * as lib_regras from "../lib/regras.js";
 import type * as lib_vendas from "../lib/vendas.js";
@@ -42,6 +43,7 @@ import type * as relatorios from "../relatorios.js";
 import type * as rifinha from "../rifinha.js";
 import type * as rotinas from "../rotinas.js";
 import type * as sorteio from "../sorteio.js";
+import type * as uberDirect from "../uberDirect.js";
 
 import type {
   ApiFromModules,
@@ -72,6 +74,7 @@ declare const fullApi: ApiFromModules<{
   "lib/iaPrompt": typeof lib_iaPrompt;
   "lib/iaPedidos": typeof lib_iaPedidos;
   "lib/imagens": typeof lib_imagens;
+  "lib/motoboy": typeof lib_motoboy;
   "lib/parcelamento": typeof lib_parcelamento;
   "lib/regras": typeof lib_regras;
   "lib/vendas": typeof lib_vendas;
@@ -84,6 +87,7 @@ declare const fullApi: ApiFromModules<{
   rifinha: typeof rifinha;
   rotinas: typeof rotinas;
   sorteio: typeof sorteio;
+  uberDirect: typeof uberDirect;
 }>;
 
 /**

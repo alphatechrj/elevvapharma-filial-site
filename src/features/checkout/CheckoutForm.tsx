@@ -31,6 +31,8 @@ export interface ThankYouSummary {
   forma: PayMethod
   parcelas: number
   entrega: 'motoboy' | 'sedex' | 'a_combinar'
+  /** Valor do motoboy cotado no site, quando houver (não está dentro de `total`) */
+  motoboy?: number | null
   /** Só no link de formulário: com quem o cliente está falando */
   vendedor?: string | null
   /** Só no link de formulário: botão opcional para falar com o vendedor */
@@ -99,7 +101,11 @@ export function CheckoutForm({ lines, mode, link, staff, me, onCreated, cep: cep
     if (!opts) return null
     const base = { quote_id: opts.quote_id, centro: null, distancia_km: null, sedex: null }
     if (opts.invalido) return { ...base, quote_id: null, modalidade: 'invalido', mensagem: opts.invalido }
-    if (opcao === 'motoboy' && opts.motoboy) return { ...base, modalidade: 'motoboy', centro: opts.motoboy.centro, distancia_km: opts.motoboy.distancia_km }
+    if (opcao === 'motoboy' && opts.motoboy) {
+      const m = opts.motoboy
+      return { ...base, modalidade: 'motoboy', centro: m.centro, distancia_km: m.distancia_km,
+        motoboy: m.valor ? { valor: m.valor, prazo_min: m.prazo_min ?? null, provedor: m.provedor ?? 'uber' } : null }
+    }
     const op = opts.opcoes.find((o) => o.key === opcao)
     if (op) return { ...base, modalidade: 'sedex', centro: op.centro, distancia_km: op.distancia_km, sedex: { valor: op.valor, prazo_dias: op.prazo_dias, servico: op.servico, provedor: op.provedor } }
     return { ...base, modalidade: 'a_combinar', motivo: 'Frete a combinar' }
@@ -207,14 +213,16 @@ export function CheckoutForm({ lines, mode, link, staff, me, onCreated, cep: cep
   const sedex = ship?.modalidade === 'sedex' ? ship.sedex : null
   const total = totalProdutos + (sedex?.valor ?? 0)
   const payLocked = !!link?.forma_pagamento
-  // simulação de parcelas (servidor): produtos + Sedex já cotado; motoboy e frete a combinar ficam fora do valor
-  const freteForaDoTotal = ship?.modalidade !== 'sedex'
-  const simulacao = useSimulacao(paraCentavos(total))
+  // simulação de parcelas (servidor): produtos + frete já cotado (Sedex no total; motoboy quando tem valor)
+  const motoboyValor = ship?.modalidade === 'motoboy' ? ship.motoboy?.valor ?? null : null
+  const motoboyEstimativa = !!motoboyValor && ship?.motoboy?.provedor === 'estimado'
+  const freteForaDoTotal = ship?.modalidade !== 'sedex' && !motoboyValor
+  const simulacao = useSimulacao(paraCentavos(total + (motoboyValor ?? 0)))
   const opcaoCartao = forma === 'credito' ? simulacao?.opcoes.find((o) => o.parcelas === parcelas) ?? null : null
   // site e link: o resumo mostra o total da forma escolhida (com a taxa do cartão); o painel segue com o total do pedido
   const resumoPag = mode === 'caixa' ? null : resumoPagamento({
-    sim: simulacao, forma, parcelas, base: total,
-    entrega: !ship || ship.modalidade === 'invalido' ? null : freteForaDoTotal ? 'fora' : 'inclusa',
+    sim: simulacao, forma, parcelas, base: total + (motoboyValor ?? 0),
+    entrega: !ship || ship.modalidade === 'invalido' ? null : freteForaDoTotal ? 'fora' : motoboyEstimativa ? 'estimada' : 'inclusa',
   })
   const pagamentoSimulado = forma === 'credito' && opcaoCartao ? `${textoForma(opcaoCartao, brl)}${freteForaDoTotal ? ' + entrega' : ''} (simulado)` : null
 
@@ -392,6 +400,7 @@ export function CheckoutForm({ lines, mode, link, staff, me, onCreated, cep: cep
         forma: order.forma_pagamento, parcelas: order.parcelas,
         pagamentoSimulado: order.forma_pagamento === forma && order.parcelas === parcelas ? pagamentoSimulado : null,
         vendedor: sellerName, entrega, km: entrega === 'motoboy' ? ship?.distancia_km ?? null : null,
+        motoboyValor: entrega === 'motoboy' ? motoboyValor : null,
         sedex: entrega === 'sedex' ? sedex : null, centro,
         reservadoAte: order.reservado_ate,
       })
@@ -405,6 +414,7 @@ export function CheckoutForm({ lines, mode, link, staff, me, onCreated, cep: cep
         frete: entrega === 'sedex' ? order.frete_valor ?? sedex?.valor ?? null : null,
         prazo: entrega === 'sedex' ? order.frete_prazo_dias ?? sedex?.prazo_dias ?? null : null,
         total: order.total,
+        motoboy: entrega === 'motoboy' ? motoboyValor : null,
         forma: order.forma_pagamento, parcelas: order.parcelas, entrega,
         vendedor: link ? link.seller_nome ?? null : null,
         waUrl: link ? waUrl : null,
@@ -569,7 +579,7 @@ export function CheckoutForm({ lines, mode, link, staff, me, onCreated, cep: cep
             )}
             {opts.motoboy && (
               <OpcaoFrete ativa={opcao === 'motoboy'} onClick={() => escolherOpcao('motoboy')} icon={<MotoIcon className="size-6 text-emerald-300" />}
-                titulo={<>Motoboy{recomendada === 'motoboy' && <Recomendado />}</>} rotulo="Motoboy" sub={`Centro ${opts.motoboy.centro.nome} · ~${opts.motoboy.distancia_km} km`} valor="a combinar" />
+                titulo={<>Motoboy{recomendada === 'motoboy' && <Recomendado />}</>} rotulo="Motoboy" sub={`Centro ${opts.motoboy.centro.nome} · ~${opts.motoboy.distancia_km} km${opts.motoboy.valor ? (opts.motoboy.provedor === 'estimado' ? ' · estimado por km' : ' · cotação Uber') : ''}`} valor={opts.motoboy.valor ? brl(opts.motoboy.valor) : 'a combinar'} />
             )}
             {opts.opcoes.map((o) => (
               <OpcaoFrete key={o.key} ativa={opcao === o.key} onClick={() => escolherOpcao(o.key)} rotulo={`${o.servico} ${o.centro.nome}`}
@@ -588,10 +598,12 @@ export function CheckoutForm({ lines, mode, link, staff, me, onCreated, cep: cep
         {mode !== 'caixa' && !shipLoading && ship?.modalidade === 'motoboy' && (
           <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="flex items-center gap-3 rounded-xl bg-emerald-400/10 p-4 ring-1 ring-emerald-400/30">
             <MotoIcon className="size-8 shrink-0 text-emerald-300" />
-            <div>
+            <div className="flex-1">
               <p className="font-semibold text-emerald-100">Motoboy disponível na sua região</p>
-              <p className="text-xs text-emerald-100/60">O valor da entrega é combinado no WhatsApp.</p>
+              {!motoboyValor && <p className="text-xs text-emerald-100/60">O valor da entrega é combinado no WhatsApp.</p>}
+              {motoboyEstimativa && <p className="text-xs text-emerald-100/70">Valor estimado, confirmado no atendimento.</p>}
             </div>
+            {motoboyValor ? <span className="font-display text-lg">{brl(motoboyValor)}</span> : null}
           </motion.div>
         )}
         {mode !== 'caixa' && !shipLoading && ship?.modalidade === 'sedex' && sedex && (
@@ -647,11 +659,14 @@ export function CheckoutForm({ lines, mode, link, staff, me, onCreated, cep: cep
             <div key={r.product_id} className="flex justify-between text-white/70"><span>{r.qtd}x {r.p.nome}</span><span>{brl(valorLinha(r.p, r.qtd))}</span></div>
           ))}
           {sedex && <div className="flex justify-between text-white/70"><span>Frete {sedex.servico}{mode === 'caixa' && ship?.centro ? ` · ${ship.centro.nome}` : ''}</span><span>{brl(sedex.valor)}</span></div>}
+          {resumoPag && motoboyValor ? <div className="flex justify-between text-white/70"><span>Entrega por motoboy{motoboyEstimativa ? ' (estimado)' : ''}</span><span>{brl(motoboyValor)}</span></div> : null}
           <div className="flex justify-between pt-2 text-base font-semibold"><span>{resumoPag?.rotulo ?? 'Total'}</span>
             <span className="font-display">{!resumoPag ? brl(total) : resumoPag.valor == null ? <Loader2 aria-label="Calculando" className="size-4 animate-spin" /> : brl(resumoPag.valor)}</span></div>
           {resumoPag?.detalhe && <div className="text-xs text-white/60">{resumoPag.detalhe}</div>}
-          {ship && ship.modalidade !== 'sedex' && ship.modalidade !== 'invalido' && (
-            <div className="text-xs text-white/40">+ frete a combinar pelo WhatsApp</div>
+          {ship && ship.modalidade !== 'sedex' && ship.modalidade !== 'invalido' && !(resumoPag && motoboyValor) && (
+            <div className="text-xs text-white/40">{motoboyValor
+              ? `+ entrega por motoboy: ${brl(motoboyValor)}${motoboyEstimativa ? ' (estimado)' : ''}`
+              : '+ frete a combinar pelo WhatsApp'}</div>
           )}
         </div>
         <AnimatePresence>

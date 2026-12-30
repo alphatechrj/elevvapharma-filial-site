@@ -8,6 +8,7 @@
  * Variáveis de ambiente (painel do Convex › Settings › Environment Variables):
  *   SUPERFRETE_TOKEN, SUPERFRETE_USER_AGENT (opcional), SUPERFRETE_SANDBOX=true (opcional)
  *   MELHOR_ENVIO_TOKEN, MELHOR_ENVIO_USER_AGENT, MELHOR_ENVIO_SANDBOX   (alternativa)
+ *   UBER_CUSTOMER_ID, UBER_CLIENT_ID, UBER_CLIENT_SECRET   (valor do motoboy; ver convex/uberDirect.ts)
  */
 import { ConvexError, v } from 'convex/values'
 import { action, internalAction, internalMutation, internalQuery, type ActionCtx } from './_generated/server'
@@ -16,12 +17,18 @@ import type { Doc, Id } from './_generated/dataModel'
 import { agora, ehAdmin, perfilLogado } from './lib/acesso'
 import { config } from './lib/base'
 import { digitos, haversineKm } from './lib/regras'
+import { estimarMotoboy, type ValorMotoboy } from './lib/motoboy'
+import { cotarUber, foraDaAreaUber, uberLigado } from './uberDirect'
 
 const UA_GEO = 'ElevvaPharma/1.0 (frete)'
 const TIMEOUT_MS = 8000
 const VALIDO_PARA_PEDIDO_MIN = 120
+/** Localizar o CEP: tempo de cada fonte e de todas juntas (o cliente está esperando no checkout). */
+const GEO_FONTE_MS = 4000
+const GEO_TOTAL_MS = 10_000
 
-type Centro = Pick<Doc<'shipping_centers'>, 'nome' | 'cep' | 'cidade' | 'uf' | 'lat' | 'lng' | 'ordem' | 'raio_motoboy_km' | 'jadlog_painel' | 'updated_at'> & { id: string }
+type Centro = Pick<Doc<'shipping_centers'>, 'nome' | 'cep' | 'cidade' | 'uf' | 'lat' | 'lng' | 'ordem' | 'raio_motoboy_km' | 'jadlog_painel' | 'updated_at'>
+  & Partial<Pick<Doc<'shipping_centers'>, 'logradouro' | 'numero' | 'bairro'>> & { id: string }
 type Cot = { valor: number; prazo_dias: number; servico: string; provedor: string }
 type Item = { product_id: string; qtd: number }
 type Dados = {
@@ -33,7 +40,9 @@ type Dados = {
 type Pacote = { quantity: number; height: number; width: number; length: number; weight: number }
 
 function comTempo<T>(p: Promise<T>, ms = TIMEOUT_MS): Promise<T> {
-  return Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error(`tempo esgotado (${ms / 1000}s)`)), ms))])
+  let t: ReturnType<typeof setTimeout> | undefined
+  const limite = new Promise<T>((_, rej) => { t = setTimeout(() => rej(new Error(`tempo esgotado (${ms / 1000}s)`)), ms) })
+  return Promise.race([p, limite]).finally(() => clearTimeout(t))
 }
 const centroOut = (c: Centro) => ({ id: c.id, nome: c.nome, cidade: c.cidade ?? null, uf: c.uf ?? null })
 const normalizarItens = (items: Item[] | undefined) => (items ?? []).filter((i) => i?.product_id && Number(i.qtd) > 0)
@@ -51,7 +60,8 @@ export const dados = internalQuery({
     const centros = (await ctx.db.query('shipping_centers').withIndex('por_ordem').collect())
       .filter((c) => c.ativo)
       .sort((x, y) => x.ordem - y.ordem || x.nome.localeCompare(y.nome))
-      .map((c) => ({ id: c._id as string, nome: c.nome, cep: c.cep, cidade: c.cidade, uf: c.uf, lat: c.lat, lng: c.lng, ordem: c.ordem,
+      .map((c) => ({ id: c._id as string, nome: c.nome, cep: c.cep, logradouro: c.logradouro, numero: c.numero, bairro: c.bairro,
+        cidade: c.cidade, uf: c.uf, lat: c.lat, lng: c.lng, ordem: c.ordem,
         raio_motoboy_km: c.raio_motoboy_km, jadlog_painel: c.jadlog_painel, updated_at: c.updated_at }))
     const produtos = []
     for (const id of a.produtos) {
@@ -68,19 +78,24 @@ export const dados = internalQuery({
   },
 })
 
+/** Ponto que é só o centro da cidade (a BrasilAPI devolve o mesmo para todo CEP dela): serve para uma cotação, nunca para guardar. */
+const aproximado = (p: { fonte?: string }) => p.fonte === 'osm-cidade' || p.fonte === 'brasilapi'
+
 export const geoCache = internalQuery({
   args: { cep: v.string() },
   handler: async (ctx, a) => {
     const g = await ctx.db.query('cep_geocache').withIndex('por_cep', (q) => q.eq('cep', a.cep)).first()
-    return g ? { lat: g.lat, lng: g.lng, fonte: g.fonte } : null
+    // ponto de mapa guardado antes da conferência de cidade: não vale, o CEP é localizado de novo (e o registro, atualizado)
+    if (!g || (g.fonte.startsWith('osm') && !g.conferido) || aproximado(g)) return null
+    return { lat: g.lat, lng: g.lng, fonte: g.fonte }
   },
 })
 export const salvarGeo = internalMutation({
   args: { cep: v.string(), lat: v.number(), lng: v.number(), fonte: v.string() },
   handler: async (ctx, a) => {
     const g = await ctx.db.query('cep_geocache').withIndex('por_cep', (q) => q.eq('cep', a.cep)).first()
-    if (g) await ctx.db.patch(g._id, { lat: a.lat, lng: a.lng, fonte: a.fonte })
-    else await ctx.db.insert('cep_geocache', { ...a, created_at: agora() })
+    if (g) await ctx.db.patch(g._id, { lat: a.lat, lng: a.lng, fonte: a.fonte, conferido: true })
+    else await ctx.db.insert('cep_geocache', { ...a, conferido: true, created_at: agora() })
   },
 })
 
@@ -125,29 +140,55 @@ export const quemSou = internalQuery({
 
 // ───────────── CEP → coordenadas ─────────────
 
-async function viaCep(cep: string) {
-  const r = await comTempo(fetch(`https://viacep.com.br/ws/${cep}/json/`))
-  if (!r.ok) throw new ConvexError(`ViaCEP ${r.status}`)
-  const j = await r.json()
+/** Busca e lê a resposta dentro do prazo: um serviço que responde e trava no meio também conta como fora do ar. */
+const lerJson = (url: string, ms: number, init?: RequestInit): Promise<{ ok: boolean; status: number; j: any }> =>
+  comTempo((async () => { const r = await fetch(url, init); return { ok: r.ok, status: r.status, j: r.ok ? await r.json() : null } })(), ms)
+
+async function viaCep(cep: string, ms = TIMEOUT_MS) {
+  const { ok, status, j } = await lerJson(`https://viacep.com.br/ws/${cep}/json/`, ms)
+  if (!ok) throw new ConvexError(`ViaCEP ${status}`)
   return j?.erro ? null : (j as { logradouro: string; bairro: string; localidade: string; uf: string; estado?: string })
 }
 
+/** Compara nomes de lugar sem ligar para acento, maiúscula, hífen ou espaço. */
+const lugar = (t: unknown) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
+/**
+ * O ponto que o mapa devolveu é mesmo da cidade do CEP? Sem isso, uma rua de mesmo nome em outra cidade viraria motoboy
+ * barato para um lugar distante. Sem a cidade na resposta não dá para conferir: o ponto não vale e a próxima fonte é tentada.
+ */
+function mesmaCidade(v: { localidade: string; uf: string; estado?: string }, cidades: unknown[], estado: unknown, uf?: unknown) {
+  if (uf ? String(uf).toUpperCase() !== v.uf.toUpperCase() : v.estado && estado && !lugar(estado).endsWith(lugar(v.estado))) return false
+  if (v.uf.toUpperCase() === 'DF') return true   // o DF é um município só; o mapa responde com a região (Taguatinga, Gama…)
+  return cidades.some((c) => c && lugar(c) === lugar(v.localidade))
+}
+
 async function localizar(cep: string): Promise<{ lat: number; lng: number; fonte: string } | null> {
+  const ate = Date.now() + GEO_TOTAL_MS
+  let photonFora = false   // não respondeu a tempo: não insiste nele, o tempo que resta fica para as outras fontes
+  const consultar = async (url: string) => {
+    const ms = Math.min(GEO_FONTE_MS, ate - Date.now())
+    if (ms <= 0) throw new Error('tempo esgotado para localizar o CEP')
+    return await lerJson(url, ms, { headers: { 'User-Agent': UA_GEO } })
+  }
   let v: Awaited<ReturnType<typeof viaCep>> = null
-  try { v = await viaCep(cep) } catch { /* segue */ }
+  try { v = await viaCep(cep, GEO_FONTE_MS) } catch { /* segue */ }
   const photon = async (q: string) => {
-    const r = await comTempo(fetch(`https://photon.komoot.io/api/?limit=1&q=${encodeURIComponent(q)}`, { headers: { 'User-Agent': UA_GEO } }))
-    const f = r.ok ? (await r.json())?.features?.[0] : null
+    if (photonFora) return null
+    const r = await consultar(`https://photon.komoot.io/api/?limit=1&q=${encodeURIComponent(q)}`).catch((e) => { photonFora = true; throw e })
+    const f = r.j?.features?.[0]
     if (!f) return null
-    const estado = (v?.estado ?? '').toLowerCase()
-    if (estado && f.properties?.state && !String(f.properties.state).toLowerCase().includes(estado)) return null
+    const p = f.properties ?? {}
+    if (v && !mesmaCidade(v, [p.city, p.county, p.type === 'city' ? p.name : null], p.state)) return null
     const [lng, lat] = f.geometry.coordinates
     return { lat: Number(lat), lng: Number(lng) }
   }
   const osm = async (q: string) => {
-    const r = await comTempo(fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&${q}`, { headers: { 'User-Agent': UA_GEO } }))
-    const j = r.ok ? await r.json() : []
-    return j?.[0] ? { lat: Number(j[0].lat), lng: Number(j[0].lon) } : null
+    const r = await consultar(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1&countrycodes=br&${q}`)
+    const j = r.j
+    if (!j?.[0]) return null
+    const e = j[0].address ?? {}
+    if (v && !mesmaCidade(v, [e.city, e.town, e.village, e.municipality], e.state, String(e['ISO3166-2-lvl4'] ?? '').split('-')[1])) return null
+    return { lat: Number(j[0].lat), lng: Number(j[0].lon) }
   }
   // 1) rua + bairro + cidade
   if (v?.localidade && v.logradouro) {
@@ -166,9 +207,10 @@ async function localizar(cep: string): Promise<{ lat: number; lng: number; fonte
   }
   // 2) BrasilAPI
   try {
-    const r = await comTempo(fetch(`https://brasilapi.com.br/api/cep/v2/${cep}`))
-    if (r.ok) {
-      const c = (await r.json())?.location?.coordinates
+    const r = await consultar(`https://brasilapi.com.br/api/cep/v2/${cep}`)
+    const outraCidade = v && r.j?.city && !mesmaCidade(v, [r.j.city], null, r.j.state)
+    if (r.ok && !outraCidade) {
+      const c = r.j?.location?.coordinates
       if (c?.latitude && c?.longitude) return { lat: Number(c.latitude), lng: Number(c.longitude), fonte: 'brasilapi' }
     }
   } catch { /* segue */ }
@@ -181,18 +223,18 @@ async function localizar(cep: string): Promise<{ lat: number; lng: number; fonte
 
 // ───────────── partes comuns de cotar (site) e opcoes (painel) ─────────────
 
-type Ponto = { lat: number; lng: number }
+type Ponto = { lat: number; lng: number; fonte?: string }
 
 /**
- * Coordenadas do CEP de destino: primeiro o cache, depois as fontes (localizar). Guarda no cache de CEP, exceto a cidade
- * aproximada ("osm-cidade") e quando `gravarCache` é false. Qualquer falha devolve null (e chama `aoFalhar`, se houver).
+ * Coordenadas do CEP de destino: primeiro o cache, depois as fontes (localizar). Guarda no cache de CEP, exceto o ponto
+ * aproximado (centro da cidade) e quando `gravarCache` é false. Qualquer falha devolve null (e chama `aoFalhar`, se houver).
  */
 async function destinoDoCep(ctx: ActionCtx, cep: string, o: { gravarCache?: boolean; aoFalhar?: (e: unknown) => Promise<unknown> } = {}): Promise<Ponto | null> {
   try {
     let dest: Ponto | null = await ctx.runQuery(internal.frete.geoCache, { cep })
     if (!dest) {
       const g = await localizar(cep)
-      if (g && (o.gravarCache ?? true) && g.fonte !== 'osm-cidade') await ctx.runMutation(internal.frete.salvarGeo, { cep, ...g })
+      if (g && (o.gravarCache ?? true) && !aproximado(g)) await ctx.runMutation(internal.frete.salvarGeo, { cep, ...g })
       dest = g
     }
     return dest
@@ -302,17 +344,17 @@ export const cotar = internalAction({
         return { quote_id: hit.id, ...hit.resultado, cache: true }
       }
     }
-    const salvar = async (resultado: Record<string, unknown>) => {
+    const salvar = async (resultado: Record<string, unknown>, cacheMin = cfg.cotacao_cache_min) => {
       try {
-        const id: string = await ctx.runMutation(internal.frete.salvarCotacao, { chave, cep, itens_chave: itensChave, resultado, cache_min: cfg.cotacao_cache_min })
+        const id: string = await ctx.runMutation(internal.frete.salvarCotacao, { chave, cep, itens_chave: itensChave, resultado, cache_min: cacheMin })
         return { quote_id: id, ...resultado }
       } catch (e) {
         await log('cotacao', `Falha ao guardar cotação: ${String(e)}`)
         return { quote_id: null, ...resultado }
       }
     }
-    const aCombinar = (motivo: string, perto: Centro | null = null, km: number | null = null, cotacoes: unknown[] = []) =>
-      salvar({ modalidade: 'a_combinar', motivo, centro: perto ? centroOut(perto) : null, distancia_km: km, sedex: null, cotacoes })
+    const aCombinar = (motivo: string, perto: Centro | null = null, km: number | null = null, cotacoes: unknown[] = [], cacheMin = cfg.cotacao_cache_min) =>
+      salvar({ modalidade: 'a_combinar', motivo, centro: perto ? centroOut(perto) : null, distancia_km: km, sedex: null, cotacoes }, cacheMin)
 
     if (!centros.length) {
       await log('configuracao', 'Nenhum centro de envio ativo cadastrado')
@@ -327,15 +369,22 @@ export const cotar = internalAction({
       dest = await destinoDoCep(ctx, cep, { aoFalhar: (e) => log('coordenadas', String(e)) })
       if (!dest) await log('coordenadas', 'Não foi possível converter o CEP em coordenadas')
     }
-    if (!dest) return aCombinar('Não foi possível localizar o CEP')
+    // pode ter sido só um mapa lento: não guarda no cache, para a próxima consulta tentar de novo
+    if (!dest) return aCombinar('Não foi possível localizar o CEP', null, null, [], 0)
 
     const dist = distanciasAteCentros(dest, centros, cfg.fator_rota)
     for (const c of centros.filter((c) => c.lat == null || c.lng == null)) {
       await log('configuracao', `Centro "${c.nome}" sem coordenadas: motoboy não é avaliado para ele`, { centro_id: c.id })
     }
     const perto = centroNoRaio(dist)
-    if (perto) return salvar({ modalidade: 'motoboy', centro: centroOut(perto.c), distancia_km: perto.km, sedex: null, motivo: null,
-      cotacoes: dist.map((x) => ({ centro: x.c.nome, centro_id: x.c.id, distancia_km: x.km, raio_km: Number(x.c.raio_motoboy_km) })) })
+    if (perto) {
+      const { motoboy, definitivo } = await valorMotoboy(ctx, cep, dest, perto, (msg, foraDaArea) =>
+        foraDaArea ? undefined : log('motoboy_uber', msg, { centro_id: perto.c.id, provedor: 'uber' }))
+      // falha passageira: não guarda no cache, para a próxima consulta tentar a Uber de novo
+      return salvar({ modalidade: 'motoboy', centro: centroOut(perto.c), distancia_km: perto.km, sedex: null, motivo: null, motoboy,
+        cotacoes: dist.map((x) => ({ centro: x.c.nome, centro_id: x.c.id, distancia_km: x.km, raio_km: Number(x.c.raio_motoboy_km) })) },
+      definitivo ? cfg.cotacao_cache_min : 0)
+    }
     const maisPerto = dist[0] ?? null
 
     // 2) Sedex: precisa das medidas de todos os produtos
@@ -381,6 +430,34 @@ export const cotar = internalAction({
   },
 })
 
+// ───────────── valor do motoboy (site e painel) ─────────────
+
+/**
+ * Valor do motoboy: cotação da Uber Direct em tempo real (+ margem fixa, não exibida), com coleta no centro que atende o CEP.
+ * Sem credenciais, fora da área da Uber ou com a Uber fora do ar: preço estimado por km, que a equipe confirma.
+ * CEP localizado só pelo centro da cidade não serve para a conta por km: sem a Uber, fica sem valor ("a combinar").
+ * `definitivo` false = o resultado pode melhorar na próxima consulta (não guardar no cache).
+ */
+async function valorMotoboy(ctx: ActionCtx, cep: string, dest: Ponto | null, perto: { c: Centro; km: number },
+  aoFalhar: (msg: string, foraDaArea: boolean) => unknown): Promise<{ motoboy: ValorMotoboy | null; definitivo: boolean }> {
+  const ponto = dest && !aproximado(dest) ? { lat: dest.lat, lng: dest.lng } : null
+  const estimado: ValorMotoboy | null = ponto ? { valor: estimarMotoboy(perto.km), prazo_min: null, provedor: 'estimado' } : null
+  if (!uberLigado()) return { motoboy: estimado, definitivo: !!ponto }
+  try {
+    // um prazo só para endereço, acesso e cotação: o cliente está esperando no checkout
+    const q = await comTempo((async () => {
+      const end = await viaCep(cep, 2500).catch(() => null)   // complementar: não pode gastar o tempo da Uber
+      return await cotarUber(ctx, { cep, ...(ponto ?? {}), logradouro: end?.logradouro, bairro: end?.bairro, cidade: end?.localidade, uf: end?.uf }, perto.c)
+    })())
+    console.log(`[frete:uber] ${cep.slice(0, 5)}-*** taxa Uber ${q.taxa_uber} → cliente ${q.valor}`)
+    return { motoboy: { valor: q.valor, prazo_min: q.prazo_min, provedor: 'uber' }, definitivo: true }
+  } catch (e) {
+    const msg = String((e as Error)?.message ?? e), foraDaArea = foraDaAreaUber(msg)
+    await aoFalhar(msg, foraDaArea)
+    return { motoboy: estimado, definitivo: foraDaArea && !!ponto }
+  }
+}
+
 // ───────────── opções do painel (equipe) ─────────────
 
 export const opcoes = action({
@@ -407,10 +484,16 @@ export const opcoes = action({
     const dest = await destinoDoCep(ctx, cep, { gravarCache: salvar })
     const dist = distanciasAteCentros(dest, centros, cfg.fator_rota)
     const perto = centroNoRaio(dist)
-    const motoboy = perto ? { centro: centroOut(perto.c), distancia_km: perto.km } : null
 
     const lista: { key: string; centro: ReturnType<typeof centroOut>; servico: string; valor: number; prazo_dias: number; provedor: string; distancia_km: number | null }[] = []
     const erros: { centro: string; erro: string }[] = []
+    // em paralelo com as transportadoras (não soma tempo de espera); a equipe vê no painel por que a Uber não cotou
+    const valorMoto = perto ? valorMotoboy(ctx, cep, dest, perto, async (msg, foraDaArea) => {
+      erros.push({ centro: 'Motoboy Uber', erro: msg })
+      if (salvar && !foraDaArea) {
+        await ctx.runMutation(internal.frete.registrarErro, { etapa: 'motoboy_uber', mensagem: `[painel] ${msg}`, cep, centro_id: perto.c.id, provedor: 'uber' }).catch(() => undefined)
+      }
+    }) : null
     const medidas = pacoteFixo ? null : problemaDeMedidas(d.produtos, items)
     if (medidas) {
       erros.push({ centro: 'todos', erro: medidas.texto })
@@ -446,6 +529,7 @@ export const opcoes = action({
       }
       lista.sort((x, y) => x.valor - y.valor || x.prazo_dias - y.prazo_dias)
     }
+    const motoboy = perto ? { centro: centroOut(perto.c), distancia_km: perto.km, ...((await valorMoto)?.motoboy ?? {}) } : null
     const resultado = { modalidade: 'opcoes', opcoes: lista, motoboy, erros, ...(pacoteFixo ? { pacote_fixo: true } : {}),
       cotacoes: lista.map((o) => ({ centro: o.centro.nome, centro_id: o.centro.id, servico: o.servico, valor: o.valor, prazo_dias: o.prazo_dias, distancia_km: o.distancia_km })) }
     if (!salvar) return { quote_id: null, ...resultado }
@@ -486,7 +570,7 @@ export const coordenadasCentro = action({
       await ctx.runMutation(internal.frete.registrarErro, { etapa: 'coordenadas', mensagem: `Não foi possível calcular as coordenadas do centro "${c.nome}"`, cep: c.cep, centro_id: c.id })
       return { ok: false, mensagem: 'Não consegui calcular as coordenadas deste CEP. Informe latitude e longitude manualmente.' }
     }
-    if (g.fonte !== 'osm-cidade') await ctx.runMutation(internal.frete.salvarGeo, { cep: digitos(c.cep), ...g })
+    if (!aproximado(g)) await ctx.runMutation(internal.frete.salvarGeo, { cep: digitos(c.cep), ...g })
     await ctx.runMutation(internal.frete.gravarCoordenadasCentro, { id: c.id, ...g })
     return { ok: true, ...g }
   },

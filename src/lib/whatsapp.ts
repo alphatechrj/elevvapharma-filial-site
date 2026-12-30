@@ -24,16 +24,34 @@ export const modeloContato = (salvo: string | undefined | null) =>
 export const CONTACT_VARS: [string, string][] = [
   ['{nome}', 'nome do cliente'], ['{primeiro_nome}', 'primeiro nome'], ['{pedido}', 'número do pedido'],
   ['{itens}', 'lista de itens'], ['{produtos}', 'total dos produtos'], ['{frete}', 'frete'], ['{prazo}', 'prazo do Sedex'],
-  ['{total}', 'total do pedido'], ['{pagamento}', 'forma de pagamento'], ['{endereco}', 'endereço'], ['{atendente}', 'quem está atendendo'],
+  ['{total}', 'total do pedido, com a entrega'], ['{pagamento}', 'forma de pagamento'], ['{endereco}', 'endereço'], ['{atendente}', 'quem está atendendo'],
 ]
+
+/** Valor do motoboy cotado no site (Uber Direct ou por km, guardado no pedido), ou null. */
+export function motoboyEstimado(cotacao: unknown): number | null {
+  const v = Number((cotacao as { motoboy?: { valor?: unknown } } | null | undefined)?.motoboy?.valor)
+  return v > 0 ? v : null
+}
 
 /** Mensagem do botão "Chamar no WhatsApp", a partir do modelo editável. */
 export function contactMessage(template: string | undefined, o: Order, atendente: string) {
   const e = o.endereco
   const produtos = o.total - (o.entrega === 'sedex' ? o.frete_sedex_valor ?? 0 : 0)
-  const frete = o.entrega === 'sedex'
+  // o total do pedido só leva o Sedex: motoboy e frete combinado entram aqui, para ninguém cobrar sem a entrega
+  const retirada = o.entrega !== 'sedex' && o.frete_combinado_meio === 'Retirada'
+  const registrado = o.entrega !== 'sedex' && o.frete_combinado_valor != null ? Number(o.frete_combinado_valor) : NaN
+  const combinado = !retirada && registrado > 0 ? registrado : null
+  const semCusto = registrado === 0   // a equipe registrou 0: a estimativa do site não vale mais
+  const estimado = o.entrega === 'motoboy' ? motoboyEstimado(o.frete_cotacao) : null
+  const total = o.entrega === 'sedex' ? brl(o.total)
+    : combinado ? `${brl(o.total + combinado)} (com a entrega)`
+      : retirada ? brl(o.total) : semCusto ? `${brl(o.total)} (entrega sem custo)`
+        : estimado ? `${brl(o.total + estimado)} (com a entrega estimada)` : `${brl(o.total)} + entrega a combinar`
+  const frete = combinado ? `${o.entrega === 'motoboy' ? 'Motoboy ' : ''}${brl(combinado)}` : retirada ? 'Retirada' : semCusto ? 'sem custo' : o.entrega === 'sedex'
     ? `${o.frete_sedex_servico ?? 'Sedex'} ${brl(o.frete_sedex_valor)}${o.frete_sedex_prazo_dias ? ` (até ${o.frete_sedex_prazo_dias} dias úteis)` : ''}`
-    : o.entrega === 'motoboy' ? 'Motoboy (valor a combinar)' : 'a definir nesta conversa'
+    : o.entrega === 'motoboy'
+      ? (estimado ? `Motoboy ${brl(estimado)} (valor estimado)` : 'Motoboy (valor a combinar)')
+      : 'a definir nesta conversa'
   const vars: Record<string, string> = {
     '{nome}': o.cliente_nome,
     '{primeiro_nome}': o.cliente_nome.split(' ')[0],
@@ -42,7 +60,7 @@ export function contactMessage(template: string | undefined, o: Order, atendente
     '{produtos}': brl(produtos),
     '{frete}': frete,
     '{prazo}': o.frete_sedex_prazo_dias ? `${o.frete_sedex_prazo_dias} dias úteis` : '—',
-    '{total}': brl(o.total),
+    '{total}': total,
     '{pagamento}': `${PAY_LABEL[o.forma_pagamento]}${o.forma_pagamento === 'credito' && o.parcelas > 1 ? ` em ${o.parcelas}x` : ''}`,
     '{endereco}': `${e.logradouro ?? ''}, ${e.numero ?? ''}${e.complemento ? ` - ${e.complemento}` : ''} — ${e.bairro ?? ''}, ${e.cidade ?? ''}/${e.uf ?? ''} · CEP ${maskCep(e.cep ?? '')}`,
     '{atendente}': atendente,
@@ -127,6 +145,8 @@ export function orderMessage(o: {
   entrega: Delivery
   km: number | null
   sedex?: { servico: string; valor: number; prazo_dias?: number } | null
+  /** Valor do motoboy cotado no site; sem ele, "a combinar" */
+  motoboyValor?: number | null
   /** Centro de envio (ex.: "Centro RJ — Rio de Janeiro/RJ") */
   centro?: string | null
   /** Total dos produtos (sem frete) */
@@ -142,6 +162,7 @@ export function orderMessage(o: {
   L.push('')
   L.push(`*Total dos produtos:* ${brl(produtos)}`)
   if (o.entrega === 'sedex' && o.sedex) L.push(`*Total com frete:* ${brl(produtos + o.sedex.valor)}`)
+  if (o.entrega === 'motoboy' && o.motoboyValor) L.push(`*Total com a entrega estimada:* ${brl(produtos + o.motoboyValor)}`)
   L.push('')
   L.push('👤 *Cliente*')
   L.push(`${o.cliente.nome ?? ''} · ${maskPhone(o.cliente.telefone ?? '')}`)
@@ -157,7 +178,7 @@ export function orderMessage(o: {
     : `💳 *Pagamento:* ${PAY_LABEL[o.forma]}${o.forma === 'credito' ? ` em ${o.parcelas}x (taxas da maquininha por conta do comprador)` : ''}`)
   L.push(`🧑‍💼 *Vendedor:* ${o.vendedor ?? 'Não informado'}`)
   if (o.entrega === 'a_combinar') L.push('🚚 *Frete:* a combinar pelo WhatsApp')
-  else if (o.entrega === 'motoboy') L.push(`🚚 *Frete:* Motoboy — a combinar${o.km != null ? ` (~${o.km} km)` : ''}`)
+  else if (o.entrega === 'motoboy') L.push(`🚚 *Frete:* Motoboy — ${o.motoboyValor ? `${brl(o.motoboyValor)} (estimado no site, a confirmar)` : 'a combinar'}${o.km != null ? ` (~${o.km} km)` : ''}`)
   else if (o.sedex) L.push(`🚚 *Frete:* ${o.sedex.servico} — ${brl(o.sedex.valor)}${o.sedex.prazo_dias ? ` · prazo ${o.sedex.prazo_dias} ${o.sedex.prazo_dias === 1 ? 'dia útil' : 'dias úteis'}` : ''}`)
   else L.push('🚚 *Frete:* Sedex — a combinar pelo WhatsApp')
   if (o.centro && o.entrega !== 'a_combinar') L.push(`📍 *Sai de:* ${o.centro}`)

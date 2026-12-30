@@ -156,7 +156,11 @@ export default defineSchema({
     etapa: v.string(), cep: texto, centro_id: nulo(v.id('shipping_centers')), provedor: texto, mensagem: v.string(),
     detalhe: v.optional(v.any()), order_id: nulo(v.id('orders')), created_at: v.string(),
   }).index('por_criacao', ['created_at']),
-  cep_geocache: defineTable({ cep: v.string(), lat: v.number(), lng: v.number(), fonte: v.string(), created_at: v.string() }).index('por_cep', ['cep']),
+  cep_geocache: defineTable({ cep: v.string(), lat: v.number(), lng: v.number(), fonte: v.string(), created_at: v.string(),
+    /** O ponto foi conferido com a cidade do CEP (vazio = guardado antes dessa conferência) */
+    conferido: v.optional(v.boolean()) }).index('por_cep', ['cep']),
+  /** Tokens de acesso de serviços externos (ex.: Uber Direct), guardados até vencer. Só funções internas leem. */
+  integracao_tokens: defineTable({ nome: v.string(), token: v.string(), expira_em: v.number() }).index('por_nome', ['nome']),
 
   // ───────────── avisos, segurança, auditoria ─────────────
   notifications_outbox: defineTable({

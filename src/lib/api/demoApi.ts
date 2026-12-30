@@ -13,6 +13,7 @@ import type {
 import { SEED_CATEGORIES, SEED_PRODUCTS } from '../../data/seed.js'
 import { opcaoOferta, qtdValida, unitPrice, valorLinha } from '../format'
 import { cepCoords, haversineKm } from '../geo'
+import { estimarMotoboy } from '../../../convex/lib/motoboy'
 
 const KEY = 'elevva-demo-v3'
 const SESSION = 'nexus-demo-session'
@@ -349,7 +350,7 @@ export function createDemoApi(): Api {
         const fator = db.settings.fator_rota ?? 1.3
         const best = centers.map((c) => ({ c, km: Math.round(haversineKm(pos, { lat: c.lat!, lng: c.lng! }) * fator * 10) / 10 })).sort((a, b) => a.km - b.km)[0]
         r = best && best.km <= db.settings.raio_motoboy_km
-          ? { ...base, modalidade: 'motoboy', centro: { id: best.c.id, nome: best.c.nome, cidade: best.c.cidade, uf: best.c.uf }, distancia_km: best.km }
+          ? { ...base, modalidade: 'motoboy', centro: { id: best.c.id, nome: best.c.nome, cidade: best.c.cidade, uf: best.c.uf }, distancia_km: best.km, motoboy: { valor: estimarMotoboy(best.km), prazo_min: null, provedor: 'estimado' } }
           : { ...base, modalidade: 'a_combinar', motivo: 'Sedex disponível só fora do modo demonstração' }
       }
       const key = [...items].sort((a, b) => a.product_id.localeCompare(b.product_id)).map((i) => `${i.product_id}:${i.qtd}`).join(',')
@@ -428,7 +429,7 @@ export function createDemoApi(): Api {
         if (c.jadlog_painel ?? c.uf === 'RJ') out.push({ key: `${c.id}:Jadlog`, centro: ref(c), servico: 'Jadlog', valor: r2(sedex * 0.85), prazo_dias: 3 + Math.ceil(km / 400), provedor: 'demo', distancia_km: km })
         return out
       }).sort((a, b) => a.valor - b.valor || a.prazo_dias - b.prazo_dias)
-      const out: ShippingOptions = { quote_id: uid(), opcoes, motoboy: perto ? { centro: ref(perto.c), distancia_km: perto.km } : null,
+      const out: ShippingOptions = { quote_id: uid(), opcoes, motoboy: perto ? { centro: ref(perto.c), distancia_km: perto.km, valor: estimarMotoboy(perto.km), prazo_min: null, provedor: 'estimado' } : null,
         erros: pos ? [] : [{ centro: 'todos', erro: 'Não foi possível localizar o CEP' }] }
       const fixo = opts?.pacote === 'padrao'
       if (opts?.salvar === false) return wait({ ...out, quote_id: null })   // só consulta: nada gravado

@@ -20,7 +20,7 @@ const geo = {
   photon: (u: URL) => {
     const q = decodeURIComponent(u.searchParams.get('q') ?? '')
     const p = q.includes('Campinas') ? CAMPINAS : q.includes('São Paulo') ? SE_SP : null
-    return { features: p ? [{ geometry: { coordinates: [p.lng, p.lat] }, properties: { state: 'São Paulo' } }] : [] }
+    return { features: p ? [{ geometry: { coordinates: [p.lng, p.lat] }, properties: { city: q.includes('Campinas') ? 'Campinas' : 'São Paulo', state: 'São Paulo' } }] : [] }
   },
 }
 const superfrete = (preco: number, prazo = 2) => () => [{ id: 2, name: 'SEDEX', price: String(preco), delivery_time: prazo }]

@@ -115,6 +115,8 @@ rota('/loja/frete', async (_req, corpo, ctx, ip) => {
     if (porTelefone) {
       // só valor e prazo: sem distância, sem centro de envio e sem a lista de cotações (permitiriam triangular o CEP de alguém)
       const { centro: _c, distancia_km: _d, cotacoes: _l, ...resto } = r as Record<string, unknown>
+      // o preço estimado é uma conta sobre a distância: por ele daria para voltar aos km. Fica "valor no atendimento".
+      if ((resto.motoboy as { provedor?: string } | null | undefined)?.provedor === 'estimado') resto.motoboy = null
       return json({ ...resto, centro: null, distancia_km: null })
     }
     return json(r)

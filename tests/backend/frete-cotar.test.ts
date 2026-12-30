@@ -234,12 +234,12 @@ describe('cotar: localizar o CEP (cadeia de fontes)', () => {
     expect(geo).toHaveLength(1)
     expect(geo[0]).toMatchObject({ cep: '30130010', fonte: 'osm' })
   })
-  it('cai na BrasilAPI quando o ViaCEP não acha, e guarda com essa fonte', async () => {
+  it('cai na BrasilAPI quando o ViaCEP não acha, e não guarda (é só o centro da cidade)', async () => {
     const c = await cenario({ testePreco: true, centros: [centro('Centro RJ', '20040020', RJ)] })
     internet({ viacep: () => ({ erro: true }), brasilapi: () => ({ location: { coordinates: { latitude: '-19.92', longitude: '-43.93' } } }) })
     const r = await cotar(c, '30130010')
     expect(r.modalidade).toBe('sedex')
-    expect((await c.t.run((ctx) => ctx.db.query('cep_geocache').collect()))[0]).toMatchObject({ fonte: 'brasilapi' })
+    expect(await c.t.run((ctx) => ctx.db.query('cep_geocache').collect())).toHaveLength(0)
   })
   it('só a cidade (aproximado): usa para cotar, mas NÃO guarda no cache de CEP', async () => {
     const c = await cenario({ testePreco: true, centros: [centro('Centro RJ', '20040020', RJ)] })

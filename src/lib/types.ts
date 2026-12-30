@@ -442,7 +442,8 @@ export interface ShippingOption { key: string; centro: CentroRef; servico: 'Sede
 export interface ShippingOptions {
   quote_id: string | null
   opcoes: ShippingOption[]
-  motoboy: { centro: CentroRef; distancia_km: number } | null
+  /** valor/prazo_min: cotação da Uber Direct ou estimativa por km (sem eles, motoboy a combinar) */
+  motoboy: { centro: CentroRef; distancia_km: number; valor?: number; prazo_min?: number | null; provedor?: string } | null
   erros: { centro: string; erro: string }[]
   invalido?: string
 }
@@ -455,6 +456,8 @@ export interface ShippingResult {
   centro: { id: string; nome: string; cidade: string | null; uf: string | null } | null
   distancia_km: number | null
   sedex: ShippingSedex | null
+  /** Valor do motoboy: em tempo real (provedor 'uber') ou conta por km (provedor 'estimado'). Ausente/null = informado no atendimento. */
+  motoboy?: { valor: number; prazo_min: number | null; provedor: string } | null
 }
 export interface ShippingError {
   id: number

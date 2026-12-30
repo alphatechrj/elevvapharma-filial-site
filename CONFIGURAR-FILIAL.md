@@ -19,6 +19,7 @@ Este repositório já está adaptado para rodar na **Vercel** (hospedagem + prox
 4. No painel do **novo projeto no Convex** (`Settings > Environment Variables`), cadastre:
    * `PROXY_SECRET`: crie uma senha forte aleatória (ex.: 32+ caracteres). **Guarde esse mesmo valor para colocar na Vercel.**
    * `SUPERFRETE_TOKEN` (ou `MELHOR_ENVIO_TOKEN`): token para cálculo de frete/etiquetas.
+   * *(Opcionais)* `UBER_CUSTOMER_ID`, `UBER_CLIENT_ID` e `UBER_CLIENT_SECRET`: valor do motoboy em tempo real (ver seção 5).
    * *(Opcionais)* `GEMINI_API_KEY` (para o PK Assistente) e `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` (para notificações push do painel).
 5. Crie o **primeiro usuário ADM** pelo terminal (a senha deve ter no mínimo **10 caracteres**):
    ```bash
@@ -67,6 +68,27 @@ Este repositório já está adaptado para rodar na **Vercel** (hospedagem + prox
    ```bash
    SITE=https://elevvapharma.site CONVEX_SITE=https://xxxxx.convex.site npm run smoke
    ```
+
+---
+
+## 5. Valor do motoboy (Uber Direct e estimativa por km)
+
+O site mostra o valor do motoboy para CEPs dentro do raio de um centro de envio:
+
+| Situação | O que o cliente vê |
+|---|---|
+| Uber configurada e atende o endereço | valor da Uber + R$ 5,00 (a margem não aparece) |
+| Uber não configurada, fora do ar ou não atende o endereço | R$ 15,00 + R$ 2,00 por km, marcado como **valor estimado** |
+| CEP localizado só pelo centro da cidade, sem valor da Uber | sem valor: combinado no WhatsApp |
+
+O site só **cota**; a corrida continua sendo pedida pela equipe. Os valores ficam em `convex/lib/motoboy.ts`.
+A fórmula por km é a mesma da matriz, conferida só com corridas de até cerca de 6 km: compare com o preço local antes de publicar.
+
+1. No painel da loja, preencha **CEP, rua, número, bairro, cidade e UF** de cada centro: é o endereço de coleta enviado à Uber.
+2. Em `direct.uber.com` › Desenvolvedor › Chaves de API, use as credenciais de **produção** de uma conta com esse mesmo endereço de coleta.
+3. Cadastre no Convex **desta filial**: `UBER_CUSTOMER_ID` (ID do usuário), `UBER_CLIENT_ID` e `UBER_CLIENT_SECRET`. Nunca coloque esses valores no código nem na Vercel.
+4. Publique o **Convex primeiro** (`npx convex deploy`) e o site depois.
+5. Em **Novo pedido**, digite um CEP do raio: se a Uber recusar, o motivo aparece em "Não cotado: Motoboy Uber".
 
 ---
 

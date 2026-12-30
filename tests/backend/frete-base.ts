@@ -3,7 +3,7 @@ import { vi } from 'vitest'
 import { haversineKm } from '../../convex/lib/regras'
 import { novoBanco, semear, type Banco } from './base'
 
-export type Fonte = 'viacep' | 'photon' | 'nominatim' | 'brasilapi' | 'superfrete' | 'melhorenvio'
+export type Fonte = 'viacep' | 'photon' | 'nominatim' | 'brasilapi' | 'superfrete' | 'melhorenvio' | 'uber'
 export type Rota = (url: URL, corpo: any) => unknown
 export type Chamada = { fonte: Fonte | 'outro'; url: URL; corpo: any }
 
@@ -12,10 +12,11 @@ export function internet(rotas: Partial<Record<Fonte, Rota>>) {
   const chamadas: Chamada[] = []
   vi.stubGlobal('fetch', vi.fn(async (entrada: string, init?: RequestInit) => {
     const url = new URL(entrada)
-    const corpo = init?.body ? JSON.parse(String(init.body)) : undefined
+    let corpo: any
+    try { corpo = init?.body ? JSON.parse(String(init.body)) : undefined } catch { corpo = String(init?.body) }
     const h = url.host
     const fonte: Chamada['fonte'] = h.startsWith('viacep') ? 'viacep' : h.startsWith('photon') ? 'photon' : h.startsWith('nominatim') ? 'nominatim'
-      : h.startsWith('brasilapi') ? 'brasilapi' : h.includes('superfrete') ? 'superfrete' : h.includes('melhorenvio') ? 'melhorenvio' : 'outro'
+      : h.startsWith('brasilapi') ? 'brasilapi' : h.includes('superfrete') ? 'superfrete' : h.includes('melhorenvio') ? 'melhorenvio' : h.endsWith('uber.com') ? 'uber' : 'outro'
     chamadas.push({ fonte, url, corpo })
     const rota = fonte === 'outro' ? undefined : rotas[fonte]
     if (!rota) return new Response('{}', { status: 404 })
@@ -42,8 +43,8 @@ export const VIACEP: Record<string, unknown> = {
 export const photonPorCidade = (url: URL) => {
   const q = decodeURIComponent(url.searchParams.get('q') ?? '')
   const ponto = q.includes('Belo Horizonte') ? BH : q.includes('Rio de Janeiro') ? { lat: -22.9035, lng: -43.1800 } : null
-  const estado = q.includes('Belo Horizonte') ? 'Minas Gerais' : 'Rio de Janeiro'
-  return { features: ponto ? [{ geometry: { coordinates: [ponto.lng, ponto.lat] }, properties: { state: estado } }] : [] }
+  const [city, state] = q.includes('Belo Horizonte') ? ['Belo Horizonte', 'Minas Gerais'] : ['Rio de Janeiro', 'Rio de Janeiro']
+  return { features: ponto ? [{ geometry: { coordinates: [ponto.lng, ponto.lat] }, properties: { city, state } }] : [] }
 }
 /** Rotas de CEP/geocodificação que funcionam para os dois CEPs de teste. */
 export const geoOk = { viacep: (u: URL) => VIACEP[u.pathname.split('/')[2]] ?? { erro: true }, photon: photonPorCidade }

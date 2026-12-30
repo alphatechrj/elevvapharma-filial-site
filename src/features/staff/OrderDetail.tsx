@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { api } from '../../lib/api'
 import { useCatalog } from '../../lib/store'
 import { brl, dateTime, ENTREGA_LABEL, maskCep, maskPhone, MOTIVO_LABEL, PAY_LABEL, STATUS_LABEL, timeLeft, totalLinha, waPhone } from '../../lib/format'
-import { contactMessage, mensagemConfirmacao } from '../../lib/whatsapp'
+import { contactMessage, mensagemConfirmacao, motoboyEstimado } from '../../lib/whatsapp'
 import { EtiquetaBlock } from './EtiquetaBlock'
 import { proximoPasso } from './proximoPasso'
 import { Button, Field, Input, Select, Sheet, StatusBadge, cx, toast } from '../../components/ui'
@@ -39,7 +39,7 @@ export function OrderDetail({ order: o, staff, centers, me, onClose, onChanged }
   useEffect(() => {
     if (!o) return
     setValor(o.total.toFixed(2)); setCiente(false); setForma(o.forma_pagamento); setDesc(String(o.desconto_pct || ''))
-    setFreteV(o.frete_combinado_valor != null ? String(o.frete_combinado_valor) : ''); setFreteM(o.frete_combinado_meio ?? '')
+    setFreteV(o.frete_combinado_valor != null ? String(o.frete_combinado_valor) : o.entrega === 'motoboy' ? String(motoboyEstimado(o.frete_cotacao) ?? '') : ''); setFreteM(o.frete_combinado_meio ?? '')
     setRastreio(o.rastreio ?? ''); setReUser(o.responsavel_id ?? ''); setReCenter(o.envio_centro_id ?? ''); setReMotivo('')
   }, [o?.id, o?.total, o?.rastreio, o?.responsavel_id]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setMaisAberto(false) }, [o?.id])
@@ -328,6 +328,7 @@ export function OrderDetail({ order: o, staff, centers, me, onClose, onChanged }
         <div id="pd-envio">
           <Block title="Envio">
             <Row k="Modalidade" v={`${o.entrega === 'sedex' ? o.frete_sedex_servico ?? 'Sedex' : ENTREGA_LABEL[o.entrega]}${o.entrega === 'motoboy' && o.distancia_km ? ` (~${o.distancia_km} km)` : ''}`} />
+            {o.entrega === 'motoboy' && motoboyEstimado(o.frete_cotacao) != null && <Row k={`Valor cotado no site (${(o.frete_cotacao as { motoboy?: { provedor?: string } } | null)?.motoboy?.provedor === 'estimado' ? 'por km' : 'Uber'})`} v={`${brl(motoboyEstimado(o.frete_cotacao))} · confirmar no WhatsApp`} />}
             {o.entrega === 'sedex' && <Row k="Frete pago pelo cliente" v={`${brl(o.frete_sedex_valor)}${o.frete_sedex_prazo_dias ? ` · até ${o.frete_sedex_prazo_dias} dias úteis` : ''}`} />}
             {o.frete_pendente_motivo && o.frete_pendente && <Row k="Frete a definir" v={o.frete_pendente_motivo} />}
             <Row k="Sai de" v={o.envio_centro_nome ?? <span className="text-amber-300">{o.entrega === 'motoboy' ? 'centro do raio' : 'a escolher'}</span>} />

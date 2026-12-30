@@ -220,7 +220,7 @@ export function NovoPedidoAdm({ me, staff }: { me: Profile; staff: Profile[] }) 
                 {opts.motoboy && (
                   <OpcaoFrete ativa={opcao === 'motoboy'} onClick={() => setOpcao('motoboy')} icon={<MotoIcon className="size-6 text-emerald-300" />}
                     titulo={<>Motoboy{recomendada === 'motoboy' && <Recomendado />}</>} rotulo="Motoboy"
-                    sub={`Disponível na sua região · centro ${opts.motoboy.centro.nome}`} valor="—" />
+                    sub={`Disponível na sua região · centro ${opts.motoboy.centro.nome}${opts.motoboy.valor ? (opts.motoboy.provedor === 'estimado' ? ' · estimado por km' : ' · cotação Uber') : ''}`} valor={opts.motoboy.valor ? brl(opts.motoboy.valor) : '—'} />
                 )}
                 {opts.opcoes.map((o) => (
                   <OpcaoFrete key={o.key} ativa={opcao === o.key} onClick={() => setOpcao(o.key)} rotulo={`${o.servico} ${o.centro.nome}`}
