@@ -9,7 +9,8 @@
       384,
       640,
       828,
-      1080
+      1080,
+      1200
     ],
     "remotePatterns": [
       {
@@ -20,7 +21,8 @@
     ],
     "minimumCacheTTL": 2678400,
     "qualities": [
-      70
+      70,
+      88
     ],
     "formats": [
       "image/webp"

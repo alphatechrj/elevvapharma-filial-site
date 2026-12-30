@@ -6,8 +6,8 @@
  * As larguras, a qualidade e o endereço do Convex precisam existir em vercel.json > images (senão a Vercel responde erro
  * e o componente Foto volta para a original).
  */
-export const LARGURAS = [128, 256, 384, 640, 828, 1080] as const
-const QUALIDADE = 70
+export const LARGURAS = [128, 256, 384, 640, 828, 1080, 1200] as const
+const QUALIDADE = 88
 
 const base = (): string => (import.meta.env.PROD ? String(import.meta.env.VITE_CONVEX_URL ?? '') : '')
 
@@ -23,7 +23,7 @@ export function fotoOtimizada(url: string, largura: number, convexUrl = base()):
 }
 
 /** srcSet com as larguras até `max` (o navegador escolhe pela tela e pela densidade de pixels). */
-export function srcSetFoto(url: string, max = 1080, convexUrl = base()): string | undefined {
+export function srcSetFoto(url: string, max = 1200, convexUrl = base()): string | undefined {
   if (!ehFotoDoStorage(url, convexUrl)) return undefined
   return LARGURAS.filter((w) => w >= 256 && w <= max).map((w) => `${fotoOtimizada(url, w, convexUrl)} ${w}w`).join(', ')
 }

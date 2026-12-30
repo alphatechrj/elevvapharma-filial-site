@@ -3,7 +3,7 @@
  * Redimensiona (lado maior até `max` px) e converte para JPEG (ou PNG se tiver transparência e for pequena).
  * Se o navegador não conseguir abrir o arquivo, devolve o original (o servidor decide).
  */
-// 1200 px e 0,8 bastam para a tela arquivo menor = menos tráfego e menos armazenamento
+// padrão 1200 px e 0,8 (arquivo menor); fotos de produto pedem 2400 px e 0,9: o site reduz na entrega e a nitidez sobra para o zoom
 export async function prepareImage(file: File, max = 1200, quality = 0.8): Promise<File> {
   const leve = file.size < 300_000 && /^image\/(jpeg|png|webp)$/.test(file.type)
   const src = URL.createObjectURL(file)

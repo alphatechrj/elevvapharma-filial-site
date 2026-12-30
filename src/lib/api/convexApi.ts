@@ -225,7 +225,7 @@ export function createConvexApi(url: string, siteUrl: string): Api {
     async deleteProduct(id) { await m(fn.admin.excluirProduto, { id }) },
     async setProductOrder(items) { await m(fn.admin.ordenarProdutos, { itens: items }) },
     async uploadProductImage(productId, original) {
-      const file = await prepareImage(original)
+      const file = await prepareImage(original, 2400, 0.9)
       const storageId = await enviarArquivo(await m<string>(fn.admin.urlEnvio), file)
       await m(fn.admin.adicionarFotoProduto, { produtoId: productId, storageId })
     },

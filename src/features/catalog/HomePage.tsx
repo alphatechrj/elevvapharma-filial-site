@@ -335,7 +335,7 @@ function QuickViewBody({ p, icon, catName, reservations, onClose }: { p: Product
   return (
     <div data-voo className="flex flex-col gap-4">
       {catName && <p className="text-[10px] uppercase tracking-[0.3em] text-cyan-300/80">{catName}</p>}
-      <div onLoadCapture={medir} style={{ aspectRatio: proporcao }} className="relative max-h-[45vh] w-full overflow-hidden rounded-3xl ring-1 ring-white/10"><FotoInteira p={p} icon={icon} /></div>
+      <div onLoadCapture={medir} style={{ aspectRatio: proporcao }} className="relative max-h-[45vh] w-full overflow-hidden rounded-3xl ring-1 ring-white/10"><FotoInteira p={p} icon={icon} grande /></div>
       <div className="grid grid-cols-2 gap-3 rounded-2xl bg-white/[.03] p-4 ring-1 ring-white/10">
         <div><p className="text-[10px] uppercase tracking-widest text-white/45">Apresentação</p><p className="mt-0.5 font-medium">{p.apresentacao || '—'}</p></div>
         <div><p className="text-[10px] uppercase tracking-widest text-white/45">Valor da oferta</p><p className="mt-0.5 font-display text-xl font-bold text-gold">{brl(p.preco_venda)}</p></div>
