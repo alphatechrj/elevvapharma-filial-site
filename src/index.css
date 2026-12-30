@@ -138,6 +138,17 @@ body {
 .card-vidro::after, .card-destaque::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none;
   background: linear-gradient(128deg, rgba(255,255,255,.2), rgba(255,255,255,.05) 17%, transparent 17.5%); }
 .card-destaque { box-shadow: 0 0 26px -4px rgba(255,196,80,.5), 0 0 46px -14px rgba(176,84,255,.8); }
+/* salto 3D dos três primeiros: o recorte ocupa o mesmo lugar do frasco na foto (medidas em % da foto) e cresce a partir da base */
+.frasco { --a: 1.5; --g: 5deg; }
+.frasco-1 { --a: 1.78; --g: 7deg; }
+@media (min-width: 768px) { .frasco-1 { --a: 1.5; } }
+.frasco img { position: absolute; max-width: none; width: calc(23.333% * var(--a)); height: auto; left: calc(50% - 11.667% * var(--a)); top: calc(79.78% - 63.11% * var(--a));
+  transform-origin: 50% 96.27%; transform: scale(calc(1 / var(--a))); filter: drop-shadow(7px 9px 7px rgba(0,0,0,.65)) drop-shadow(0 0 11px rgba(255,190,80,.4)); }
+.frasco-chao { position: absolute; left: 30%; top: 70%; width: 50%; height: 17%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.8), transparent); opacity: 0; transition: opacity .4s var(--espera, 0s); }
+.saltou .frasco-chao { opacity: 1; }
+.saltou img { animation: frasco-salta 1s linear var(--espera, 0s) both; }
+@keyframes frasco-salta { 0% { transform: scale(calc(1 / var(--a) + (1 - 1 / var(--a)) * 0)) rotate(calc(var(--g) * 0)); } 10% { transform: scale(calc(1 / var(--a) + (1 - 1 / var(--a)) * 0.577)) rotate(calc(var(--g) * 0.577)); } 20% { transform: scale(calc(1 / var(--a) + (1 - 1 / var(--a)) * 0.983)) rotate(calc(var(--g) * 0.983)); } 25% { transform: scale(calc(1 / var(--a) + (1 - 1 / var(--a)) * 1.084)) rotate(calc(var(--g) * 1.084)); } 30% { transform: scale(calc(1 / var(--a) + (1 - 1 / var(--a)) * 1.129)) rotate(calc(var(--g) * 1.129)); } 40% { transform: scale(calc(1 / var(--a) + (1 - 1 / var(--a)) * 1.115)) rotate(calc(var(--g) * 1.115)); } 50% { transform: scale(calc(1 / var(--a) + (1 - 1 / var(--a)) * 1.053)) rotate(calc(var(--g) * 1.053)); } 60% { transform: scale(calc(1 / var(--a) + (1 - 1 / var(--a)) * 1.006)) rotate(calc(var(--g) * 1.006)); } 70% { transform: scale(calc(1 / var(--a) + (1 - 1 / var(--a)) * 0.987)) rotate(calc(var(--g) * 0.987)); } 85% { transform: scale(calc(1 / var(--a) + (1 - 1 / var(--a)) * 0.993)) rotate(calc(var(--g) * 0.993)); } 100% { transform: scale(calc(1 / var(--a) + (1 - 1 / var(--a)) * 1)) rotate(calc(var(--g) * 1)); } }
+@media (prefers-reduced-motion: reduce) { .saltou img { animation: none; transform: rotate(var(--g)); } .frasco-chao { transition: none; } }
 /* preços da loja: ouro polido, com a linha de luz no meio */
 .loja .text-gold { background-image: linear-gradient(180deg, #fffbe9, #ffe08a 38%, #f7b733 54%, #ffd76a 72%, #ffeeb5); }
 /* busca: vidro com luz em cima e halo leve */

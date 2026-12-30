@@ -13,6 +13,8 @@ import { ProductVisual, ICONS } from '../../components/ProductVisual'
 import { linhasDoCard } from '../../lib/nomeCard'
 import { PROPORCAO_PADRAO, useProporcao } from '../../lib/proporcao'
 import { FotoFundida, FotoInteira } from '../../components/FotoInteira'
+import { FrascoSaltando } from '../../components/FrascoSaltando'
+import { recorteDe } from '../../lib/recortes'
 import { voarParaSacola } from '../../lib/voarParaSacola'
 import { Button, Empty, Sheet, Spinner, cx } from '../../components/ui'
 import { TiltCard } from '../../components/fx'
@@ -90,6 +92,12 @@ export function HomePage() {
     const topo = podio.flatMap((id) => list.filter((p) => p.id === id))
     return [...topo, ...list.filter((p) => !podio.includes(p.id))]
   }, [list, podio])
+  // salto 3D: só no topo da vitrine (o 1º lugar aberto e os dois cards seguintes), fora da busca; e só com frasco recortado
+  const recortes = q.trim() || vitrine[0]?.id !== podio[0] ? [] : vitrine.slice(0, 3).map((p) => (podio.includes(p.id) ? recorteDe(p) : null))
+  const algum = recortes.some(Boolean)
+  // espaço para a tampa: fica na grade e embaixo do 1º card, nunca nos cards em subgrid (a margem neles encolhe a linha da foto)
+  const folgaGrade = cx(recortes[0] && 'max-md:pt-[15%]', algum && 'md:pt-10')
+  const folgaDestaque = recortes[1] || recortes[2] ? 'max-md:mb-[7.5%]' : undefined
   const offers = useMemo(() => buildOffers(products, categories), [products, categories])
 
   if (!loaded) return <Spinner label="Carregando catálogo…" />
@@ -127,10 +135,10 @@ export function HomePage() {
               : active && <Link to="/" className="btn-ouro grid h-11 place-items-center rounded-xl px-5 text-sm font-bold">Ver todos os produtos</Link>}
           </Empty>
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
-            {vitrine.map((p) => {
+          <div className={cx('grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4', folgaGrade)}>
+            {vitrine.map((p, i) => {
               const Card = posicao(p) === 1 && !q.trim() ? CardDestaque : ProductCard
-              return <Card key={p.id} p={p} posicao={posicao(p)} icon={catOf(p)?.icone} catName={catOf(p)?.nome}
+              return <Card key={p.id} p={p} posicao={posicao(p)} recorte={recortes[i]} className={i === 0 ? folgaDestaque : undefined} icon={catOf(p)?.icone} catName={catOf(p)?.nome}
                 reservations={reservations} onDetails={() => setDetail(p)} />
             })}
           </div>
@@ -199,7 +207,7 @@ function useAdd(p: Product, reservations: Reservation[]) {
   return { canAdd: st.disponivel > inCart, add: () => { add(p.id, 1, st.disponivel)}, disponivel: st.disponivel }
 }
 
-type CardProps = { p: Product; posicao: number; icon?: string; catName?: string; reservations: Reservation[]; onDetails: () => void }
+type CardProps = { p: Product; posicao: number; icon?: string; catName?: string; reservations: Reservation[]; onDetails: () => void; recorte?: string | null; className?: string }
 
 function useBotao(p: Product, reservations: Reservation[]) {
   const { canAdd, add, disponivel } = useAdd(p, reservations)
@@ -250,23 +258,27 @@ function BotaoAdicionar({ p, added, esgotado, className, ...rest }: { p: Product
 }
 
 /** Card do 1º lugar: ocupa duas colunas. O espaço da foto assume o formato dela; foto deitada ganha um pouco mais de largura. */
-function CardDestaque({ p, posicao, icon, catName, reservations, onDetails }: CardProps) {
+function CardDestaque({ p, posicao, icon, catName, reservations, onDetails, recorte, className }: CardProps) {
   const { added, disponivel, bloqueado, onAdd } = useBotao(p, reservations)
   const { proporcao, medir } = useProporcao(p)
   const deitada = proporcao > 1.1
   const largura = deitada ? 'w-1/2 min-[380px]:w-[54%]' : 'w-1/2'
   return (
-    <article className="card-destaque relative isolate col-span-2 row-span-4 flex h-full flex-col overflow-hidden rounded-3xl bg-[#1d0d2b]/35 ring-1 ring-cyan-300/60">
+    <article className={cx('card-destaque relative isolate col-span-2 row-span-4 flex flex-col rounded-3xl bg-[#1d0d2b]/35 ring-1 ring-cyan-300/60', className)}>
+      {/* só o fundo é cortado na borda do card: o frasco pode saltar para fora */}
+      <div aria-hidden="true" className="absolute inset-0 -z-10 isolate overflow-hidden rounded-3xl">
       {/* fundo translúcido: a própria foto desfocada passa por trás do card inteiro, e a borda da foto se dissolve nela (sem emenda) */}
-      {p.images?.length > 0 && <div aria-hidden="true" className="absolute inset-0 -z-10 scale-150 opacity-70 blur-[44px] saturate-[1.7]"><ProductVisual product={p} icon={icon} /></div>}
-      {p.images?.length > 0 && <div aria-hidden="true" className={cx('absolute left-0 top-0 -z-10', largura)} style={{ aspectRatio: proporcao }}><FotoFundida p={p} icon={icon} brilho /></div>}
-      <div aria-hidden="true" className="veu-destaque absolute inset-0 -z-10" />
+      {p.images?.length > 0 && <div className="absolute inset-0 scale-150 opacity-70 blur-[44px] saturate-[1.7]"><ProductVisual product={p} icon={icon} /></div>}
+      {p.images?.length > 0 && <div className={cx('absolute left-0 top-0', largura)} style={{ aspectRatio: proporcao }}><FotoFundida p={p} icon={icon} brilho /></div>}
+      <div className="veu-destaque absolute inset-0" />
+      </div>
       <div className="flex">
         <div className={cx('relative shrink-0 self-start', largura)} style={{ aspectRatio: proporcao }}>
-        <button onClick={onDetails} onLoadCapture={medir} className="absolute inset-0" aria-label={`Ver detalhes de ${p.nome}`}>
+        <button onClick={onDetails} onLoadCapture={medir} className="absolute inset-0 overflow-hidden rounded-tl-3xl" aria-label={`Ver detalhes de ${p.nome}`}>
           <FotoFundida p={p} icon={icon} />
         </button>
         <Medalha posicao={posicao} className="pointer-events-none absolute left-1.5 top-0 h-auto w-9 min-[380px]:w-10 sm:left-2 sm:w-14" />
+        {recorte && <FrascoSaltando src={recorte} ordem={1} />}
         </div>
         <div className="flex min-w-0 flex-1 flex-col justify-center p-3 pl-4 sm:p-5">
           {catName && <span className="block break-words text-[10px] uppercase leading-tight tracking-[0.08em] text-cyan-300 sm:text-[11px] sm:tracking-[0.12em]">{catName}</span>}
@@ -290,19 +302,21 @@ const MOLDURA = ['ring-white/10', 'ring-cyan-300/60', 'ring-slate-300/45', 'ring
 
 /** Quatro partes fixas: foto (sempre 4:3), nome, preço e botão. O subgrid alinha cada parte com a do card ao lado, e nenhuma etiqueta
  *  opcional ocupa linha própria: por isso não sobra vazio em nenhum card. Foto em pé aparece inteira, com os lados preenchidos por ela mesma. */
-function ProductCard({ p, posicao, icon, reservations, onDetails }: CardProps) {
+function ProductCard({ p, posicao, icon, reservations, onDetails, recorte, className }: CardProps) {
   const { added, disponivel, bloqueado, onAdd } = useBotao(p, reservations)
   return (
-    <article className={cx('relative row-span-4 grid grid-cols-[minmax(0,1fr)] grid-rows-subgrid gap-y-0 overflow-hidden rounded-3xl card-vidro ring-1', MOLDURA[posicao])}>
+    <article className={cx('relative row-span-4 grid grid-cols-[minmax(0,1fr)] grid-rows-subgrid gap-y-0 rounded-3xl card-vidro ring-1', !recorte && 'overflow-hidden', MOLDURA[posicao], className)}>
       <div className="relative">
-        <button onClick={onDetails} className="relative block w-full overflow-hidden" aria-label={`Ver detalhes de ${p.nome}${posicao ? `, ${posicao}º lugar` : ''}`}>
+        <button onClick={onDetails} className="relative block w-full overflow-hidden rounded-t-3xl" aria-label={`Ver detalhes de ${p.nome}${posicao ? `, ${posicao}º lugar` : ''}`}>
           <span aria-hidden="true" className="block w-full" style={{ aspectRatio: PROPORCAO_PADRAO }} />
           <FotoInteira p={p} icon={icon} />
           {disponivel === 0 && <span className="absolute inset-0 bg-black/45 backdrop-grayscale" />}
           {/* pendurada na borda de cima, no canto esquerdo da foto; o texto fica com a largura toda */}
           <Medalha posicao={posicao} className="absolute left-1.5 top-0 h-auto w-8 min-[380px]:w-9 sm:left-2.5 sm:w-12" />
         </button>
-        <AvisoEstoque p={p} reservations={reservations} className="absolute right-2 top-2" />
+        {recorte && <FrascoSaltando src={recorte} ordem={posicao} className={posicao === 3 ? 'md:max-lg:hidden' : undefined} />}
+        {/* com o frasco saltando, o aviso desce para não cobrir a tampa */}
+        <AvisoEstoque p={p} reservations={reservations} className={recorte ? 'absolute bottom-1 left-1/2 z-[4] -translate-x-1/2 whitespace-nowrap' : 'absolute right-2 top-2'} />
         {/* a cor da foto desce e some no vidro do card, sem corte seco */}
         <span aria-hidden="true" className={cx('pointer-events-none absolute inset-x-0 top-full h-16 bg-gradient-to-b to-transparent', disponivel === 0 ? 'from-[#1e0933]/80' : 'from-[#36105c]/85')} />
       </div>
