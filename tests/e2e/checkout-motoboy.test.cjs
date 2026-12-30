@@ -29,7 +29,7 @@ const igual = (a, b) => Math.abs(a - b) < 0.011
     for (let i = 0; i < 8; i++) { const b = p.getByRole('button', { name: /^(Próximo|Pular|Pronto)/ }).first(); if (await b.count() && await b.isVisible().catch(() => false)) { await b.click().catch(() => {}); await p.waitForTimeout(400) } else break }
     const linhaMoto = p.locator('span:text-is("Entrega por motoboy (estimado)")').locator('..')
     const moto = reais(await linhaMoto.innerText(), /R\$ ([\d.,]+)/)
-    ok('M01 checkout: motoboy com valor, a partir de R$ 15,00', moto >= 15, String(moto))
+    ok('M01 checkout: motoboy com valor, a partir de R$ 10,00', moto >= 10 && moto < 15, String(moto))
     ok('M02 checkout: avisa que o valor é estimado', await p.getByText('Valor estimado, confirmado no atendimento.').count() === 1)
     const tela = async () => limpo(await p.locator('main').innerText())
     const pix = reais(await tela(), /Total no Pix R\$ ([\d.,]+)/)

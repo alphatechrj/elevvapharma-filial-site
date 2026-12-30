@@ -44,7 +44,7 @@ Para entrar no painel, vá em `/login` e clique em **Ana (ADM)**, **Bruno** ou *
 | Desconto em % só pelo ADM, com registro | `apply_discount` + `audit_log` |
 | Pagamento confirmado pelo vendedor vale na hora, com quem e quando | `confirm_payment` |
 | Motoboy fica fora do total do pedido, do caixa e das metas; as telas e o WhatsApp mostram o total com a entrega | `src/features/checkout/TotalDoResumo.tsx`, `src/lib/whatsapp.ts` |
-| Valor do motoboy: cotação da Uber + R$ 5,00 ou, sem ela, R$ 15,00 + R$ 2,00 por km (estimado) | `convex/lib/motoboy.ts`, `convex/uberDirect.ts` |
+| Valor do motoboy: cotação da Uber + R$ 5,00 ou, sem ela, R$ 10,00 + R$ 2,00 por km (estimado) | `convex/lib/motoboy.ts`, `convex/uberDirect.ts` |
 | Cliente recorrente: endereço mascarado (privacidade) | `lookup_customer` |
 | Custo nunca vai para o cliente | tabela `product_costs` (só ADM) |
 | Link do vendedor: 24 h, uso único, pré-preenchido ou livre | `order_links`, `/f/:token` |

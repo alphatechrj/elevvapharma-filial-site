@@ -6,9 +6,9 @@ export const MARGEM_MOTOBOY = 5
 /**
  * Preço estimado quando a Uber não dá um valor (fora da área dela, fora do ar ou sem credenciais): base + valor por km,
  * com o km já multiplicado pelo fator de rota. Já é o valor do cliente (não soma a margem).
- * Mesma fórmula da matriz, calibrada com corridas de até ~6 km: ajuste aqui se a filial pagar outro preço.
+ * Valores definidos para a filial (a matriz usa base 15): para mudar o preço, ajuste aqui.
  */
-export const ESTIMATIVA_BASE = 15
+export const ESTIMATIVA_BASE = 10
 export const ESTIMATIVA_POR_KM = 2
 export const estimarMotoboy = (km: number) => cent(ESTIMATIVA_BASE + ESTIMATIVA_POR_KM * km)
 

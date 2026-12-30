@@ -12,7 +12,7 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); for (const k of [..
 type Cenario = Awaited<ReturnType<typeof cenario>>
 const cotar = (c: Cenario) => c.t.action(internal.frete.cotar, { cep: '20230010', items: [{ product_id: c.produto, qtd: 1 }] }) as Promise<Record<string, any>>
 const motoboyRJ = () => cenario({ testePreco: true, centros: [centro('Centro RJ', '20040020', RJ)] })
-const estimado = (km: number) => ({ valor: Math.round((15 + 2 * km) * 100) / 100, prazo_min: null, provedor: 'estimado' })
+const estimado = (km: number) => ({ valor: Math.round((10 + 2 * km) * 100) / 100, prazo_min: null, provedor: 'estimado' })
 const uberOk = (fee = 1890, duration = 42) => (u: URL) =>
   u.host === 'auth.uber.com' ? { access_token: 'tk-1', expires_in: 2592000 } : { kind: 'delivery_quote', id: 'dqt_1', fee, currency: 'brl', duration }
 
@@ -103,7 +103,7 @@ describe('motoboy com Uber Direct no painel (opcoes)', () => {
       : new Response(JSON.stringify({ code: 'address_undeliverable', message: 'fora da área' }), { status: 400 }) })
     const adm = await equipe(c.t, 'admin')
     const r = await adm.como.action(api.frete.opcoes, { cep: '20230010', items: [{ product_id: c.produto, qtd: 1 }] }) as Record<string, any>
-    expect(r.motoboy).toMatchObject({ valor: Math.round((15 + 2 * r.motoboy.distancia_km) * 100) / 100, provedor: 'estimado' })
+    expect(r.motoboy).toMatchObject({ valor: Math.round((10 + 2 * r.motoboy.distancia_km) * 100) / 100, provedor: 'estimado' })
     expect(JSON.stringify(r.erros)).toContain('address_undeliverable')
   })
   it('no painel, se a Uber falhar, o motoboy sai com o valor estimado', async () => {

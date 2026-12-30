@@ -78,11 +78,11 @@ O site mostra o valor do motoboy para CEPs dentro do raio de um centro de envio:
 | Situação | O que o cliente vê |
 |---|---|
 | Uber configurada e atende o endereço | valor da Uber + R$ 5,00 (a margem não aparece) |
-| Uber não configurada, fora do ar ou não atende o endereço | R$ 15,00 + R$ 2,00 por km, marcado como **valor estimado** |
+| Uber não configurada, fora do ar ou não atende o endereço | R$ 10,00 + R$ 2,00 por km, marcado como **valor estimado** |
 | CEP localizado só pelo centro da cidade, sem valor da Uber | sem valor: combinado no WhatsApp |
 
 O site só **cota**; a corrida continua sendo pedida pela equipe. Os valores ficam em `convex/lib/motoboy.ts`.
-A fórmula por km é a mesma da matriz, conferida só com corridas de até cerca de 6 km: compare com o preço local antes de publicar.
+A base de R$ 10,00 é própria da filial (a matriz usa R$ 15,00).
 
 1. No painel da loja, preencha **CEP, rua, número, bairro, cidade e UF** de cada centro: é o endereço de coleta enviado à Uber.
 2. Em `direct.uber.com` › Desenvolvedor › Chaves de API, use as credenciais de **produção** de uma conta com esse mesmo endereço de coleta.
