@@ -566,6 +566,7 @@ export function createDemoApi(): Api {
       save()
     },
     async setAbsent(userId, ausente) { const p = db.profiles.find((x) => x.id === userId)!; p.ausente = ausente; p.ausente_desde = ausente ? now() : null; save() },
+    async setMyMenu(menu) { const eu = me(); if (!eu) deny(); db.profiles.find((x) => x.id === eu!.id)!.menu = menu ?? undefined; save() },
     async setMyAvatar(foto) {
       const m = me(); if (!m) deny()
       const url = foto ? await new Promise<string>((ok) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.readAsDataURL(foto) }) : null

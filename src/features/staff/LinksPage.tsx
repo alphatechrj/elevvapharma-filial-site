@@ -1,13 +1,16 @@
 import { Copy, Link2, Share2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { api } from '../../lib/api'
 import { useCatalog } from '../../lib/store'
 import { dateTime, timeLeft } from '../../lib/format'
 import { Button, Card, Field, Select, cx, toast } from '../../components/ui'
 import { ProductPicker } from './ProductPicker'
+import { LinksDaEquipe, LinksDeCliente } from './LinksProntos'
+import { Pilulas } from '../arremates/pecas'
 import type { CartLine, OrderLink, PayMethod } from '../../lib/types'
 
-export function LinksPage() {
+function LinkDePedido() {
   const { products } = useCatalog()
   const [modo, setModo] = useState<'livre' | 'pre'>('livre')
   const [lines, setLines] = useState<CartLine[]>([])
@@ -36,8 +39,8 @@ export function LinksPage() {
   }
 
   return (
-    <div className="mx-auto max-w-xl">
-      <h1 className="mb-1 font-display text-2xl">Link de pedido</h1>
+    <div>
+      <h2 className="mb-1 font-display text-lg">Link de pedido</h2>
       <p className="mb-4 text-sm text-white/50">O link leva seu nome, vale 24 horas e pode ser usado uma vez. Depois é só conferir e confirmar em Pedidos.</p>
       <Card>
         <div className="mb-4 grid grid-cols-2 gap-2">
@@ -59,7 +62,7 @@ export function LinksPage() {
         <Button className="w-full" loading={busy} onClick={create}><Link2 className="size-4" /> Gerar e compartilhar link</Button>
       </Card>
 
-      <h2 className="mb-2 mt-6 font-display text-sm tracking-wider text-white/60">Links recentes</h2>
+      <h3 className="mb-2 mt-6 font-display text-sm tracking-wider text-white/60">Links recentes</h3>
       <div className="flex flex-col gap-2">
         {links.map((l) => {
           const st = l.usado_em ? 'Usado' : l.expira_em < new Date().toISOString() ? 'Expirado' : `Ativo · ${timeLeft(l.expira_em)}`
@@ -80,6 +83,25 @@ export function LinksPage() {
           )
         })}
       </div>
+    </div>
+  )
+}
+
+type Aba = 'clientes' | 'equipe' | 'pedido'
+
+/** Todos os links da loja num lugar só: os que vão para o cliente, os de uso da equipe e o link de um pedido. */
+export function LinksPage() {
+  const [q, setQ] = useSearchParams()
+  const pedida = q.get('aba')
+  const aba: Aba = pedida === 'equipe' || pedida === 'pedido' ? pedida : 'clientes'
+  return (
+    <div className="mx-auto max-w-xl">
+      <h1 className="mb-3 font-display text-2xl">Links</h1>
+      <div className="mb-5">
+        <Pilulas<Aba> rotulo="Tipo de link" valor={aba} onChange={(v) => setQ(v === 'clientes' ? {} : { aba: v }, { replace: true })}
+          itens={[{ id: 'clientes', rotulo: 'Para clientes' }, { id: 'equipe', rotulo: 'Da equipe' }, { id: 'pedido', rotulo: 'Link de pedido' }]} />
+      </div>
+      {aba === 'clientes' ? <LinksDeCliente /> : aba === 'equipe' ? <LinksDaEquipe /> : <LinkDePedido />}
     </div>
   )
 }

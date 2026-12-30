@@ -40,6 +40,8 @@ export default defineSchema({
     nome: v.string(), email: texto, role: vRole, whatsapp: texto,
     ativo: v.boolean(), removido_em: data, vende: v.boolean(), ausente: v.boolean(), ausente_desde: data,
     avatar_url: texto, avatar_storage: v.optional(v.id('_storage')),
+    /** Ordem que a própria pessoa deu ao menu do painel. Vazio = ordem padrão. */
+    menu: v.optional(v.array(v.object({ grupo: v.string(), itens: v.array(v.string()) }))),
     created_at: v.string(), legado_id: legado,
   }).index('por_user', ['user_id']).index('por_email', ['email']).index('por_legado', ['legado_id']),
 

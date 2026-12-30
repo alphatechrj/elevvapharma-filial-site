@@ -1,19 +1,21 @@
 import { NavLink, Navigate, Outlet, useLocation, useOutletContext } from 'react-router-dom'
-import { Bot, AlertTriangle, BarChart3, Gavel, Camera, ClipboardList, ExternalLink, Gift, History, LayoutTemplate, Link2, LogOut, Menu, Package, PanelLeftClose, PanelLeftOpen, PlusCircle, Settings, Tags, Target, Ticket, Trash2, TrendingUp, Users, Wallet, Warehouse, type LucideIcon } from 'lucide-react'
+import { Bot, AlertTriangle, BarChart3, Gavel, Camera, ClipboardList, ExternalLink, Gift, History, LayoutTemplate, Link2, LogOut, Menu, Move, Package, PanelLeftClose, PanelLeftOpen, Pencil, PlusCircle, Settings, Tags, Target, Ticket, Trash2, TrendingUp, Users, Wallet, Warehouse, type LucideIcon } from 'lucide-react'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { api } from '../../lib/api'
 import { useCatalog, useSession } from '../../lib/store'
-import { Sheet, Spinner, cx, toast } from '../../components/ui'
+import { Button, Input, Sheet, Spinner, cx, toast } from '../../components/ui'
 import { Avatar, squareImage } from '../../components/Avatar'
 import { DemoBanner, Logo } from '../catalog/PublicLayout'
 import { usePanelManifest } from '../../lib/pwa'
 import type { Profile } from '../../lib/types'
+import { mesmoMenu, montarMenu, type GrupoMenu } from '../../lib/menuPainel'
+import { OrganizarMenu } from './OrganizarMenu'
 import { LoginPage } from '../auth/LoginPage'
 
 type Grupo = 'Vendas' | 'Grupo do WhatsApp' | 'Loja' | 'Gestão'
 const GRUPOS: Grupo[] = ['Vendas', 'Grupo do WhatsApp', 'Loja', 'Gestão']
 interface Item { grupo: Grupo; to: string; label: string; short?: string; icon: LucideIcon; admin?: boolean; mobile?: boolean }
-const ITEMS: Item[] = [
+export const ITEMS: Item[] = [
   { to: 'dashboard', label: 'Dashboard', short: 'Início', icon: BarChart3, admin: true, mobile: true, grupo: 'Vendas' },
   { to: 'pedidos', label: 'Pedidos', icon: ClipboardList, mobile: true, grupo: 'Vendas' },
   { to: 'novo', label: 'Novo pedido', short: 'Novo', icon: PlusCircle, mobile: true, grupo: 'Vendas' },
@@ -23,7 +25,6 @@ const ITEMS: Item[] = [
   { to: 'metas', label: 'Metas', icon: Target, admin: true, grupo: 'Vendas' },
   { to: 'ia', label: 'Elevva IA', short: 'IA', icon: Bot, admin: true, grupo: 'Vendas' },
   { to: 'arremates', label: 'Dinâmicas', icon: Gavel, grupo: 'Grupo do WhatsApp' },
-  // ficam fora do /painel (endereço próprio), mas o ADM precisa achar pelo menu
   { to: 'rifinha', label: 'Rifinha', icon: Ticket, admin: true, grupo: 'Grupo do WhatsApp' },
   { to: 'lista-misteriosa', label: 'Lista misteriosa', icon: Gift, admin: true, grupo: 'Grupo do WhatsApp' },
   { to: 'produtos', label: 'Produtos', icon: Package, admin: true, grupo: 'Loja' },
@@ -54,6 +55,8 @@ export function StaffLayout() {
   const [perfilAberto, setPerfilAberto] = useState(false)
   const [menuAberto, setMenuAberto] = useState(false)
   useEffect(() => { setMenuAberto(false) }, [pathname])
+  const [rascunho, setRascunho] = useState<GrupoMenu[] | null>(null)      // organizando o menu agora
+  const [recemSalvo, setRecemSalvo] = useState<GrupoMenu[] | null>(null)  // vale já, antes de o servidor responder
   const [menuRecolhido, setMenuRecolhido] = useMenuRecolhido()
   useEffect(() => { load() }, [load])
   useEffect(() => { setAusente(profile?.ausente ?? false) }, [profile?.id, profile?.ausente])
@@ -82,6 +85,18 @@ export function StaffLayout() {
     .map((i) => (!isAdmin && i.to === 'relatorios' ? { ...i, label: 'Meus números', short: 'Números' } : i))
   // celular: ADM tem os 4 do dia a dia + "Menu" com o resto; vendedora tem poucos itens e todos cabem na barra
   const mobileItems = isAdmin ? items.filter((i) => i.mobile) : items
+  const padrao = montarMenu(items, GRUPOS)
+  const menu = recemSalvo ?? montarMenu(items, GRUPOS, profile.menu)
+  const grupos = menu.map((g) => ({ g: g.grupo, lista: g.itens.map((to) => items.find((i) => i.to === to)!) })).filter((x) => x.lista.length > 0)
+  /** Fechar também salva: ninguém perde a ordem por tocar no X. */
+  async function fecharMenu(continuarAberto = false) {
+    const novo = rascunho
+    setRascunho(null); if (!continuarAberto) setMenuAberto(false)
+    if (!novo || mesmoMenu(novo, menu)) return
+    setRecemSalvo(novo)
+    try { await api.setMyMenu(mesmoMenu(novo, padrao) ? null : novo); await refresh(); toast.ok('Menu organizado') }
+    catch (e) { toast.err(e) } finally { setRecemSalvo(null) }
+  }
   const noMenu = isAdmin && !mobileItems.some((i) => pathname.startsWith(`/painel/${i.to}`))
 
   return (
@@ -96,14 +111,20 @@ export function StaffLayout() {
             {menuRecolhido ? <PanelLeftOpen className="size-5" /> : <PanelLeftClose className="size-5" />}
           </button>
         </div>
-        {GRUPOS.map((g) => ({ g, lista: items.filter((i) => i.grupo === g) })).filter((x) => x.lista.length > 0).map(({ g, lista }, n) => (
+        {grupos.map(({ g, lista }, n) => (
           <div key={g} role="group" aria-label={g} className={cx(n > 0 && (menuRecolhido ? 'mt-1.5 border-t border-white/10 pt-1.5' : 'mt-2.5'))}>
             {!menuRecolhido && isAdmin && <p className="px-3 pb-1 text-[11px] font-semibold text-white/55">{g}</p>}
             {lista.map((i) => <SideLink key={i.to} item={i} compacto={menuRecolhido} />)}
           </div>
         ))}
+        {isAdmin && (
+          <button type="button" onClick={() => { setRascunho(menu); setMenuAberto(true) }} title="Organizar o menu" aria-label="Organizar o menu"
+            className={cx('mt-2 flex items-center gap-3 rounded-xl py-2 text-sm text-white/60 hover:bg-white/5', menuRecolhido ? 'justify-center' : 'px-3')}>
+            <Move className={menuRecolhido ? 'size-5' : 'size-4'} /> {!menuRecolhido && 'Organizar menu'}
+          </button>
+        )}
         <a href="/" target="_blank" rel="noreferrer" title={menuRecolhido ? 'Ver site' : undefined} aria-label={menuRecolhido ? 'Ver site' : undefined}
-          className={cx('mt-2 flex items-center gap-3 rounded-xl py-2.5 text-sm text-white/60 hover:bg-white/5', menuRecolhido ? 'justify-center' : 'px-3')}>
+          className={cx('flex items-center gap-3 rounded-xl py-2.5 text-sm text-white/60 hover:bg-white/5', menuRecolhido ? 'justify-center' : 'px-3')}>
           <ExternalLink className={menuRecolhido ? 'size-5' : 'size-4'} /> {!menuRecolhido && 'Ver site'}
         </a>
         {menuRecolhido ? (
@@ -161,13 +182,30 @@ export function StaffLayout() {
         )}
       </nav>
 
-      <Sheet open={menuAberto} onClose={() => setMenuAberto(false)} title="Menu">
+      <Sheet open={menuAberto} onClose={() => fecharMenu()} title={rascunho ? 'Organizar menu' : 'Menu'}>
+        {rascunho ? (
+          <>
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <p className="text-xs leading-snug text-white/65">Segure um quadrinho e arraste. As setas mudam a ordem dos grupos.</p>
+              <Button type="button" size="sm" className="shrink-0" onClick={() => fecharMenu(true)}>Pronto</Button>
+            </div>
+            <OrganizarMenu menu={rascunho} telas={items} onMudar={setRascunho} />
+            <Button type="button" variant="ghost" size="sm" className="mt-5 w-full" disabled={mesmoMenu(rascunho, padrao)} onClick={() => setRascunho(padrao)}>Ordem original</Button>
+          </>
+        ) : (
         <nav aria-label="Todas as telas" className="flex flex-col gap-4">
-          {GRUPOS.map((g) => (
+          {grupos.map(({ g, lista }, n) => (
             <div key={g}>
-              <p className="mb-2 text-xs font-semibold text-white/65">{g}</p>
+              <div className="mb-2 flex items-center justify-between">
+                <p className="text-xs font-semibold text-white/65">{g}</p>
+                {n === 0 && (
+                  <button type="button" onClick={() => setRascunho(menu)} className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs text-white/70 ring-1 ring-white/10 hover:bg-white/10">
+                    <Move className="size-3.5" /> Organizar
+                  </button>
+                )}
+              </div>
               <div className="grid grid-cols-3 gap-2">
-                {items.filter((i) => i.grupo === g).map((i) => (
+                {lista.map((i) => (
                   <NavLink key={i.to} to={i.to} onClick={() => setMenuAberto(false)}
                     className={({ isActive }) => cx('flex min-h-[74px] flex-col items-center justify-center gap-1.5 rounded-2xl px-1 py-2 text-center text-xs leading-tight ring-1',
                       isActive ? 'bg-cyan-400/20 text-cyan-100 ring-cyan-300' : 'bg-white/5 text-white/90 ring-white/10 active:bg-white/10')}>
@@ -178,6 +216,7 @@ export function StaffLayout() {
             </div>
           ))}
         </nav>
+        )}
       </Sheet>
 
       <ProfileSheet open={perfilAberto} onClose={() => setPerfilAberto(false)} profile={profile}
@@ -192,6 +231,7 @@ function ProfileSheet({ open, onClose, profile, onChanged, ausenteBtn }: {
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [preview, setPreview] = useState<string | null>(null)
+  const [novoNome, setNovoNome] = useState<string | null>(null)   // null = só mostrando
 
   async function escolher(file: File | undefined) {
     if (!file) return
@@ -211,6 +251,13 @@ function ProfileSheet({ open, onClose, profile, onChanged, ausenteBtn }: {
     try { await api.setMyAvatar(null); setPreview(null); await onChanged(); toast.ok('Foto removida') }
     catch (e) { toast.err(e) } finally { setBusy(false) }
   }
+  async function salvarNome() {
+    const nome = (novoNome ?? '').trim().replace(/\s+/g, ' ')
+    if (nome.length < 2) return toast.err(new Error('Informe o nome.'))
+    setBusy(true)
+    try { await api.updateSeller(profile.id, nome, profile.whatsapp ?? ''); await onChanged(); setNovoNome(null); toast.ok('Nome atualizado') }
+    catch (e) { toast.err(e) } finally { setBusy(false) }
+  }
   const url = preview ?? profile.avatar_url
 
   return (
@@ -223,7 +270,19 @@ function ProfileSheet({ open, onClose, profile, onChanged, ausenteBtn }: {
           </span>
         </button>
         <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => escolher(e.target.files?.[0])} />
-        <div className="mt-3 font-display text-lg">{profile.nome}</div>
+        {novoNome === null ? (
+          <div className="mt-3 flex items-center gap-1">
+            <span className="font-display text-lg">{profile.nome}</span>
+            {profile.role === 'admin' && (
+              <button type="button" onClick={() => setNovoNome(profile.nome)} aria-label="Alterar meu nome" title="Alterar meu nome" className="grid size-9 place-items-center rounded-lg text-white/60 hover:bg-white/10"><Pencil className="size-4" /></button>
+            )}
+          </div>
+        ) : (
+          <form className="mb-2 mt-3 flex w-full gap-2" onSubmit={(e) => { e.preventDefault(); salvarNome() }}>
+            <Input autoFocus aria-label="Meu nome" value={novoNome} maxLength={60} onChange={(e) => setNovoNome(e.target.value)} />
+            <Button type="submit" loading={busy}>Salvar</Button>
+          </form>
+        )}
         {profile.email && <div className="text-xs text-white/50">{profile.email}</div>}
 
         <div className="mt-4 flex flex-wrap justify-center gap-2">

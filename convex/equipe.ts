@@ -251,6 +251,17 @@ async function arquivoEmUso(ctx: MutationCtx, id: Id<'_storage'>, exceto: Id<'pr
   return !!(url && s && JSON.stringify(s.conteudo ?? {}).includes(url))
 }
 
+/** Ordem do menu do painel, só da própria pessoa. null volta para a ordem padrão. Não dá acesso a nada: é só a ordem. */
+export const definirMenu = mutation({
+  args: { menu: v.union(v.null(), v.array(v.object({ grupo: v.string(), itens: v.array(v.string()) }))) },
+  handler: async (ctx, a) => {
+    const eu = await exigirEquipe(ctx)
+    const itens = a.menu?.flatMap((g) => g.itens) ?? []
+    if ((a.menu?.length ?? 0) > 12 || itens.length > 80 || new Set(itens).size !== itens.length || [...itens, ...(a.menu ?? []).map((g) => g.grupo)].some((t) => !t || t.length > 40)) throw new ConvexError('Ordem do menu inválida')
+    await ctx.db.patch(eu._id, { menu: a.menu ?? undefined })
+  },
+})
+
 /**
  * Grava (ou remove, com null) a foto de perfil já enviada pela URL de envio. Apaga a anterior.
  * Segurança: só aceita um arquivo enviado há pouco e que não seja usado em nenhum outro lugar — senão alguém poderia

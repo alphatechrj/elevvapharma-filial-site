@@ -92,6 +92,8 @@ export interface Profile {
   ausente?: boolean
   ausente_desde?: string | null
   avatar_url?: string | null
+  /** Ordem do menu do painel escolhida pela pessoa; vazio = padrão */
+  menu?: { grupo: string; itens: string[] }[]
 }
 
 export interface BusinessClosure { dia: string; descricao: string }

@@ -193,6 +193,7 @@ export function createConvexApi(url: string, siteUrl: string): Api {
     async resetSellerPassword(id, password) { await m(fn.equipe.redefinirSenha, { id, password }) },
     async setSellerFlag(userId, vende) { await m(fn.equipe.definirVende, { id: userId, vende }) },
     async setAbsent(userId, ausente) { await m(fn.equipe.definirAusente, { id: userId, ausente }) },
+    async setMyMenu(menu) { await m(fn.equipe.definirMenu, { menu: menu ?? null }) },
     async setMyAvatar(foto) {
       let storageId: string | null = null
       if (foto) storageId = await enviarArquivo(await m<string>(fn.equipe.urlEnvioFoto), foto)

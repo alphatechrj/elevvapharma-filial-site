@@ -72,6 +72,8 @@ export interface Api {
   setAbsent(userId: string, ausente: boolean): Promise<void>
   /** Foto de perfil da própria pessoa (já recortada). null remove. */
   setMyAvatar(foto: Blob | null): Promise<string | null>
+  /** Ordem do menu do painel da própria pessoa. null volta ao padrão. */
+  setMyMenu(menu: Profile['menu'] | null): Promise<void>
   createOrderLink(itens: CartLine[] | null, forma: PayMethod | null, parcelas: number | null): Promise<string>
   listOrderLinks(): Promise<OrderLink[]>
   listStaff(): Promise<Profile[]>
