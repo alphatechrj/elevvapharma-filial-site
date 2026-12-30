@@ -48,6 +48,11 @@ export function brPhone(v: string) {
 }
 /** Celular com 11 dígitos precisa do 9 depois do DDD; fixo tem 10. */
 export const phoneOk = (v: string) => { const d = brPhone(v); return (d.length === 11 && d[2] === '9') || d.length === 10 }
+/**
+ * Celular terminado de digitar (não falta nenhum número): serve para pular sozinho para o próximo campo. Fixo tem 10 números,
+ * igual a um celular pela metade, então não conta; começando com 55 pode ser o +55 antes do DDD, também não.
+ */
+export const celularCompleto = (v: string) => { const d = brPhone(v); return d.length === 11 && d[2] === '9' && !d.startsWith('55') }
 
 export function maskPhone(v: string) {
   const d = brPhone(v)

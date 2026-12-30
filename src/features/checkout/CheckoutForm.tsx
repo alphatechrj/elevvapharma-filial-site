@@ -9,7 +9,7 @@ import { MotoIcon, WhatsAppIcon } from '../../components/BrandIcons'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api } from '../../lib/api'
 import { useCatalog } from '../../lib/store'
-import { brPhone, brl, digits, maskCep, maskPhone, phoneOk, unitPrice, valorLinha } from '../../lib/format'
+import { brPhone, brl, celularCompleto, digits, maskCep, maskPhone, phoneOk, unitPrice, valorLinha } from '../../lib/format'
 import { hasDims } from '../../lib/types'
 import { fetchViaCep } from '../../lib/geo'
 import { orderMessage, waLink } from '../../lib/whatsapp'
@@ -151,10 +151,22 @@ export function CheckoutForm({ lines, mode, link, staff, me, onCreated, cep: cep
   }
   const go = (dir: 1 | -1) => {
     const list = inputs(), i = list.findIndex((el) => el.dataset.ck === focused)
-    const next = list[i + dir]
+    // rua e bairro que o CEP já preencheu não precisam de parada (continuam na tela para conferir e corrigir)
+    const auto = cepAuto.current
+    const doCep = (k?: string) => !!auto && ((k === 'logradouro' && !!auto.logradouro && c.logradouro === auto.logradouro) || (k === 'bairro' && !!auto.bairro && c.bairro === auto.bairro))
+    let j = i + dir
+    while (list[j] && doCep(list[j].dataset.ck)) j += dir
+    const next = list[j]
     if (next) focusKey(next.dataset.ck!)
     else { (document.activeElement as HTMLElement | null)?.blur(); setFocused(null); document.getElementById('ck-entrega')?.scrollIntoView({ block: 'start', behavior: 'smooth' }) }
   }
+  /** Campo de tamanho certo terminou de ser digitado: vai para o próximo, se ele estiver vazio (corrigir um número não tira a pessoa do campo) */
+  const avancar = (de: string, para: string) => {
+    const el = (k: string) => formRef.current?.querySelector<HTMLInputElement>(`[data-ck="${k}"]`)
+    if (document.activeElement === el(de) && el(para)?.value === '') focusKey(para)
+  }
+  // cliente reconhecido pelo telefone: os outros campos somem da tela, inclusive o que estava em edição
+  useEffect(() => { if (usarSalvo) setFocused((k) => (k === 'telefone' ? k : null)) }, [usarSalvo])
   const ck = (key: string) => ({
     'data-ck': key,
     enterKeyHint: 'next' as const,
@@ -454,7 +466,11 @@ export function CheckoutForm({ lines, mode, link, staff, me, onCreated, cep: cep
           hint={brPhone(c.telefone).length >= 10 && !phoneOk(c.telefone)
             ? <span className="text-amber-300">Celular tem 11 números e começa com 9 depois do DDD.</span>
             : 'É por ele que confirmamos seu pedido.'}>
-          <CkInput ok={okOf('telefone')} {...ck('telefone')} type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(11) 99999-9999" value={maskPhone(c.telefone)} onChange={(e) => up('telefone', brPhone(e.target.value))} />
+          <CkInput ok={okOf('telefone')} {...ck('telefone')} type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(11) 99999-9999" value={maskPhone(c.telefone)} onChange={(e) => {
+            const d = brPhone(e.target.value), terminou = celularCompleto(d) && !celularCompleto(c.telefone)
+            up('telefone', d)
+            if (terminou) avancar('telefone', 'nome')
+          }} />
         </Field>
         <AnimatePresence>
           {lookup?.found && (
