@@ -113,7 +113,7 @@ export function PublicLayout() {
             </Link>
           ) : ct.hero_frete_titulo && (
             <button type="button" onClick={() => setFrete(true)} aria-haspopup="dialog" aria-label="Calcular frete"
-              className="btn-ouro flex h-10 min-w-10 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-[11px] text-[13px] font-bold max-[379px]:text-xs min-[380px]:px-3">
+              className="btn-ouro cta-brilho cta-reflexo relative flex h-10 min-w-10 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-[11px] text-[13px] font-bold max-[379px]:text-xs min-[380px]:px-3">
               <Truck className={cx('size-[18px] shrink-0', !buscando && 'max-[349px]:hidden')} aria-hidden="true" />
               <span className={cx('overflow-hidden transition-[max-width,opacity,margin] duration-200 sm:ml-1.5 sm:max-w-32 sm:opacity-100', buscando ? 'ml-0 max-w-0 opacity-0' : 'ml-1.5 max-w-32 opacity-100 max-[349px]:ml-0')}>Calcular frete</span>
             </button>

@@ -105,7 +105,7 @@ export function HomePage() {
         <div className="relative -mt-2">
           <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-cyan-300" aria-hidden="true" />
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar produto" placeholder="O que você procura?"
-            className="h-[50px] w-full rounded-2xl bg-[#150b1e] pl-12 pr-12 text-base outline-none ring-1 ring-cyan-300/40 transition placeholder:text-white/60 focus:ring-2 focus:ring-cyan-400/70" />
+            className="busca-brilho h-[50px] w-full rounded-2xl bg-[#150b1e] pl-12 pr-12 text-base outline-none ring-1 ring-cyan-300/40 transition placeholder:text-white/60 focus:ring-2 focus:ring-cyan-400/70" />
           {q && (
             <button type="button" onClick={() => setQ('')} aria-label="Limpar busca" className="absolute right-1 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-white/70 hover:text-white">
               <X className="size-4" aria-hidden="true" />
@@ -256,7 +256,7 @@ function CardDestaque({ p, posicao, icon, catName, reservations, onDetails }: Ca
   const deitada = proporcao > 1.1
   const largura = deitada ? 'w-1/2 min-[380px]:w-[54%]' : 'w-1/2'
   return (
-    <article className="relative isolate col-span-2 row-span-4 flex h-full flex-col overflow-hidden rounded-3xl bg-[#1d0d2b]/35 ring-1 ring-cyan-300/60">
+    <article className="card-destaque relative isolate col-span-2 row-span-4 flex h-full flex-col overflow-hidden rounded-3xl bg-[#1d0d2b]/35 ring-1 ring-cyan-300/60">
       {/* fundo translúcido: a própria foto desfocada passa por trás do card inteiro, e a borda da foto se dissolve nela (sem emenda) */}
       {p.images?.length > 0 && <div aria-hidden="true" className="absolute inset-0 -z-10 scale-150 opacity-70 blur-[44px] saturate-[1.7]"><ProductVisual product={p} icon={icon} /></div>}
       {p.images?.length > 0 && <div aria-hidden="true" className={cx('absolute left-0 top-0 -z-10', largura)} style={{ aspectRatio: proporcao }}><FotoFundida p={p} icon={icon} brilho /></div>}

@@ -124,12 +124,25 @@ body {
 .loja :where(a, button):focus-visible { outline: 2px solid #f5cd6b; outline-offset: 2px; }
 /* o "x" azul do navegador destoa do visual; a busca tem o próprio botão de limpar */
 .loja input[type=search]::-webkit-search-cancel-button { appearance: none; -webkit-appearance: none; }
-/* loja: véu leve e igual na tela toda; a arte do fundo aparece por trás de tudo e o texto continua legível */
-.veu-catalogo { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: rgba(10,5,16,.3); }
+/* loja: véu quase transparente com um foco de luz violeta em cima e outro dourado embaixo; a arte do fundo aparece viva */
+.veu-catalogo { position: fixed; inset: 0; z-index: -1; pointer-events: none; 
+  background: radial-gradient(90% 45% at 88% 4%, rgba(190,80,255,.26), transparent 70%), radial-gradient(80% 40% at 6% 96%, rgba(255,190,70,.16), transparent 70%), rgba(10,5,16,.1); }
 /* páginas com texto solto sobre a arte (produto, privacidade, checkout): véu mais forte */
-.veu-catalogo.veu-texto { background: rgba(10,5,16,.68); }
+.veu-catalogo.veu-texto { background: radial-gradient(90% 40% at 88% 4%, rgba(190,80,255,.2), transparent 70%), rgba(10,5,16,.6); }
 /* card da vitrine: vidro escuro violeta; brilho leve em cima e a arte do fundo visível por trás */
-.card-vidro { background: linear-gradient(180deg, rgba(74,36,112,.46), rgba(30,14,48,.5)); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 14px 30px -18px rgba(0,0,0,.9); }
+.card-vidro { background: linear-gradient(180deg, rgba(112,48,176,.62), rgba(44,18,74,.72)); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 0 22px -6px rgba(176,84,255,.55), 0 14px 30px -18px rgba(0,0,0,.9); }
+/* vidro polido: contorno que vai do ouro ao violeta e reflexo parado no canto de cima (sem animação, leve no celular) */
+.card-vidro::before, .card-destaque::before { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; padding: 1.5px; pointer-events: none;
+  background: linear-gradient(145deg, #fff0b8, rgba(245,190,80,.75) 22%, rgba(190,100,255,.35) 55%, rgba(214,130,255,.95));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.card-vidro::after, .card-destaque::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(128deg, rgba(255,255,255,.2), rgba(255,255,255,.05) 17%, transparent 17.5%); }
+.card-destaque { box-shadow: 0 0 26px -4px rgba(255,196,80,.5), 0 0 46px -14px rgba(176,84,255,.8); }
+/* preços da loja: ouro polido, com a linha de luz no meio */
+.loja .text-gold { background-image: linear-gradient(180deg, #fffbe9, #ffe08a 38%, #f7b733 54%, #ffd76a 72%, #ffeeb5); }
+/* busca: vidro com luz em cima e halo leve */
+.busca-brilho { background: linear-gradient(180deg, rgba(92,44,140,.92), rgba(30,12,50,.94)); box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 0 0 1px rgba(245,205,107,.75), 0 0 20px -5px rgba(255,200,90,.55); }
+.busca-brilho:focus { box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 0 0 2px #f5cd6b, 0 0 24px -4px rgba(255,200,90,.8); }
 /* topo da loja */
 .topo-faixa { transition: background .25s, box-shadow .25s; padding-inline: 16px; }
 .topo-faixa::after { content: ""; position: absolute; inset: auto 0 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(233,185,73,.75) 30%, rgba(155,48,255,.75) 75%, transparent); opacity: .55; transition: opacity .25s; }
