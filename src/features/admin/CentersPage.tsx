@@ -1,4 +1,4 @@
-import { CheckCircle2, MapPin, Pencil, Plus, Power, Star } from 'lucide-react'
+import { CheckCircle2, LocateFixed, MapPin, Pencil, Plus, Power, Star } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api } from '../../lib/api'
 import { useCatalog } from '../../lib/store'
@@ -17,6 +17,7 @@ export function CentersPage() {
   const [edit, setEdit] = useState<Partial<ShippingCenter> | null>(null)
   const [cepOriginal, setCepOriginal] = useState('')
   const [busy, setBusy] = useState(false)
+  const [localizando, setLocalizando] = useState<string | null>(null)
 
   const refresh = () => api.listCenters().then(setList).catch((e) => { toast.err(e); setList([]) })
   useEffect(() => { refresh(); api.getSettings().then(setSettings).catch(toast.err) }, [])
@@ -26,6 +27,17 @@ export function CentersPage() {
   async function setPadrao(id: string) {
     try { await api.saveSettings({ centro_padrao_id: id || null }); setSettings({ ...settings!, centro_padrao_id: id || null }); reload(); toast.ok('Centro padrão salvo') }
     catch (e) { toast.err(e) }
+  }
+
+  /** Joga fora o ponto guardado e localiza de novo pelo CEP. Salvar o centro com o mesmo CEP mantém o ponto antigo, mesmo errado. */
+  async function recalcularPonto(c: ShippingCenter) {
+    setLocalizando(c.id)
+    try {
+      const r = await api.saveCenter({ ...c }, true)
+      if (r.aviso) toast.err(r.aviso)
+      else toast.ok(`Ponto de ${c.nome} recalculado pelo CEP ${maskCep(c.cep)}`)
+      await refresh()
+    } catch (e) { toast.err(e) } finally { setLocalizando(null) }
   }
 
   async function onCep(v: string) {
@@ -95,8 +107,10 @@ export function CentersPage() {
                 {c.lat != null ? <><CheckCircle2 className="size-4 text-emerald-300" /> Coordenadas ok ({Number(c.lat).toFixed(4)}, {Number(c.lng).toFixed(4)}){c.geocode_fonte ? ` · ${c.geocode_fonte}` : ''}</>
                   : <span className="text-rose-300">Sem coordenadas: o motoboy não é avaliado para este centro</span>}
               </p>
+              {c.lat != null && <a href={`https://www.google.com/maps?q=${c.lat},${c.lng}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center text-xs text-cyan-300 underline underline-offset-4">Conferir o ponto no mapa</a>}
             </div>
-            <div className="mt-3 flex gap-2">
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button size="sm" variant="soft" loading={localizando === c.id} disabled={!!localizando} onClick={() => recalcularPonto(c)}><LocateFixed className="size-4" /> Recalcular ponto pelo CEP</Button>
               <Button size="sm" variant="soft" onClick={() => { setEdit(c); setCepOriginal(c.cep) }}><Pencil className="size-4" /> Editar</Button>
               <Button size="sm" variant="ghost" onClick={async () => {
                 try { await api.saveCenter({ ...c, ativo: !c.ativo }, false); toast.ok(c.ativo ? 'Centro desativado' : 'Centro ativado'); refresh() } catch (e) { toast.err(e) }
@@ -129,7 +143,7 @@ export function CentersPage() {
               <span>Oferecer Jadlog no Novo pedido do painel<span className="block text-[11px] text-white/40">O site do cliente continua só com Sedex e motoboy.</span></span>
             </label>
             <Button className="col-span-6" loading={busy} onClick={save}>Salvar centro</Button>
-            <p className="col-span-6 text-[11px] text-white/40">Ao salvar com CEP novo, as coordenadas são calculadas automaticamente.</p>
+            <p className="col-span-6 text-[11px] text-white/40">Ao salvar com CEP novo, as coordenadas são calculadas automaticamente. Com o mesmo CEP, use “Recalcular ponto pelo CEP” na lista.</p>
           </div>
         )}
       </Sheet>
