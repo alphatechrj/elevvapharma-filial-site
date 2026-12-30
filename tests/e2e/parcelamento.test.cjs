@@ -41,6 +41,7 @@ const { chromium } = require('playwright'); const B=E2E_BASE; const R=[]; const 
  await p.evaluate((id)=>localStorage.setItem('nexus-cart', JSON.stringify({ state: { lines: [{ product_id: id, qtd: 1 }] }, version: 0 })), id)
  await p.goto(B+'/checkout'); await p.waitForSelector('text=Formas de pagamento')
  await p.waitForSelector('text=Pix à vista')
+ ok('P15 checkout: o Pix usa o símbolo do Pix, não um QR Code', await p.getByRole('radio',{name:/Pix à vista/}).locator('svg[data-icone="pix"]').count()===1 && await p.locator('main svg[class*="qr-code"]').count()===0)
  ok('P06 checkout: sem o aviso de valores simulados', await p.locator('text=Valores simulados. O parcelamento é confirmado no momento do pagamento.').count()===0)
  await p.getByRole('button',{name:/Cartão de crédito/}).click()
  const opcoes = await p.getByRole('radiogroup',{name:'Parcelas no cartão'}).innerText()

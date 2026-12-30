@@ -1,6 +1,7 @@
-import { ChevronDown, CreditCard, Loader2, QrCode } from 'lucide-react'
+import { ChevronDown, CreditCard, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { brl } from '../../lib/format'
+import { PixIcon } from '../../components/BrandIcons'
 import { Field, Select, cx } from '../../components/ui'
 import type { PayMethod } from '../../lib/types'
 import type { Simulacao } from '../../../convex/lib/parcelamento'
@@ -54,7 +55,7 @@ export function FormasPagamento({ sim, forma, parcelas, setForma, setParcelas, f
         className={cx('flex items-center gap-3 rounded-2xl p-4 text-left ring-1 transition disabled:opacity-30',
           forma === 'pix' ? 'bg-cyan-400/15 ring-cyan-300 glow-ring' : 'bg-white/5 ring-white/10 hover:ring-white/25')}>
         {radio(forma === 'pix')}
-        <QrCode className="size-6 shrink-0" />
+        <PixIcon className="size-6 shrink-0" />
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium">Pix à vista</span>
           <span className="block text-[11px] text-emerald-300">Melhor preço</span>

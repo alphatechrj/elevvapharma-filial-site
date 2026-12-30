@@ -1,12 +1,12 @@
 import { Link, useParams } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
-import { Check, ChevronDown, Clock, Copy, CreditCard, Lock, Package, QrCode, ShieldCheck, ShoppingBag, Timer } from 'lucide-react'
+import { Check, ChevronDown, Clock, Copy, CreditCard, Lock, Package, ShieldCheck, ShoppingBag, Timer } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api } from '../../lib/api'
 import { useCatalog } from '../../lib/store'
 import { brl, whenSP } from '../../lib/format'
 import { cx, toast } from '../../components/ui'
-import { MotoIcon, WhatsAppIcon } from '../../components/BrandIcons'
+import { MotoIcon, WhatsAppIcon, PixIcon } from '../../components/BrandIcons'
 import type { BusinessStatus } from '../../lib/types'
 import { LAST_ORDER_KEY } from './CheckoutPage'
 import { TotalDoResumo, totalComEntrega } from './TotalDoResumo'
@@ -138,7 +138,7 @@ export function SuccessPage() {
             )}
             {horario && <span className="mt-1.5 flex items-center gap-1.5 text-xs text-white/45"><Clock className="size-3.5" /> Atendimento {horario}</span>}
           </Step>
-          <Step estado="depois" icon={o?.forma === 'credito' ? <CreditCard className="size-4" /> : <QrCode className="size-4" />} titulo="Pagamento"
+          <Step estado="depois" icon={o?.forma === 'credito' ? <CreditCard className="size-4" /> : <PixIcon className="size-4" />} titulo="Pagamento"
             quando={o ? (o.forma === 'pix' ? 'Pix' : `Crédito${o.parcelas > 1 ? ` em ${o.parcelas}x` : ''}`) : undefined}>
             Você só paga depois de falar com a gente. <b className="text-white">Nada foi cobrado no site.</b>
           </Step>
@@ -191,7 +191,7 @@ export function SuccessPage() {
                   </span>} />
                 <Row k="Pagamento" v={
                   <span className="flex items-center gap-1.5">
-                    {o.forma === 'pix' ? <><QrCode className="size-4" /> Pix</> : <><CreditCard className="size-4" /> Crédito{o.parcelas > 1 ? ` em ${o.parcelas}x` : ''}</>}
+                    {o.forma === 'pix' ? <><PixIcon className="size-4" /> Pix</> : <><CreditCard className="size-4" /> Crédito{o.parcelas > 1 ? ` em ${o.parcelas}x` : ''}</>}
                   </span>} />
               </div>
               <TotalDoResumo o={o} />
