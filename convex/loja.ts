@@ -10,6 +10,7 @@ import { agora, ehAdmin, perfilLogado } from './lib/acesso'
 import { avisar, config, CONFIG_PADRAO, dentroDoLimite, expediente, moverEstoque } from './lib/base'
 import { saida } from './lib/doc'
 import {
+  cepMascarado,
   abertoEm, brl, brPhone, chaveCarrinho, digitos, estaAberto, opcoesOferta, precoDaLinha, primeiroNome, proximaAbertura, somarMinutosUteis,
   STATUS_ABERTOS,
 } from './lib/regras'
@@ -228,8 +229,19 @@ function freteDaCotacao(q: Doc<'shipping_quotes'> | null, cep: string, itens: { 
   return { ...pend(r?.motivo || 'Frete a definir'), km }
 }
 
-/** Regras da função create_order da v1. Usada pelo site (via HTTP) e pelo painel (convex/pedidos.ts). */
-export async function criarPedidoInterno(ctx: MutationCtx, p: PedidoEntrada, ip: string | null) {
+/** O que o checkout recebe depois de enviar o pedido. */
+const respostaDoPedido = (o: Doc<'orders'>, equipe: boolean) => ({
+  id: o._id as string, codigo: o.codigo, total: o.total, subtotal: o.subtotal, seller_id: o.seller_id ?? null, forma_pagamento: o.forma_pagamento, parcelas: o.parcelas,
+  reservado_ate: o.reservado_ate!, entrega: o.entrega, frete_pendente: o.frete_pendente, frete_valor: o.frete_sedex_valor ?? null, frete_prazo_dias: o.frete_sedex_prazo_dias ?? null,
+  // visitante só recebe o primeiro nome (o telefone pode ser de outra pessoa: nunca devolver o nome completo do cadastro)
+  status: o.status, cliente: { nome: equipe ? o.cliente_nome : primeiroNome(o.cliente_nome) },
+})
+
+/**
+ * Regras da função create_order da v1. Usada pelo site (via HTTP) e pelo painel (convex/pedidos.ts).
+ * `chave`: gerada no navegador; o mesmo envio repetido (queda de rede, toque em dobro) leva a mesma chave.
+ */
+export async function criarPedidoInterno(ctx: MutationCtx, p: PedidoEntrada, ip: string | null, chave?: string) {
   const eu = await perfilLogado(ctx)
   let itens = p.items
   let canal: 'site' | 'vendedor' | 'link' = 'site'
@@ -241,6 +253,14 @@ export async function criarPedidoInterno(ctx: MutationCtx, p: PedidoEntrada, ip:
   const tel = brPhone(p.cliente.telefone)
 
   if (tel.length < 10 || tel.length > 13) throw new ConvexError('Telefone inválido')
+
+  // reenvio do mesmo pedido: devolve o que já foi criado, antes de conferir estoque, limites e link (que o 1º envio já consumiu)
+  if (chave !== undefined) {
+    if (!/^[\w-]{20,64}$/.test(chave)) throw new ConvexError('Pedido inválido. Recarregue a página e tente de novo.')
+    const repetido = (await ctx.db.query('orders').withIndex('por_chave_envio', (q) => q.eq('chave_envio', chave)).collect())
+      .find((o) => o.cliente_telefone === tel && o.status !== 'cancelado' && o.status !== 'reserva_expirada')
+    if (repetido) return respostaDoPedido(repetido, !!eu)
+  }
 
   if (p.canal === 'vendedor' && eu) {
     canal = 'vendedor'; status = 'aguardando_pagamento'
@@ -317,7 +337,7 @@ export async function criarPedidoInterno(ctx: MutationCtx, p: PedidoEntrada, ip:
     envio_centro_id: centro?._id ?? null, envio_centro_nome: centro?.nome ?? null, frete_pendente: fr.pendente, frete_pendente_motivo: fr.motivo,
     responsavel_id: resp, atribuicao_motivo: resp ? 'vendedor_do_pedido' : null, atribuido_em: resp ? agora() : null,
     reservado_ate: new Date(somarMinutosUteis(exp, ms, s.reserva_horas * 60)).toISOString(),
-    observacao: corta(p.observacao, 1000), created_at: agora(), updated_at: agora(),
+    observacao: corta(p.observacao, 1000), chave_envio: chave ?? null, created_at: agora(), updated_at: agora(),
   })
 
   // itens: confere estoque, aplica o preço do banco (nunca o da tela) e reserva
@@ -345,7 +365,7 @@ export async function criarPedidoInterno(ctx: MutationCtx, p: PedidoEntrada, ip:
   await ctx.db.patch(orderId, { subtotal: sub, total })
   await ctx.db.insert('order_status_history', { order_id: orderId, de: null, para: status, user_id: eu?._id ?? null, nota: canal, created_at: agora() })
   if (fr.pendente) {
-    await ctx.db.insert('shipping_errors', { etapa: 'pedido', cep: digitos(cliente.cep), centro_id: null, provedor: null,
+    await ctx.db.insert('shipping_errors', { etapa: 'pedido', cep: cepMascarado(cliente.cep), centro_id: null, provedor: null,
       mensagem: 'Pedido com frete a definir: ' + fr.motivo, detalhe: { codigo, cotacao_id: cot?._id ?? null }, order_id: orderId, created_at: agora() })
   }
   if (link) await ctx.db.patch(link._id, { usado_em: agora(), order_id: orderId })
@@ -364,18 +384,12 @@ export async function criarPedidoInterno(ctx: MutationCtx, p: PedidoEntrada, ip:
       url: `/painel/pedidos?id=${orderId}`, payload: { order_id: orderId }, enviar_apos: apos })
   }
 
-  const o = (await ctx.db.get(orderId))!
-  return {
-    id: orderId as string, codigo, total, subtotal: sub, seller_id: o.seller_id ?? null, forma_pagamento: forma, parcelas,
-    reservado_ate: o.reservado_ate!, entrega: fr.entrega, frete_pendente: fr.pendente, frete_valor: fr.valor, frete_prazo_dias: fr.prazo,
-    // visitante só recebe o primeiro nome (o telefone pode ser de outra pessoa: nunca devolver o nome completo do cadastro)
-    status, cliente: { nome: eu ? cliente.nome : primeiroNome(cliente.nome) },
-  }
+  return respostaDoPedido((await ctx.db.get(orderId))!, !!eu)
 }
 
 export const criarPedido = internalMutation({
-  args: { pedido: vPedidoEntrada, ip: v.string() },
-  handler: (ctx, a) => criarPedidoInterno(ctx, a.pedido, a.ip),
+  args: { pedido: vPedidoEntrada, ip: v.string(), chave_envio: v.optional(v.string()) },
+  handler: (ctx, a) => criarPedidoInterno(ctx, a.pedido, a.ip, a.chave_envio),
 })
 
 /** Limite anti-abuso usado pelas rotas HTTP (ex.: 40 cotações de frete a cada 10 min por IP). */

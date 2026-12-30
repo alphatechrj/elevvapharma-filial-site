@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { CheckCircle2, Heart } from 'lucide-react'
 import { api } from '../../lib/api'
+import { prepararTurnstile } from '../../lib/turnstile'
 import { brPhone, maskPhone, phoneOk } from '../../lib/format'
 import { AvisoPrivacidade, Button, Input } from '../../components/ui'
 import { usePagina } from '../../lib/usePagina'
@@ -33,6 +34,7 @@ function Selo() {
 
 /** Página pública da "lista misteriosa": só nome e telefone, sem nada da loja. */
 export function SorteioPage() {
+  useEffect(() => prepararTurnstile(), [])   // o envio não espera o script do Turnstile baixar
   usePagina('Lista misteriosa | Elevva Pharma Rio')
   const [nome, setNome] = useState('')
   const [tel, setTel] = useState('')

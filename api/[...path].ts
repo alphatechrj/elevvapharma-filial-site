@@ -4,6 +4,8 @@
  * acrescentando o IP real de quem acessa e o segredo compartilhado (PROXY_SECRET).
  */
 import { chaveDeIp } from '../worker/ip'
+import { ROTAS_TURNSTILE } from '../worker/rotasTurnstile'
+import { conferirTurnstile } from '../worker/turnstile'
 
 export const config = { runtime: 'edge' }
 
@@ -46,6 +48,11 @@ export default async function handler(req: Request): Promise<Response> {
   url.searchParams.delete('__caminho')
   const path = caminhoQ ?? (url.pathname.startsWith('/api') ? url.pathname.slice('/api'.length) : url.pathname)
   if (!ROTAS_PUBLICAS.has(path)) return new Response('Não encontrado', { status: 404 })
+  // proteção contra robôs: só vale depois que a chave TURNSTILE_SECRET desta loja for cadastrada na Vercel
+  if (ROTAS_TURNSTILE.has(path)) {
+    const t = await conferirTurnstile(req.headers.get('x-turnstile'), process.env.TURNSTILE_SECRET, rawIp.trim())
+    if (!t.ok) return new Response(JSON.stringify({ error: t.erro }), { status: 403, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
+  }
   const destino = convexSite.replace(/\/$/, '') + path + url.search
   const r = await fetch(destino, { method: 'POST', headers, body: corpo })
   const saida = new Headers({

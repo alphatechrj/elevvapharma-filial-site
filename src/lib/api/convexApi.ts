@@ -11,6 +11,8 @@ import { api as fn } from '../../../convex/_generated/api'
 import type { Api } from './types'
 import type { Category, Product, Profile, Settings } from '../types'
 import { prepareImage } from '../image'
+import { tokenTurnstile } from '../turnstile'
+import { ROTAS_TURNSTILE } from '../../../worker/rotasTurnstile'
 import { TOTAL_PADRAO, type RifinhaApi } from './rifinha'
 import type { SorteioApi } from './sorteio'
 import type { ArrematesApi } from './arremates'
@@ -89,9 +91,11 @@ export function createConvexApi(url: string, siteUrl: string): Api {
   async function http<T>(path: string, body: unknown): Promise<{ status: number; data: T }> {
     await pronto
     const token = await tokenValido()
+    // envios públicos que robôs poderiam abusar levam o token do Turnstile (api/[...path].ts confere)
+    const humano = ROTAS_TURNSTILE.has(path) ? await tokenTurnstile(path.slice(1).replace(/\//g, '_')) : null
     const r = await fetch(siteUrl.replace(/\/$/, '') + path, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(humano ? { 'x-turnstile': humano } : {}) },
       body: JSON.stringify(body),
     })
     return { status: r.status, data: (await r.json().catch(() => ({}))) as T }
@@ -127,9 +131,9 @@ export function createConvexApi(url: string, siteUrl: string): Api {
       const r = await http<any>('/loja/cliente', { telefone })
       return r.status === 200 ? r.data : { found: false }
     },
-    async createOrder(input) {
+    async createOrder({ chave_envio, ...input }) {
       if (input.canal === 'vendedor') return m(fn.loja.criarPedidoEquipe, { pedido: input })
-      const r = await http<any>('/loja/pedido', { pedido: input })
+      const r = await http<any>('/loja/pedido', { pedido: input, chave_envio })
       if (r.status !== 200) throw new Error(friendly(r.data?.error ?? 'Não foi possível enviar o pedido. Tente de novo.'))
       return r.data
     },
@@ -246,7 +250,9 @@ export function createConvexApi(url: string, siteUrl: string): Api {
       const id = await m<string>(fn.admin.salvarCentro, { centro: c })
       if (!recalcular) return { id }
       const r = await a<any>(fn.frete.coordenadasCentro, { centroId: id })
-      return r.ok ? { id } : { id, aviso: r.mensagem }
+      if (!r.ok) return { id, aviso: r.mensagem }
+      // os mapas não acharam a rua: ficou o centro da cidade, que pode estar a quilômetros do endereço
+      return r.fonte === 'osm-cidade' || r.fonte === 'brasilapi' ? { id, aviso: 'O mapa só achou o centro da cidade, não a rua. Recalcule de novo em alguns minutos ou informe latitude e longitude.' } : { id }
     },
     async deleteCenter(id) { await m(fn.admin.excluirCentro, { id }) },
     async listShippingErrors() { return q(fn.admin.errosFrete) },

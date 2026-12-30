@@ -1,7 +1,7 @@
 /**
  * Rotas HTTP públicas do site. Existem porque só aqui o servidor enxerga o IP de quem acessa, usado no limite
  * anti-abuso (mesmos limites da v1). Se a pessoa da equipe estiver logada, o site manda o token e o limite não vale.
- *   POST /loja/pedido   { pedido }          → cria o pedido
+ *   POST /loja/pedido   { pedido, chave_envio } → cria o pedido (a mesma chave devolve o pedido já criado)
  *   POST /loja/cliente  { telefone }        → cliente recorrente (endereço mascarado)
  *   POST /loja/frete    { cep, items }      → cotação (motoboy / Sedex / a combinar)
  */
@@ -52,6 +52,8 @@ export function mensagem(e: unknown) {
   const dado = (e as { data?: unknown })?.data
   if (typeof dado === 'string' && dado.trim()) return dado
   const m = String((e as Error)?.message ?? e)
+  // dados fora do formato esperado: a mensagem do Convex traz nomes de campos internos, em inglês
+  if (/ArgumentValidationError|Validator:/.test(m)) return 'Pedido inválido. Recarregue a página e tente de novo.'
   const limpo = m.replace(/^\[CONVEX [^\]]*\]\s*/, '').replace(/^\[Request ID: [^\]]*\]\s*/, '')
     .replace(/^(Uncaught )?Error:\s*/, '').split('\n')[0].replace(/\s+at .*$/, '')
   return limpo.trim() || 'Não foi possível concluir. Tente de novo.'
@@ -74,7 +76,8 @@ function rota(path: string, fn: (req: Request, corpo: any, ctx: Parameters<Param
 }
 
 rota('/loja/pedido', async (_req, corpo, ctx, ip) => {
-  const r = await ctx.runMutation(internal.loja.criarPedido, { pedido: corpo.pedido, ip: ip })
+  const chave_envio = typeof corpo.chave_envio === 'string' ? corpo.chave_envio : undefined
+  const r = await ctx.runMutation(internal.loja.criarPedido, { pedido: corpo.pedido, ip: ip, chave_envio })
   return json(r)
 })
 

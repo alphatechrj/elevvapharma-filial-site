@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronDown, Medal, Package, X } from 'lucide-react'
 import { api } from '../../lib/api'
+import { prepararTurnstile } from '../../lib/turnstile'
 import { brl, brPhone, maskPhone, phoneOk, waPhone } from '../../lib/format'
 import { AvisoPrivacidade, Button, Input, cx } from '../../components/ui'
 import { usePagina } from '../../lib/usePagina'
@@ -51,6 +52,7 @@ function mensagemErro(r: { erro: string; ocupados?: number[]; restantes?: number
 
 /** Página pública da Rifinha: escolha os números, informe nome e telefone. Número reservado some para os outros. */
 export function RifinhaPage() {
+  useEffect(() => prepararTurnstile(), [])   // o envio não espera o script do Turnstile baixar
   usePagina('Rifinha | Elevva Pharma Rio')
   const [ocupados, setOcupados] = useState<number[]>([])
   const [carregou, setCarregou] = useState(false)       // só vira true quando os números chegaram de verdade

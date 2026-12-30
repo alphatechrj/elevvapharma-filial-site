@@ -114,7 +114,8 @@ export default defineSchema({
     etiqueta_id: texto, etiqueta_status: texto, etiqueta_servico: texto, etiqueta_valor: numero,
     etiqueta_gerada_em: data, etiqueta_gerada_por: nulo(v.id('profiles')), etiqueta_erro: texto,
     observacao: texto, created_at: v.string(), updated_at: v.string(), legado_id: legado,
-  }).index('por_codigo', ['codigo']).index('por_status', ['status']).index('por_criacao', ['created_at'])
+    chave_envio: texto,   // igual em todo reenvio do mesmo pedido (src/lib/chaveEnvio.ts)
+  }).index('por_codigo', ['codigo']).index('por_chave_envio', ['chave_envio']).index('por_status', ['status']).index('por_criacao', ['created_at'])
     .index('por_pago_em', ['pago_em']).index('por_telefone', ['cliente_telefone']).index('por_legado', ['legado_id'])
     .index('por_atualizacao', ['updated_at']).index('por_centro', ['envio_centro_id']),
   order_items: defineTable({

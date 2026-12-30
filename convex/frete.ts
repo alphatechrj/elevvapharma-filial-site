@@ -16,7 +16,7 @@ import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import { agora, ehAdmin, perfilLogado } from './lib/acesso'
 import { config } from './lib/base'
-import { digitos, haversineKm } from './lib/regras'
+import { cepMascarado, digitos, haversineKm } from './lib/regras'
 import { estimarMotoboy, type ValorMotoboy } from './lib/motoboy'
 import { cotarUber, foraDaAreaUber, uberLigado } from './uberDirect'
 
@@ -124,7 +124,7 @@ export const registrarErro = internalMutation({
   args: { etapa: v.string(), mensagem: v.string(), cep: v.optional(v.string()), centro_id: v.optional(v.string()), provedor: v.optional(v.string()), detalhe: v.optional(v.any()) },
   handler: async (ctx, a) => {
     await ctx.db.insert('shipping_errors', {
-      etapa: a.etapa, mensagem: a.mensagem.slice(0, 500), cep: a.cep ?? null,
+      etapa: a.etapa, mensagem: a.mensagem.slice(0, 500), cep: cepMascarado(a.cep),
       centro_id: a.centro_id ? ctx.db.normalizeId('shipping_centers', a.centro_id) : null,
       provedor: a.provedor ?? null, detalhe: a.detalhe ?? null, order_id: null, created_at: agora(),
     })

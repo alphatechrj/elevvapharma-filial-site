@@ -130,6 +130,8 @@ export interface OrderInput {
   link_token?: string | null
   canal?: Channel
   observacao?: string | null
+  /** Igual em todo reenvio do mesmo pedido: o servidor devolve o pedido já criado em vez de criar outro (ver `chaveEnvio`) */
+  chave_envio?: string
 }
 
 export interface CreatedOrder {

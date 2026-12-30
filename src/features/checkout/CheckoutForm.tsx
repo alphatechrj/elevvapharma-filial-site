@@ -8,6 +8,8 @@ import { AlertCircle, Check, ChevronRight, CreditCard, Loader2, MapPin, Package,
 import { MotoIcon, WhatsAppIcon } from '../../components/BrandIcons'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api } from '../../lib/api'
+import { chaveEnvio, envioConcluido } from '../../lib/chaveEnvio'
+import { prepararTurnstile } from '../../lib/turnstile'
 import { useCatalog } from '../../lib/store'
 import { brPhone, brl, celularCompleto, digits, maskCep, maskPhone, phoneOk, unitPrice, valorLinha } from '../../lib/format'
 import { hasDims } from '../../lib/types'
@@ -77,6 +79,7 @@ export interface AdmDados {
 }
 
 export function CheckoutForm({ lines, mode, link, staff, me, onCreated, cep: cepFora, onCepChange, produtos, adm }: Props) {
+  useEffect(() => prepararTurnstile(), [])   // o envio não espera o script do Turnstile baixar
   const { products, settings } = useCatalog()
   const [c, setC] = useState<CustomerData>({ ...EMPTY, cep: digits(cepFora ?? '') })
   // CEP alterado no topo da página → atualiza o formulário
@@ -382,19 +385,24 @@ export function CheckoutForm({ lines, mode, link, staff, me, onCreated, cep: cep
     setSubmitErr(null)
     setSending(true)
     try {
-      const order = await api.createOrder({
+      const pedido = {
         items: rows.map((r) => ({ product_id: r.product_id, qtd: r.qtd })),
         cliente: { ...c, telefone: brPhone(c.telefone), cep: digits(c.cep) },
         usar_endereco_salvo: usarSalvo,
         forma_pagamento: forma,
         parcelas: forma === 'pix' ? 1 : parcelas,
         seller_id: mode === 'link' ? link!.seller_id! : mode === 'caixa' && sellerId ? sellerId : null,
-        frete_cotacao_id: ship?.quote_id ?? null,
         frete_opcao: mode === 'caixa' ? opcao || 'a_combinar' : null,
         link_token: link?.token ?? null,
-        canal: mode === 'caixa' ? 'vendedor' : mode,
+        canal: mode === 'caixa' ? 'vendedor' as const : mode,
         observacao: obs || null,
-      })
+      }
+      // a cotação de frete fica fora da chave: ela muda a cada volta ao checkout, mesmo sendo o mesmo pedido
+      const order = await api.createOrder({ ...pedido, frete_cotacao_id: ship?.quote_id ?? null, chave_envio: chaveEnvio(
+        { telefone: pedido.cliente.telefone, itens: pedido.items, forma: pedido.forma_pagamento, parcelas: pedido.parcelas, vendedor: pedido.seller_id,
+          frete: pedido.frete_opcao, link: pedido.link_token, canal: pedido.canal },
+        { endereco: JSON.stringify(pedido.cliente), enderecoSalvo: usarSalvo, clienteNovo: !!lookup && !lookup.found, observacao: obs.trim() }) })
+      envioConcluido()
       // o servidor decide a entrega final (cotação vencida/diferente vira "a combinar")
       const entrega = order.entrega ?? (ship?.modalidade === 'invalido' ? 'a_combinar' : ship?.modalidade ?? 'a_combinar')
       // painel: o servidor não aplicou o frete escolhido (ex.: cotação vencida) → avisa quem lançou

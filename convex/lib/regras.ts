@@ -154,3 +154,6 @@ export const semAcento = (t: unknown) => String(t ?? '').normalize('NFD').replac
 export const telefoneValido = (t: unknown) => { const d = brPhone(t); return d.length >= 10 && d.length <= 13 }
 /** AAAA-MM-DD → DD/MM/AAAA */
 export const dataBR = (dia: string) => dia.split('-').reverse().join('/')
+
+/** CEP para registro de erro: só os 5 primeiros números (região), o resto escondido. Ex.: 26380000 → 26380-*** (LGPD). */
+export const cepMascarado = (cep?: string | null) => (cep ? `${String(cep).replace(/\D/g, '').slice(0, 5)}-***` : null)

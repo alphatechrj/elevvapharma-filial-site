@@ -7,7 +7,7 @@ import type { Doc } from './_generated/dataModel'
 import { internalAction, internalMutation } from './_generated/server'
 import { agora } from './lib/acesso'
 import { avisar, config, dentroDoLimite, devolverEstoque, expediente } from './lib/base'
-import { brl, diaSP, horaSP, minutosUteisEntre, primeiroNome, STATUS_ABERTOS } from './lib/regras'
+import { brl, cepMascarado, diaSP, horaSP, minutosUteisEntre, primeiroNome, STATUS_ABERTOS } from './lib/regras'
 import { linhasVenda } from './lib/vendas'
 
 /** O que precisa ser feito com um pedido neste momento (idempotente: recalculado dentro da transação do pedido). */
@@ -135,6 +135,8 @@ export const limpeza = internalMutation({
       if (n.enviado_em || n.erro) await ctx.db.delete(n._id)
     }
     for (const e of await ctx.db.query('shipping_errors').withIndex('por_criacao', (x) => x.lt('created_at', dias(90))).collect()) await ctx.db.delete(e._id)
+    // registros antigos guardavam o CEP inteiro do cliente: esconde o final (depois da 1ª passada não sobra nenhum)
+    for (const e of await ctx.db.query('shipping_errors').take(2000)) if (e.cep && /^\d{8}$/.test(e.cep)) await ctx.db.patch(e._id, { cep: cepMascarado(e.cep) })
     const limite = Math.floor(ms / 1000) - 2 * 86400
     for (const r of await ctx.db.query('rate_limits').withIndex('por_janela', (x) => x.lt('janela', limite)).take(1000)) await ctx.db.delete(r._id)
   },

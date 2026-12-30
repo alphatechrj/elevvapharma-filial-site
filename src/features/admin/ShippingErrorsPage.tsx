@@ -37,7 +37,7 @@ export function ShippingErrorsPage() {
               </div>
               <p className="mt-1">{e.mensagem}</p>
               <p className="mt-1 text-xs text-white/50">
-                {e.cep ? `CEP ${maskCep(e.cep)}` : ''}{e.provedor ? ` · ${e.provedor}` : ''}
+                {e.cep ? `CEP ${e.cep.includes('*') ? e.cep : maskCep(e.cep)}` : ''}{e.provedor ? ` · ${e.provedor}` : ''}
                 {e.order_id && <> · <Link className="text-cyan-300 underline" to={`/painel/pedidos?id=${e.order_id}`}>ver pedido</Link></>}
               </p>
             </Card>
