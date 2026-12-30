@@ -9,7 +9,7 @@ const cartao = `<div class="${bloco} aspect-[173/304]"></div>`
 export const VITRINE = '<div class="relative -mt-2 h-[50px] rounded-2xl busca-brilho"></div>'
   + '<div class="-mx-4 mb-4 mt-2 flex h-[45px] items-center gap-6 overflow-hidden border-b border-white/10 px-4 sm:mx-0 sm:mb-5 sm:px-0">'
   + [43, 100, 86, 88, 61].map((w) => `<div class="h-3 shrink-0 rounded-full bg-white/10" style="width:${w}px"></div>`).join('') + '</div>'
-  + '<div class="grid animate-pulse grid-cols-2 gap-3 max-md:pt-[15%] sm:gap-5 md:grid-cols-3 md:pt-10 lg:grid-cols-4">'
+  + '<div class="grid grid-cols-2 gap-3 max-md:pt-[15%] sm:gap-5 md:grid-cols-3 md:pt-10 lg:grid-cols-4">'
   + `<div class="${bloco} col-span-2 max-md:mb-[7.5%] max-md:aspect-[358/214]"></div>` + cartao.repeat(8) + '</div>'
 
 const icone = (tam, d) => `<svg width="${tam}" height="${tam}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`

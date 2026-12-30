@@ -106,6 +106,14 @@
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
     },
     {
+      "source": "/(fundo-loja|fundo-loja-wide|elevva-256|elevva-512|medalha-1|medalha-2|medalha-3).webp",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=2592000" }]
+    },
+    {
+      "source": "/recortes/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=2592000" }]
+    },
+    {
       "source": "/sw.js",
       "headers": [
         {

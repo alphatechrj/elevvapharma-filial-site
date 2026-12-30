@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware'
 import { useEffect, useState, useCallback } from 'react'
 import { api } from './api'
 import { salvarConteudo } from './conteudoSalvo'
+import { abreNaVitrine, guardarVitrine, vitrineSalva } from './vitrineSalva'
 import type { CartLine, Category, Product, Profile, Reservation, Settings } from './types'
 
 // ---------- carrinho ----------
@@ -42,7 +43,7 @@ export const useCart = create<CartState>()(
 // ---------- catálogo ----------
 interface CatalogState {
   loaded: boolean
-  /** false enquanto a tela usa a cópia rápida (até 1 min de idade); true depois da leitura direta do Convex */
+  /** false enquanto a tela usa a vitrine guardada no aparelho ou a cópia rápida (até 1 min de idade); true depois da leitura direta do Convex */
   confirmado: boolean
   settings: Settings | null
   categories: Category[]
@@ -52,13 +53,16 @@ interface CatalogState {
   load: () => Promise<void>
 }
 let pediuRapido = false
+// quem já visitou a loja abre direto nos produtos (o modo demonstração não tem cópia rápida e não usa isto)
+const guardada = api.catalogoRapido && abreNaVitrine(location.pathname) ? vitrineSalva() : null
 export const useCatalog = create<CatalogState>((set) => ({
   loaded: false, confirmado: false, settings: null, categories: [], products: [], reservations: [], error: null,
+  ...(guardada && { ...guardada, loaded: true }),
   load: async () => {
     if (!pediuRapido) {
       pediuRapido = true
       // 1ª abertura: a cópia que já desceu junto com a página mostra a vitrine; a leitura direta, abaixo, troca pelos dados do momento
-      api.catalogoRapido?.().then((c) => { if (c) { salvarConteudo(c.settings.conteudo); set((st) => (st.loaded ? {} : { ...c, loaded: true, error: null })) } }).catch(() => { /* segue só com o Convex */ })
+      api.catalogoRapido?.().then((c) => { if (c) { guardarVitrine(c); salvarConteudo(c.settings.conteudo); set((st) => (st.confirmado ? {} : { ...c, loaded: true, error: null })) } }).catch(() => { /* segue só com o Convex */ })
     }
     try {
       // os textos do site chegam primeiro e já liberam o topo da tela inicial; o resto vem em paralelo

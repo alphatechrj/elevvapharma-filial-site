@@ -17,7 +17,7 @@ export const ICON_NAMES = Object.keys(ICONS)
 /** `sizes`: largura em que a foto aparece (o navegador baixa só o tamanho necessário). */
 export function ProductVisual({ product, icon, className, index = 0, sizes = '(max-width: 640px) 50vw, 320px', prioridade }: { product: Product; icon?: string; className?: string; index?: number; sizes?: string; prioridade?: boolean }) {
   const img = product.images?.[index] ?? product.images?.[0]
-  if (img) return <Foto src={img.url} largura={640} sizes={sizes} alt={product.nome} loading={prioridade ? 'eager' : 'lazy'} fetchPriority={prioridade ? 'high' : undefined} className={cx('h-full w-full object-cover', className)} />
+  if (img) return <Foto suave src={img.url} largura={640} sizes={sizes} alt={product.nome} loading={prioridade ? 'eager' : 'lazy'} fetchPriority={prioridade ? 'high' : undefined} className={cx('h-full w-full object-cover', className)} />
   const Icon = ICONS[icon ?? 'package'] ?? Package
   return (
     <div className={cx('relative flex h-full w-full items-center justify-center overflow-hidden', className)}
