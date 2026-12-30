@@ -104,16 +104,20 @@ describe('parcelamento no Convex', () => {
     semJurosAte: 0, parcelaMinimaCentavos: 2000, maxParcelas: 12, ...o,
   })
 
-  it('sem nada salvo: os dois bancos com taxas vazias e o site mostra só o Pix', async () => {
+  it('sem nada salvo: valem as taxas iniciais (iguais às da matriz), e o que o ADM salvar vale mais', async () => {
     const t = novoBanco(); await semear(t)
     const { como: adm } = await equipe(t, 'admin')
     const p = await adm.query(api.parcelamento.painel, {})
     expect(p.bancos.map((b) => b.banco)).toEqual(['Infinity', 'Mercado Pago'])
-    expect(p.bancos.every((b) => b.taxas.every((x) => x === null))).toBe(true)
+    expect((await t.query(api.parcelamento.regras, {})).taxas).toEqual([5.99, 11.39, 12.49, 13.09, 13.79, 14.49, 15.49, 16.09, 16.69, 17.39, 18.39, 18.79])
+    // mesmos valores que a matriz mostra para R$ 206,10: 3x de R$ 78,51 e 12x de R$ 21,15
+    const s = await t.query(api.parcelamento.simularParcelas, { totalCentavos: 20610 })
+    expect([s.pixCentavos, s.opcoes.length, s.opcoes[2].valorParcelaCentavos, s.opcoes[11].valorParcelaCentavos]).toEqual([20610, 12, 7851, 2115])
+    await adm.mutation(api.parcelamento.salvar, { bancos: p.bancos.map((b) => ({ ...b, taxas: b.taxas.map(() => null) })), semJurosAte: 0, parcelaMinimaCentavos: 2000, maxParcelas: 12 })
     expect(await t.query(api.parcelamento.simularParcelas, { totalCentavos: 10000 })).toEqual({ pixCentavos: 10000, opcoes: [] })
   })
 
-  it('seed cria os dois bancos zerados uma vez só', async () => {
+  it('seed cria os dois bancos uma vez só', async () => {
     const t = novoBanco(); await semear(t)
     const { internal } = await import('../../convex/_generated/api')
     expect(await t.mutation(internal.parcelamento.iniciar, {})).toBe('criado')
@@ -155,8 +159,7 @@ describe('parcelamento no Convex', () => {
     const p = await adm.query(api.parcelamento.painel, {})
     expect(p.bancos.map((b) => [b.banco, b.ativo])).toEqual([['Infinity', true], ['Mercado Pago', false]])
     expect(p.maxParcelas).toBe(6)
-    // sem taxas: nenhuma opção com valor (a tela mantém o seletor simples de crédito)
-    expect((await t.query(api.parcelamento.simularParcelas, { totalCentavos: 10000 })).opcoes).toEqual([])
+    expect((await t.query(api.parcelamento.regras, {})).regras.maxParcelas).toBe(6)
   })
 
   it('regras públicas não mostram o nome dos bancos', async () => {

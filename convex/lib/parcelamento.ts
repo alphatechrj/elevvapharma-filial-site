@@ -48,6 +48,13 @@ export const BANCOS_PADRAO: BancoTaxas[] = [
   { banco: 'Mercado Pago', ativo: false, taxas: Array(LIMITE_PARCELAS).fill(null) },
 ]
 
+/**
+ * Taxas iniciais da filial: as mesmas da matriz (30/12/2026). Valem enquanto o ADM não salvar as próprias em
+ * Configurações › Taxas de parcelamento; depois disso, vale só o que está no painel.
+ */
+export const BANCOS_INICIAIS: BancoTaxas[] = BANCOS_PADRAO.map((b) => b.banco === 'Infinity'
+  ? { ...b, taxas: [5.99, 11.39, 12.49, 13.09, 13.79, 14.49, 15.49, 16.09, 16.69, 17.39, 18.39, 18.79] } : b)
+
 /** Reais → centavos inteiros (R$ 19,99 → 1999). */
 export const paraCentavos = (reais: number) => Math.round((Number(reais) || 0) * 100)
 

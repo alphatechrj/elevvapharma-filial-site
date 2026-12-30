@@ -9,7 +9,7 @@ import type { Id } from './_generated/dataModel'
 import { agora, exigirAdmin, registrar } from './lib/acesso'
 import { config } from './lib/base'
 import {
-  BANCOS_PADRAO, LIMITE_PARCELAS, recusaParcelamento, REGRAS_PADRAO, simular, taxasUsadas, type BancoTaxas, type RegrasParcelamento,
+  BANCOS_INICIAIS, LIMITE_PARCELAS, recusaParcelamento, REGRAS_PADRAO, simular, taxasUsadas, type BancoTaxas, type RegrasParcelamento,
 } from './lib/parcelamento'
 
 type Ctx = QueryCtx | MutationCtx
@@ -19,7 +19,7 @@ const doze = (t: (number | null)[]) => Array.from({ length: LIMITE_PARCELAS }, (
 
 async function lerBancos(ctx: Ctx) {
   const docs = await ctx.db.query('taxasParcelamento').withIndex('por_ordem').collect()
-  if (docs.length === 0) return BANCOS_PADRAO.map((b) => ({ id: null as Id<'taxasParcelamento'> | null, ...b, atualizadoEm: null as string | null }))
+  if (docs.length === 0) return BANCOS_INICIAIS.map((b) => ({ id: null as Id<'taxasParcelamento'> | null, ...b, atualizadoEm: null as string | null }))
   return docs.map((d) => ({ id: d._id as Id<'taxasParcelamento'> | null, banco: d.banco, ativo: d.ativo, taxas: doze(d.taxas), atualizadoEm: d.atualizadoEm as string | null }))
 }
 
@@ -114,14 +114,14 @@ export const salvar = mutation({
   },
 })
 
-/** Seed: os dois bancos com taxas vazias e as regras padrão. Não faz nada se já existir. `npx convex run parcelamento:iniciar` */
+/** Seed: os dois bancos com as taxas iniciais e as regras padrão. Não faz nada se já existir. `npx convex run parcelamento:iniciar` */
 export const iniciar = internalMutation({
   args: {},
   handler: async (ctx) => {
     const t = agora()
     let feito = false
     if (!(await ctx.db.query('taxasParcelamento').first())) {
-      for (const [i, b] of BANCOS_PADRAO.entries()) await ctx.db.insert('taxasParcelamento', { ...b, ordem: i + 1, atualizadoEm: t })
+      for (const [i, b] of BANCOS_INICIAIS.entries()) await ctx.db.insert('taxasParcelamento', { ...b, ordem: i + 1, atualizadoEm: t })
       feito = true
     }
     if (!(await ctx.db.query('configParcelamento').first())) {
