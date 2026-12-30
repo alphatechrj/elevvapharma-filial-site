@@ -63,7 +63,7 @@ export function CentersPage() {
           <h1 className="font-display text-2xl">Centros de envio</h1>
           <p className="text-xs text-white/50">De onde saem os envios. O site cota o frete a partir de todos os centros ativos; quem assume o pedido escolhe o centro.</p>
         </div>
-        <Button size="sm" onClick={() => { setEdit({ ...EMPTY, ordem: list.length + 1 }); setCepOriginal('') }}><Plus className="size-4" /> Novo centro</Button>
+        <Button size="sm" className="shrink-0 whitespace-nowrap" onClick={() => { setEdit({ ...EMPTY, ordem: list.length + 1 }); setCepOriginal('') }}><Plus className="size-4" /> Novo centro</Button>
       </div>
 
       <Card className="mb-4">

@@ -5,7 +5,7 @@ const { chromium } = require('playwright'); const fs=require('fs'); const S=E2E_
 const B=E2E_BASE; const R=[]; const ok=(n,c,x='')=>R.push([c?'OK ':'FALHA',n,x]);
 (async()=>{
  const br=await chromium.launch(); const ctx=await br.newContext({viewport:{width:390,height:900},deviceScaleFactor:2});
- const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
+ await ctx.addInitScript(() => { for (const s of ['dinamicas', 'vendas', 'atendimento', 'estoque']) localStorage.setItem('painel-secao-' + s, '1') }); const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
  await p.goto(B+'/login'); await p.evaluate(()=>localStorage.clear()); await p.reload(); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(800);
  // dados: 2 números pagos/reservados na rifinha (demo)
  await p.goto(B+'/rifinha'); await p.waitForSelector('text=Escolha seus números');

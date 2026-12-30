@@ -14,6 +14,8 @@ import { ParcelamentoCard } from './ParcelamentoCard'
 
 const DIAS: [string, string][] = [['1', 'Segunda'], ['2', 'Terça'], ['3', 'Quarta'], ['4', 'Quinta'], ['5', 'Sexta'], ['6', 'Sábado'], ['7', 'Domingo']]
 
+const ATALHOS = [['cfg-loja', 'Loja'], ['cfg-horario', 'Horário'], ['cfg-mensagem', 'WhatsApp'], ['cfg-frete', 'Frete'], ['cfg-parcelas', 'Parcelas'], ['cfg-ciclo', 'Novo ciclo']] as const
+
 export function SettingsPage() {
   const reload = useCatalog((s) => s.load)
   const [s, setS] = useState<Settings | null>(null)
@@ -21,9 +23,10 @@ export function SettingsPage() {
   const [novoDia, setNovoDia] = useState('')
   const [novoDesc, setNovoDesc] = useState('')
   const [busy, setBusy] = useState(false)
+  const [mudou, setMudou] = useState(false)
   useEffect(() => { api.getSettings().then((x) => setS({ ...x, mensagem_contato: modeloContato(x.mensagem_contato) })); api.listClosures().then(setClosures).catch(() => {}) }, [])
   if (!s) return <Spinner />
-  const up = (k: keyof Settings, v: any) => setS({ ...s, [k]: v })
+  const up = (k: keyof Settings, v: any) => { setMudou(true); setS({ ...s, [k]: v }) }
   const horario = s.horario_comercial ?? {}
   const setDia = (d: string, v: { abre: string; fecha: string } | null) => {
     const h = { ...horario }
@@ -46,7 +49,7 @@ export function SettingsPage() {
         frete_provedor: s!.frete_provedor ?? 'superfrete', frete_simular_falha: s!.frete_simular_falha ?? 'nenhuma',
         frete_preco_teste: !!s!.frete_preco_teste, mensagem_contato: modeloContato(s!.mensagem_contato),
       })
-      reload(); toast.ok('Configurações salvas')
+      reload(); setMudou(false); toast.ok('Configurações salvas')
     } catch (e) { toast.err(e) } finally { setBusy(false) }
   }
 
@@ -61,9 +64,15 @@ export function SettingsPage() {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <h1 className="font-display text-2xl">Configurações</h1>
+      <nav aria-label="Ir para" className="flex flex-wrap gap-2">
+        {ATALHOS.map(([id, nome]) => (
+          <button key={id} type="button" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            className="min-h-9 rounded-full bg-[#120818] px-3.5 text-sm text-white/85 ring-1 ring-white/15 hover:bg-white/10">{nome}</button>
+        ))}
+      </nav>
       <PushCard />
 
-      <Section title="Loja">
+      <Section id="cfg-loja" title="Loja">
         <div className="grid grid-cols-2 gap-3">
           <Field label="Nome da loja" className="col-span-2"><Input value={s.nome_loja} onChange={(e) => up('nome_loja', e.target.value)} /></Field>
           <Field label="WhatsApp da loja" className="col-span-2" hint="Aparece no rodapé do site"><Input inputMode="tel" value={maskPhone(s.whatsapp_loja)} onChange={(e) => up('whatsapp_loja', digits(e.target.value))} /></Field>
@@ -76,7 +85,7 @@ export function SettingsPage() {
         </div>
       </Section>
 
-      <Section title="Horário comercial" icon={<Clock className="size-4" />}>
+      <Section id="cfg-horario" title="Horário comercial" icon={<Clock className="size-4" />}>
         <p className="mb-3 text-xs text-white/50">Fuso de São Paulo. Usado na tela de agradecimento, na contagem da reserva e no tempo até o primeiro contato.</p>
         <div className="flex flex-col gap-2">
           {DIAS.map(([d, label]) => {
@@ -123,7 +132,7 @@ export function SettingsPage() {
         </Field>
       </Section>
 
-      <Section title="Mensagem do botão “Chamar no WhatsApp”" icon={<WhatsAppIcon className="size-4" />}>
+      <Section id="cfg-mensagem" title="Mensagem do botão “Chamar no WhatsApp”" icon={<WhatsAppIcon className="size-4" />}>
         <Textarea aria-label="Texto da mensagem do botão Chamar no WhatsApp" className="min-h-48 font-mono text-xs" value={s.mensagem_contato ?? DEFAULT_CONTACT_TEMPLATE} onChange={(e) => up('mensagem_contato', e.target.value)} />
         <div className="mt-2 flex flex-wrap gap-1.5">
           {CONTACT_VARS.map(([k, d]) => (
@@ -134,7 +143,7 @@ export function SettingsPage() {
         <p className="mt-2 text-[11px] text-white/40">Toque numa variável para inserir. Ela é trocada pelos dados do pedido quando a responsável abre o WhatsApp.</p>
       </Section>
 
-      <Section title="Frete" icon={<Truck className="size-4" />}>
+      <Section id="cfg-frete" title="Frete" icon={<Truck className="size-4" />}>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Fator de rota" hint="Linha reta × fator ≈ trajeto real (1,3 recomendado)"><Input inputMode="decimal" value={s.fator_rota ?? 1.3} onChange={(e) => up('fator_rota', e.target.value.replace(',', '.'))} /></Field>
           <Field label="Guardar cotação por (min)"><Input inputMode="numeric" value={s.cotacao_cache_min ?? 10} onChange={(e) => up('cotacao_cache_min', e.target.value)} /></Field>
@@ -160,12 +169,16 @@ export function SettingsPage() {
         </div>
       </Section>
 
-      <Button loading={busy} onClick={save}>Salvar configurações</Button>
+      {/* com mudança pendente, o botão acompanha a rolagem (acima da barra de baixo no celular) */}
+      <div className={cx('z-20', mudou && 'sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] rounded-2xl bg-[#120818] p-2 shadow-[0_-8px_24px_-8px_rgba(0,0,0,.9)] ring-1 ring-white/15 lg:bottom-4')}>
+        {mudou && <p className="mb-1.5 text-center text-xs text-amber-200">Há mudanças não salvas</p>}
+        <Button className="w-full" loading={busy} onClick={save}>Salvar configurações</Button>
+      </div>
 
       {/* tem o próprio botão de salvar (com confirmação); o máximo de parcelas da loja fica aqui */}
-      <ParcelamentoCard />
+      <div id="cfg-parcelas" className="scroll-mt-4"><ParcelamentoCard /></div>
 
-      <NovoCicloCard />
+      <div id="cfg-ciclo" className="scroll-mt-4"><NovoCicloCard /></div>
 
       {isDemo && (
         <Card className="text-sm">
@@ -177,11 +190,11 @@ export function SettingsPage() {
   )
 }
 
-function Section({ title, icon, children }: { title: string; icon?: ReactNode; children: ReactNode }) {
+function Section({ id, title, icon, children }: { id: string; title: string; icon?: ReactNode; children: ReactNode }) {
   return (
-    <Card>
-      <h2 className="mb-3 flex items-center gap-2 font-display text-sm tracking-wider text-white/80">{icon}{title}</h2>
+    <section id={id} className="scroll-mt-4"><Card>
+      <h2 className="mb-3 flex items-center gap-2 font-display text-base text-white/90">{icon}{title}</h2>
       {children}
-    </Card>
+    </Card></section>
   )
 }

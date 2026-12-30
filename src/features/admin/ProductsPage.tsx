@@ -1,9 +1,9 @@
-import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, ChevronsDown, ChevronsUp, Check, ImagePlus, Plus, Trash2 } from 'lucide-react'
+import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, ChevronsDown, ChevronsUp, Check, ImagePlus, Plus, Search, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../../lib/api'
 import { useCatalog } from '../../lib/store'
 import { brl, precoPorUnidade, slugify } from '../../lib/format'
-import { Button, Card, Field, Input, Select, Sheet, Spinner, Textarea, cx, toast } from '../../components/ui'
+import { Button, Card, Empty, Field, Input, Select, Sheet, Spinner, Textarea, cx, toast } from '../../components/ui'
 import { ProductVisual } from '../../components/ProductVisual'
 import { Foto } from '../../components/Foto'
 import { hasDims, type Category, type Product } from '../../lib/types'
@@ -12,11 +12,16 @@ type Draft = Partial<Product> & { custo?: number }
 /** número positivo ou vazio (vazio = sem medida cadastrada) */
 const pos = (v: unknown) => (Number(v) > 0 ? Number(v) : null)
 
+const semAcento = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+
 export function ProductsPage() {
   const [list, setList] = useState<Product[] | null>(null)
   const [cats, setCats] = useState<Category[]>([])
   const [edit, setEdit] = useState<Draft | null>(null)
   const [ordenando, setOrdenando] = useState(false)
+  const [busca, setBusca] = useState('')
+  const [cat, setCat] = useState('')
+  const [soBaixo, setSoBaixo] = useState(false)
   const reloadCatalog = useCatalog((s) => s.load)
 
   const refresh = useCallback(async () => {
@@ -27,6 +32,10 @@ export function ProductsPage() {
 
   if (!list) return <Spinner />
   const proxOrdem = list.reduce((m, p) => Math.max(m, p.ordem ?? 0), 0) + 1
+  const baixo = (p: Product) => p.estoque > 0 && p.estoque <= (p.estoque_minimo ?? 2)
+  const acabando = list.filter((p) => p.ativo && (p.estoque === 0 || baixo(p)))
+  const termo = semAcento(busca)
+  const visiveis = (soBaixo ? acabando : list).filter((p) => (!termo || semAcento(p.nome).includes(termo)) && (!cat || p.category_id === cat))
   if (ordenando) return <ReorderList list={list} cats={cats} onDone={() => { setOrdenando(false); refresh() }} />
   return (
     <div>
@@ -45,8 +54,29 @@ export function ProductsPage() {
           {list.filter((p) => p.ativo && !hasDims(p)).length} produto(s) sem peso ou medidas da embalagem. Sem isso o Sedex não é cotado e o pedido entra com frete a definir.
         </div>
       )}
+      <div className="mb-4 flex flex-wrap gap-2">
+        <div className="relative min-w-0 flex-[1_1_100%] sm:flex-1">
+          <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-white/50" />
+          <Input type="search" aria-label="Buscar produto" placeholder="Buscar produto" className="!h-11 !pl-11" value={busca} onChange={(e) => setBusca(e.target.value)} />
+        </div>
+        <Select aria-label="Categoria" className="!h-11 min-w-0 flex-1 sm:max-w-56" value={cat} onChange={(e) => setCat(e.target.value)}>
+          <option value="">Todas as categorias</option>
+          {cats.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+        </Select>
+        {(acabando.length > 0 || soBaixo) && (
+          <button type="button" aria-pressed={soBaixo} onClick={() => setSoBaixo((v) => !v)}
+            className={cx('flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm ring-1', soBaixo ? 'bg-amber-400/20 text-amber-100 ring-amber-300' : 'bg-white/5 text-amber-200 ring-white/10')}>
+            <AlertTriangle className="size-4" /> Acabando · {acabando.length}
+          </button>
+        )}
+      </div>
+      {visiveis.length === 0 && (
+        <Empty title={list.length === 0 ? 'Nenhum produto cadastrado' : 'Nenhum produto encontrado'}>
+          {list.length > 0 && <Button size="sm" variant="ghost" onClick={() => { setBusca(''); setCat(''); setSoBaixo(false) }}>Limpar busca</Button>}
+        </Empty>
+      )}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {list.map((p) => {
+        {visiveis.map((p) => {
           const margin = p.custo != null && p.preco_venda ? ((p.preco_venda - p.custo) / p.preco_venda) * 100 : null
           return (
             <button key={p.id} onClick={() => setEdit({ ...p })} className="w-full min-w-0 text-left">
@@ -62,7 +92,9 @@ export function ProductsPage() {
                     {margin != null && <span className="text-emerald-300">{margin.toFixed(0)}%</span>}
                   </div>
                 </div>
-                <div className={cx('self-center font-display text-lg', p.estoque === 0 ? 'text-rose-300' : p.estoque <= 2 ? 'text-amber-300' : '')}>{p.estoque}</div>
+                <div className={cx('shrink-0 self-center text-center', p.estoque === 0 ? 'text-rose-300' : baixo(p) ? 'text-amber-300' : '')}>
+                  <div className="font-display text-lg leading-none">{p.estoque}</div><div className="mt-1 text-[11px]">{p.estoque === 0 ? 'esgotado' : 'estoque'}</div>
+                </div>
               </Card>
             </button>
           )

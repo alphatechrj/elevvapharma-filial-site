@@ -1,12 +1,13 @@
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { AlertTriangle, Banknote, Gavel, PackageOpen, Receipt, ShoppingCart, TrendingUp, Users, Wallet } from 'lucide-react'
+import { AlertTriangle, Banknote, Boxes, Gavel, Headset, PackageOpen, Receipt, ShoppingBag, ShoppingCart, TrendingUp, Users, Wallet } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api } from '../../lib/api'
 import { ENTREGA_LABEL } from '../../lib/format'
 import { BotaoSaldo, MASCARA, SaldoProvider, useSaldoOculto } from '../../lib/saldo'
 import { Button, Spinner, cx } from '../../components/ui'
 import { PushCard } from './PushCard'
+import { Secao } from './Secao'
 import { Saudacao } from '../staff/Saudacao'
 import { totaisPeriodo } from './totaisPeriodo'
 import { useLeituras } from './useLeituras'
@@ -40,6 +41,7 @@ const PARTES = {
 type Parte = keyof typeof PARTES
 
 export function DashboardPage() {
+  /* essencial em cima (hoje e 30 dias); o detalhe fica nas seções que abrem com um toque */
   const [s, setS] = useState<DashboardStats | null>(null)
   const [products, setProducts] = useState<Product[] | null>(null)
   const [goals, setGoals] = useState<GoalProgress[] | null>(null)
@@ -110,6 +112,8 @@ export function DashboardPage() {
     </div>
   )
   const activeProducts = (products ?? []).filter((p) => p.ativo).sort((a, b) => a.estoque - b.estoque)
+  const acabando = activeProducts.filter((p) => p.estoque <= (p.estoque_minimo ?? 2)).length
+  const semContatoN = (svc?.primeiro_contato ?? []).reduce((a, x) => a + (x.sem_contato ?? 0), 0)
   const maxStock = Math.max(1, ...activeProducts.map((p) => p.estoque))
 
   return (
@@ -183,11 +187,8 @@ export function DashboardPage() {
         const diasAcoes = fillDays(period.from, period.to, acoes.por_dia.map((d) => ({ dia: d.dia, faturamento: d.total, lucro: null, pedidos: 0, itens: 0 })) as any)
         const ticketCliente = acoes.clientes ? acoes.total / acoes.clientes : 0
         return (
-          <>
-            <div className="mt-2 flex items-center justify-between gap-3">
-              <h2 className="flex items-center gap-2 font-display text-lg"><Gavel className="size-5 text-cyan-300" /> Dinâmicas</h2>
-              <Link to="/painel/arremates" className="text-xs text-cyan-300">Ver dinâmicas</Link>
-            </div>
+          <Secao id="dinamicas" titulo="Dinâmicas" icone={<Gavel />} resumo={`${brl(acoes.total)} em 30 dias · ${acoes.clientes} ${acoes.clientes === 1 ? 'cliente' : 'clientes'}`}>
+            <Link to="/painel/arremates" className="self-end text-sm text-cyan-300">Ver dinâmicas</Link>
 
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               <ChartCard title="Total geral em 30 dias">
@@ -232,10 +233,11 @@ export function DashboardPage() {
                 <AreaChart data={diasAcoes.map((d) => ({ ...d, lucro: null }))} showProfit={false} />
               </ChartCard>
             )}
-          </>
+          </Secao>
         )
       })()}
 
+      <Secao id="vendas" titulo="Vendas e pedidos" icone={<ShoppingBag />} resumo="Situação, mais vendidos e vendedores">
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <ChartCard title={s.por_status_dias ? `Pedidos por situação (últimos ${s.por_status_dias} dias)` : 'Pedidos por situação'} right={<Link to="/painel/pedidos" className="text-xs text-cyan-300">Ver pedidos</Link>}>
           <Donut slices={slices} centerLabel="pedidos" />
@@ -267,7 +269,11 @@ export function DashboardPage() {
         </ChartCard>
       </div>
 
+      </Secao>
+
       {/* ATENDIMENTO (Fase 2) */}
+      <Secao id="atendimento" titulo="Atendimento e envios" icone={<Headset />} alerta={semContatoN > 0}
+        resumo={semContatoN > 0 ? `${semContatoN} sem contato em 30 dias` : 'Tempo de resposta, modalidades e centros'}>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <ChartCard title="Tempo até o 1º contato (site, horário comercial)">
           <HBars color={SERIES.teal} empty={vazio(svc, 'atendimento', 'Nenhum pedido do site nos últimos 30 dias.')} format={(m) => fmtMin(m)}
@@ -289,6 +295,10 @@ export function DashboardPage() {
           rows={(svc?.por_centro ?? []).map((c) => ({ label: c.centro, value: c.pedidos }))} />
       </ChartCard>
 
+      </Secao>
+
+      <Secao id="estoque" titulo="Estoque" icone={<Boxes />} alerta={acabando > 0}
+        resumo={!products ? undefined : acabando > 0 ? `${acabando} ${acabando === 1 ? 'produto acabando' : 'produtos acabando'}` : `${activeProducts.length} produtos ativos`}>
       <ChartCard title="Estoque atual" right={<Link to="/painel/produtos" className="text-xs text-cyan-300">Editar</Link>}>
         {!products ? semDado('produtos') : activeProducts.length === 0 ? (
           <p className="py-6 text-center text-sm text-white/40">Nenhum produto cadastrado. <Link to="/painel/produtos" className="text-cyan-300 underline">Cadastrar produto</Link></p>
@@ -309,6 +319,7 @@ export function DashboardPage() {
         )}
         <p className="mt-3 text-[11px] text-white/40">Estoque disponível (já descontadas as reservas de pedidos não pagos).</p>
       </ChartCard>
+      </Secao>
     </div>
     </SaldoProvider>
   )

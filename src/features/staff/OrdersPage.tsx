@@ -1,11 +1,11 @@
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { AlertTriangle, Clock, Hand, MessageCircleOff, Package, Search, SlidersHorizontal, UserX, X } from 'lucide-react'
 import { MotoIcon } from '../../components/BrandIcons'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../../lib/api'
 import { brl, dateTime, digits, ENTREGA_LABEL, STATUS_LABEL, timeLeft } from '../../lib/format'
-import { Card, Empty, Select, Spinner, StatusBadge, cx, toast } from '../../components/ui'
+import { Button, Card, Empty, Select, Spinner, StatusBadge, cx, toast } from '../../components/ui'
 import { useMe } from './StaffLayout'
 import { Saudacao } from './Saudacao'
 import { OrderDetail } from './OrderDetail'
@@ -27,6 +27,7 @@ export function OrdersPage() {
   const me = useMe()
   const isAdmin = me.role === 'admin'
   const [orders, setOrders] = useState<Order[] | null>(null)
+  const [falhou, setFalhou] = useState(false)
   const [staff, setStaff] = useState<Profile[]>([])
   const [centers, setCenters] = useState<ShippingCenter[]>([])
   const [aba, setAba] = useState<'aguardando' | 'meus' | 'todos'>('aguardando')
@@ -52,7 +53,7 @@ export function OrdersPage() {
   const seq = useRef(0)
   const refresh = useCallback(() => {
     const eu = ++seq.current
-    return api.listOrders().then((l) => { if (eu === seq.current) setOrders(l) }).catch(() => { if (eu === seq.current) setOrders((o) => o ?? []) })
+    return api.listOrders().then((l) => { if (eu === seq.current) { setOrders(l); setFalhou(false) } }).catch(() => { if (eu === seq.current) setFalhou(true) })
   }, [])
   useEffect(() => {
     refresh()
@@ -105,7 +106,16 @@ export function OrdersPage() {
     return { semResp: (orders ?? []).filter(semResponsavel).length, semContato: base.filter((o) => semContato(o) && !semResponsavel(o)).length, reserva: base.filter(reservaPerto).length }
   }, [orders, aba, mine])
 
-  if (!orders) return <Spinner />
+  // falha não pode parecer "nenhum pedido"
+  const avisoFalha = falhou && (
+    <div role="alert" className="mb-3 flex flex-wrap items-center gap-3 rounded-2xl bg-rose-500/10 p-3 text-sm text-rose-100 ring-1 ring-rose-400/40">
+      <AlertTriangle className="size-5 shrink-0" />
+      <p className="min-w-0 flex-1">{orders ? 'Não foi possível atualizar. A lista abaixo pode estar desatualizada.' : 'Não foi possível carregar os pedidos.'}</p>
+      <Button size="sm" variant="ghost" onClick={() => { refresh() }}>Tentar de novo</Button>
+    </div>
+  )
+  if (!orders) return avisoFalha || <Spinner />
+  const andamento = orders.filter((o) => ACTIVE.includes(o.status)).length
   const nome = (id: string | null | undefined) => staff.find((s) => s.id === id)?.nome ?? '—'
 
   return (
@@ -123,6 +133,8 @@ export function OrdersPage() {
           ))}
         </div>
       </div>
+
+      {avisoFalha}
 
       {(alertas.semResp > 0 || alertas.semContato > 0 || alertas.reserva > 0) && (
         <div className="mb-3 flex flex-wrap gap-2 text-xs">
@@ -175,7 +187,15 @@ export function OrdersPage() {
       </div>
       </>)}
 
-      {list.length === 0 ? <Empty title={aba === 'aguardando' ? 'Nenhum pedido aguardando atendimento' : 'Nenhum pedido aqui'} /> : (
+      {list.length === 0 ? (
+        <Empty title={aba === 'aguardando' ? 'Nenhum pedido aguardando atendimento' : 'Nenhum pedido aqui'}>
+          <div className="flex flex-wrap justify-center gap-2">
+            {aba === 'aguardando' && andamento > 0 && <Button size="sm" variant="ghost" onClick={() => { limparFiltros(); setQ(''); setAba('todos') }}>Ver {andamento} em andamento</Button>}
+            {aba !== 'aguardando' && (filtrosAtivos > 0 || q) && <Button size="sm" variant="ghost" onClick={() => { limparFiltros(); setQ('') }}>Limpar busca e filtros</Button>}
+            <Link to="/painel/novo" className="inline-flex h-9 items-center rounded-xl bg-cyan-400/10 px-3 text-sm text-cyan-200 ring-1 ring-cyan-400/30">Novo pedido</Link>
+          </div>
+        </Empty>
+      ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {list.map((o, i) => {
             const sr = semResponsavel(o), sc = semContato(o), rp = reservaPerto(o)

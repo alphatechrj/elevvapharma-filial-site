@@ -192,7 +192,8 @@ export function NovoPedidoAdm({ me, staff }: { me: Profile; staff: Profile[] }) 
           <span key={p.k} className={cx('flex flex-1 items-center justify-center gap-1 rounded-xl px-1 py-2 text-center font-medium',
             i === idx ? 'bg-cyan-400/15 text-cyan-100' : i < idx ? 'text-emerald-200' : 'text-white/45')}>
             {i < idx ? <CheckCircle2 className="size-3.5 shrink-0" /> : <span className="grid size-4 shrink-0 place-items-center rounded-full bg-white/10 text-[9px]">{i + 1}</span>}
-            <span className="truncate">{p.label}</span>
+            {/* celular: só a etapa atual mostra o nome (os quatro não cabem) */}
+            <span className={cx('truncate', i !== idx && 'sr-only sm:not-sr-only')}>{p.label}</span>
           </span>
         ))}
       </div>

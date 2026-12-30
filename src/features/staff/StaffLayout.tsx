@@ -1,5 +1,5 @@
 import { NavLink, Navigate, Outlet, useLocation, useOutletContext } from 'react-router-dom'
-import { Bot, AlertTriangle, BarChart3, Gavel, Camera, ClipboardList, ExternalLink, Gift, History, LayoutTemplate, Link2, LogOut, Package, PanelLeftClose, PanelLeftOpen, PlusCircle, Settings, Tags, Target, Ticket, Trash2, TrendingUp, Users, Wallet, Warehouse, type LucideIcon } from 'lucide-react'
+import { Bot, AlertTriangle, BarChart3, Gavel, Camera, ClipboardList, ExternalLink, Gift, History, LayoutTemplate, Link2, LogOut, Menu, Package, PanelLeftClose, PanelLeftOpen, PlusCircle, Settings, Tags, Target, Ticket, Trash2, TrendingUp, Users, Wallet, Warehouse, type LucideIcon } from 'lucide-react'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { api } from '../../lib/api'
 import { useCatalog, useSession } from '../../lib/store'
@@ -9,28 +9,30 @@ import { DemoBanner, Logo } from '../catalog/PublicLayout'
 import { usePanelManifest } from '../../lib/pwa'
 import type { Profile } from '../../lib/types'
 
-interface Item { to: string; label: string; short?: string; icon: LucideIcon; admin?: boolean; mobile?: boolean }
+type Grupo = 'Vendas' | 'Grupo do WhatsApp' | 'Loja' | 'Gestão'
+const GRUPOS: Grupo[] = ['Vendas', 'Grupo do WhatsApp', 'Loja', 'Gestão']
+interface Item { grupo: Grupo; to: string; label: string; short?: string; icon: LucideIcon; admin?: boolean; mobile?: boolean }
 const ITEMS: Item[] = [
-  { to: 'dashboard', label: 'Dashboard', short: 'Início', icon: BarChart3, admin: true, mobile: true },
-  { to: 'pedidos', label: 'Pedidos', icon: ClipboardList, mobile: true },
-  { to: 'novo', label: 'Novo pedido', short: 'Novo', icon: PlusCircle, mobile: true },
-  { to: 'links', label: 'Links', icon: Link2, mobile: true },
-  { to: 'relatorios', label: 'Relatórios', icon: TrendingUp, mobile: true },
-  { to: 'ia', label: 'Elevva IA', short: 'IA', icon: Bot, admin: true },
-  { to: 'arremates', label: 'Dinâmicas', icon: Gavel },
+  { to: 'dashboard', label: 'Dashboard', short: 'Início', icon: BarChart3, admin: true, mobile: true, grupo: 'Vendas' },
+  { to: 'pedidos', label: 'Pedidos', icon: ClipboardList, mobile: true, grupo: 'Vendas' },
+  { to: 'novo', label: 'Novo pedido', short: 'Novo', icon: PlusCircle, mobile: true, grupo: 'Vendas' },
+  { to: 'links', label: 'Links', icon: Link2, mobile: true, grupo: 'Vendas' },
+  { to: 'relatorios', label: 'Relatórios', icon: TrendingUp, grupo: 'Vendas' },
+  { to: 'caixa', label: 'Caixa do dia', icon: Wallet, admin: true, grupo: 'Vendas' },
+  { to: 'metas', label: 'Metas', icon: Target, admin: true, grupo: 'Vendas' },
+  { to: 'ia', label: 'Elevva IA', short: 'IA', icon: Bot, admin: true, grupo: 'Vendas' },
+  { to: 'arremates', label: 'Dinâmicas', icon: Gavel, grupo: 'Grupo do WhatsApp' },
   // ficam fora do /painel (endereço próprio), mas o ADM precisa achar pelo menu
-  { to: '/rifinha-admin', label: 'Rifinha', icon: Ticket, admin: true },
-  { to: '/sorteio-admin', label: 'Lista misteriosa', icon: Gift, admin: true },
-  { to: 'caixa', label: 'Caixa do dia', icon: Wallet, admin: true },
-  { to: 'metas', label: 'Metas', icon: Target, admin: true },
-  { to: 'produtos', label: 'Produtos', icon: Package, admin: true },
-  { to: 'centros', label: 'Centros de envio', icon: Warehouse, admin: true },
-  { to: 'erros-frete', label: 'Erros de frete', icon: AlertTriangle, admin: true },
-  { to: 'conteudo', label: 'Conteúdo do site', icon: LayoutTemplate, admin: true },
-  { to: 'categorias', label: 'Categorias', icon: Tags, admin: true },
-  { to: 'equipe', label: 'Equipe', icon: Users, admin: true },
-  { to: 'historico', label: 'Histórico', icon: History, admin: true },
-  { to: 'config', label: 'Configurações', icon: Settings, admin: true },
+  { to: '/rifinha-admin', label: 'Rifinha', icon: Ticket, admin: true, grupo: 'Grupo do WhatsApp' },
+  { to: '/sorteio-admin', label: 'Lista misteriosa', icon: Gift, admin: true, grupo: 'Grupo do WhatsApp' },
+  { to: 'produtos', label: 'Produtos', icon: Package, admin: true, grupo: 'Loja' },
+  { to: 'categorias', label: 'Categorias', icon: Tags, admin: true, grupo: 'Loja' },
+  { to: 'conteudo', label: 'Conteúdo do site', icon: LayoutTemplate, admin: true, grupo: 'Loja' },
+  { to: 'centros', label: 'Centros de envio', icon: Warehouse, admin: true, grupo: 'Loja' },
+  { to: 'erros-frete', label: 'Erros de frete', icon: AlertTriangle, admin: true, grupo: 'Loja' },
+  { to: 'equipe', label: 'Equipe', icon: Users, admin: true, grupo: 'Gestão' },
+  { to: 'historico', label: 'Histórico', icon: History, admin: true, grupo: 'Gestão' },
+  { to: 'config', label: 'Configurações', icon: Settings, admin: true, grupo: 'Gestão' },
 ]
 const ADMIN_ONLY = ITEMS.filter((i) => i.admin).map((i) => i.to)
 
@@ -49,6 +51,8 @@ export function StaffLayout() {
   const { pathname } = useLocation()
   const [ausente, setAusente] = useState<boolean | null>(null)
   const [perfilAberto, setPerfilAberto] = useState(false)
+  const [menuAberto, setMenuAberto] = useState(false)
+  useEffect(() => { setMenuAberto(false) }, [pathname])
   const barraOculta = useHideOnScrollDown(pathname)
   const [menuRecolhido, setMenuRecolhido] = useMenuRecolhido()
   useEffect(() => { load() }, [load])
@@ -75,7 +79,9 @@ export function StaffLayout() {
   if (!isAdmin && ADMIN_ONLY.includes(seg)) return <Navigate to="/painel/pedidos" replace />
   const items = ITEMS.filter((i) => isAdmin || !i.admin)
     .map((i) => (!isAdmin && i.to === 'relatorios' ? { ...i, label: 'Meus números', short: 'Números' } : i))
-  const mobileItems = items.filter((i) => i.mobile)
+  // celular: ADM tem os 4 do dia a dia + "Menu" com o resto; vendedora tem poucos itens e todos cabem na barra
+  const mobileItems = isAdmin ? items.filter((i) => i.mobile) : items
+  const noMenu = isAdmin && !mobileItems.some((i) => pathname.startsWith(`/painel/${i.to}`))
 
   return (
     <div className="app-shell min-h-dvh lg:flex">
@@ -89,7 +95,12 @@ export function StaffLayout() {
             {menuRecolhido ? <PanelLeftOpen className="size-5" /> : <PanelLeftClose className="size-5" />}
           </button>
         </div>
-        {items.map((i) => <SideLink key={i.to} item={i} compacto={menuRecolhido} />)}
+        {GRUPOS.map((g) => ({ g, lista: items.filter((i) => i.grupo === g) })).filter((x) => x.lista.length > 0).map(({ g, lista }, n) => (
+          <div key={g} role="group" aria-label={g} className={cx(n > 0 && (menuRecolhido ? 'mt-1.5 border-t border-white/10 pt-1.5' : 'mt-2.5'))}>
+            {!menuRecolhido && isAdmin && <p className="px-3 pb-1 text-[11px] font-semibold text-white/55">{g}</p>}
+            {lista.map((i) => <SideLink key={i.to} item={i} compacto={menuRecolhido} />)}
+          </div>
+        ))}
         <a href="/" target="_blank" rel="noreferrer" title={menuRecolhido ? 'Ver site' : undefined} aria-label={menuRecolhido ? 'Ver site' : undefined}
           className={cx('mt-2 flex items-center gap-3 rounded-xl py-2.5 text-sm text-white/60 hover:bg-white/5', menuRecolhido ? 'justify-center' : 'px-3')}>
           <ExternalLink className={menuRecolhido ? 'size-5' : 'size-4'} /> {!menuRecolhido && 'Ver site'}
@@ -127,13 +138,6 @@ export function StaffLayout() {
           </div>
           <span className="block h-px bg-gradient-to-r from-transparent via-[#f5cd6b]/60 to-transparent" />
         </header>
-        {isAdmin && (
-          <nav className="no-scrollbar safe-x flex gap-2 overflow-x-auto pb-2 pt-2 lg:hidden" /* pb: a borda dos botões não é cortada pela rolagem lateral */>
-            {items.filter((i) => !i.mobile).map((i) => (
-              <NavLink key={i.to} to={i.to} className={({ isActive }) => cx('shrink-0 rounded-full px-3 py-1.5 text-xs ring-1', isActive ? 'bg-cyan-400/20 text-cyan-100 ring-cyan-300' : 'bg-[#120818]/85 ring-white/20 text-white/90')}>{i.label}</NavLink>
-            ))}
-          </nav>
-        )}
         <main className="safe-x mx-auto max-w-5xl pb-[calc(5rem+env(safe-area-inset-bottom))] pt-3 lg:px-4 lg:pb-10">
           {/* troca de tela dentro do painel: só o conteúdo mostra "carregando", o menu fica */}
           <Suspense fallback={<Spinner />}><Outlet context={{ me: profile }} /></Suspense>
@@ -142,13 +146,38 @@ export function StaffLayout() {
 
       {/* no iPhone a área da barrinha tem 34px; usamos só o necessário para não sobrar um vão embaixo */}
       <nav data-hidden={barraOculta ? '1' : undefined} className="bottom-bar fixed inset-x-0 bottom-0 z-40 grid border-t border-white/10 bg-[#120818] pb-[max(6px,calc(env(safe-area-inset-bottom)-16px))] lg:hidden"
-        style={{ gridTemplateColumns: `repeat(${mobileItems.length}, minmax(0, 1fr))` }}>
+        style={{ gridTemplateColumns: `repeat(${mobileItems.length + (isAdmin ? 1 : 0)}, minmax(0, 1fr))` }}>
         {mobileItems.map((i) => (
           <NavLink key={i.to} to={i.to} className={({ isActive }) => cx('flex min-w-0 flex-col items-center gap-1 pb-1 pt-2 text-[11px] leading-none', isActive ? 'text-cyan-300' : 'text-white/60')}>
             <i.icon className="size-[22px]" /><span className="max-w-full truncate px-0.5">{i.short ?? i.label}</span>
           </NavLink>
         ))}
+        {isAdmin && (
+          <button type="button" onClick={() => setMenuAberto(true)} aria-haspopup="dialog" aria-expanded={menuAberto}
+            className={cx('flex min-w-0 flex-col items-center gap-1 pb-1 pt-2 text-[11px] leading-none', noMenu ? 'text-cyan-300' : 'text-white/60')}>
+            <Menu className="size-[22px]" /><span>Menu</span>
+          </button>
+        )}
       </nav>
+
+      <Sheet open={menuAberto} onClose={() => setMenuAberto(false)} title="Menu">
+        <nav aria-label="Todas as telas" className="flex flex-col gap-4">
+          {GRUPOS.map((g) => (
+            <div key={g}>
+              <p className="mb-2 text-xs font-semibold text-white/65">{g}</p>
+              <div className="grid grid-cols-3 gap-2">
+                {items.filter((i) => i.grupo === g).map((i) => (
+                  <NavLink key={i.to} to={i.to} onClick={() => setMenuAberto(false)}
+                    className={({ isActive }) => cx('flex min-h-[74px] flex-col items-center justify-center gap-1.5 rounded-2xl px-1 py-2 text-center text-xs leading-tight ring-1',
+                      isActive ? 'bg-cyan-400/20 text-cyan-100 ring-cyan-300' : 'bg-white/5 text-white/90 ring-white/10 active:bg-white/10')}>
+                    <i.icon className="size-5 shrink-0" />{i.label}
+                  </NavLink>
+                ))}
+              </div>
+            </div>
+          ))}
+        </nav>
+      </Sheet>
 
       <ProfileSheet open={perfilAberto} onClose={() => setPerfilAberto(false)} profile={profile}
         onChanged={refresh} ausenteBtn={<AusenteBtn />} />
@@ -248,8 +277,8 @@ function useHideOnScrollDown(pathname: string) {
 function SideLink({ item, compacto }: { item: Item; compacto?: boolean }) {
   return (
     <NavLink to={item.to} title={compacto ? item.label : undefined} aria-label={compacto ? item.label : undefined}
-      className={({ isActive }) => cx('flex items-center gap-3 rounded-xl text-sm transition', compacto ? 'justify-center px-0 py-2' : 'px-3 py-2.5',
-        isActive ? 'bg-cyan-400/10 text-cyan-200 ring-1 ring-cyan-400/30' : 'text-white/60 hover:bg-white/5')}>
+      className={({ isActive }) => cx('flex items-center gap-3 rounded-xl text-sm transition', compacto ? 'justify-center px-0 py-2' : 'px-3 py-[7px]',
+        isActive ? 'bg-cyan-400/10 text-cyan-200 ring-1 ring-cyan-400/30' : 'text-white/75 hover:bg-white/5')}>
       <item.icon className={compacto ? 'size-5' : 'size-4'} /> {!compacto && item.label}
     </NavLink>
   )

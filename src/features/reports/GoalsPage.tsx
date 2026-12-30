@@ -34,7 +34,7 @@ export function GoalsPage() {
           <h1 className="font-display text-2xl">Metas</h1>
           <p className="text-sm text-white/50">Quando uma meta é batida, todos os ADMs recebem um push.</p>
         </div>
-        <Button size="sm" onClick={() => setForm(blank())}><Plus className="size-4" /> Nova meta</Button>
+        <Button size="sm" className="shrink-0 whitespace-nowrap" onClick={() => setForm(blank())}><Plus className="size-4" /> Nova meta</Button>
       </div>
 
       <Panel title="Em andamento">

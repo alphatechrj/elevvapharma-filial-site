@@ -65,7 +65,7 @@ body {
 .bg-loja ~ *, .bg-loja ~ * *, .bg-loja ~ * *::before, .bg-loja ~ * *::after { -webkit-backdrop-filter: none; backdrop-filter: none; }
 .bg-loja ~ * .glass { background: rgba(20, 12, 27, .55); }
 /* telas da equipe: cartões e menu lateral quase opacos, para tabelas e números continuarem fáceis de ler */
-.bg-parado::after { content: ""; position: absolute; inset: 0; background: rgba(8, 3, 12, .55); }
+.bg-parado::after { content: ""; position: absolute; inset: 0; background: rgba(8, 3, 12, .8); }
 .bg-parado ~ * .glass { background: rgba(20, 12, 27, .88); }
 .bg-parado ~ * aside { background: rgba(18, 8, 24, .9); }
 /* celular em pé: a arte cabe quase inteira na largura (com `cover` as ondas e moléculas das bordas ficavam cortadas) */

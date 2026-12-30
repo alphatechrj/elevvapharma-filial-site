@@ -32,6 +32,7 @@ const { chromium, devices } = require('playwright'); const R = []; const ok = (n
     await ir('/painel/dashboard'); await p.waitForTimeout(800)
     const c = await cartao('Faturamento em 30 dias')
     ok('D03 dinâmica entra UMA vez no faturamento', Math.abs(num(c) - antes - total) < 0.01, `antes ${antes}, venda ${total}, depois ${num(c)}`)
+    await p.locator('main').getByRole('button', { name: /^Dinâmicas/ }).click() // a seção começa fechada no celular
     ok('D04 total geral igual ao faturamento', num(await cartao('Total geral em 30 dias')) === num(c), await cartao('Total geral em 30 dias'))
     ok('D05 origem separada', c.includes('Dinâmicas R$ 160,00'), c)
     // uma consulta falha
