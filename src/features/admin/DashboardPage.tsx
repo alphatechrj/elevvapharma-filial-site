@@ -119,11 +119,9 @@ export function DashboardPage() {
   return (
     <SaldoProvider value={oculto}>
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-2xl"><Saudacao /></h1>
-        <div className="flex flex-wrap items-center gap-2">
-          <BotaoSaldo oculto={oculto} onClick={alternarSaldo} />
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="min-w-0 break-words font-sans text-[22px] font-semibold leading-tight tracking-tight sm:text-2xl"><Saudacao /></h1>
+        <BotaoSaldo compacto oculto={oculto} onClick={alternarSaldo} className="shrink-0" />
       </div>
       {avisoFalha}
       <PushCard compact />

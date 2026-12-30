@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { saudacao } from '../../lib/saudacao'
 import { useMe } from './StaffLayout'
 
-/** "Olá, Ana, boa tarde!" — confere a hora a cada minuto, para o painel que fica aberto o dia todo. */
+/** "Boa tarde, Ana!" — confere a hora a cada minuto, para o painel que fica aberto o dia todo. */
 export function Saudacao() {
   const me = useMe()
   const [, girar] = useState(0)

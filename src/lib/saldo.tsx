@@ -34,12 +34,13 @@ export function useBrl() {
 }
 export const useOculto = () => useContext(SaldoCtx)
 
-export function BotaoSaldo({ oculto, onClick, className }: { oculto: boolean; onClick: () => void; className?: string }) {
+/** `compacto`: no celular mostra só o olho (o nome continua para leitores de tela), para caber na linha do título */
+export function BotaoSaldo({ oculto, onClick, className, compacto }: { oculto: boolean; onClick: () => void; className?: string; compacto?: boolean }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={oculto} aria-label={oculto ? 'Mostrar saldo' : 'Ocultar saldo'}
-      className={cx('inline-flex min-h-10 items-center gap-2 rounded-full bg-white/10 px-3.5 text-sm font-medium text-white/85 ring-1 ring-white/15 transition hover:bg-white/15', className)}>
+      className={cx('inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-white/10 px-3.5 text-sm font-medium text-white/85 ring-1 ring-white/15 transition hover:bg-white/15', compacto && 'max-sm:size-11 max-sm:px-0', className)}>
       {oculto ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
-      {oculto ? 'Mostrar saldo' : 'Ocultar saldo'}
+      <span className={compacto ? 'max-sm:hidden' : undefined}>{oculto ? 'Mostrar saldo' : 'Ocultar saldo'}</span>
     </button>
   )
 }

@@ -11,7 +11,7 @@ const { chromium, devices } = require('playwright'); const R = []; const ok = (n
   try {
     await p.goto(B + '/login'); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(900)
     await ir('/painel/dashboard'); await p.waitForSelector('text=Faturamento em 30 dias')
-    ok('D01 título é a saudação com o primeiro nome', /^Olá, Ana, (bom dia|boa tarde|boa noite)!$/.test(await p.locator('main h1').innerText()), await p.locator('main h1').innerText())
+    ok('D01 título é a saudação com o primeiro nome', /^(Bom dia|Boa tarde|Boa noite), Ana!$/.test(await p.locator('main h1').innerText()), await p.locator('main h1').innerText())
     // a `api` da página, achada entre os arquivos já carregados da build
     ok('D00 api da página encontrada', await p.evaluate(async () => {
       for (const u of performance.getEntriesByType('resource').map((e) => e.name).filter((n) => n.startsWith(location.origin) && /\.js$/.test(n))) {
@@ -28,7 +28,7 @@ const { chromium, devices } = require('playwright'); const R = []; const ok = (n
       const c = (await a.buscarClientes('Maria'))[0], prod = (await a.listProdutos())[0]
       return (await a.criarPedido({ dinamica_id: d.id, customer_id: c.id, itens: [{ produto_id: prod.id, qtd: 2 }] })).total
     })
-    await ir('/painel/pedidos'); ok('D02 Pedidos também cumprimenta', /Olá, Ana, /.test(await main()) && (await p.locator('main h1').innerText()) === 'Pedidos')
+    await ir('/painel/pedidos'); ok('D02 Pedidos também cumprimenta', /(Bom dia|Boa tarde|Boa noite), Ana!/.test(await main()) && (await p.locator('main h1').innerText()) === 'Pedidos')
     await ir('/painel/dashboard'); await p.waitForTimeout(800)
     const c = await cartao('Faturamento em 30 dias')
     ok('D03 dinâmica entra UMA vez no faturamento', Math.abs(num(c) - antes - total) < 0.01, `antes ${antes}, venda ${total}, depois ${num(c)}`)

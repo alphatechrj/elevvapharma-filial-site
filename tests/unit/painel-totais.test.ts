@@ -17,8 +17,8 @@ ok('relatório não carregou: nada vira zero', f.faturamento === null && f.itens
 ok('dinâmicas não carregaram: total certo, ticket e origem sem valor', (() => { const x = totaisPeriodo(sum, null); return x.faturamento === 1000 && x.ticket === null && x.pedidos === null })())
 
 const as = (h: string) => new Date(`2026-12-30T${h}:00-03:00`)
-ok('primeiro nome e tarde', saudacao('Ana Souza', as('15:00')) === 'Olá, Ana, boa tarde!', saudacao('Ana Souza', as('15:00')))
-for (const [h, p] of [['00:00', 'boa noite'], ['04:59', 'boa noite'], ['05:00', 'bom dia'], ['11:59', 'bom dia'], ['12:00', 'boa tarde'], ['17:59', 'boa tarde'], ['18:00', 'boa noite'], ['23:59', 'boa noite']])
-  ok(`${h} de Brasília: ${p}`, saudacao('Ana', as(h)) === `Olá, Ana, ${p}!`, saudacao('Ana', as(h)))
-ok('sem nome', saudacao('  ', as('09:00')) === 'Olá, bom dia!')
+ok('primeiro nome e tarde', saudacao('Ana Souza', as('15:00')) === 'Boa tarde, Ana!', saudacao('Ana Souza', as('15:00')))
+for (const [h, p] of [['00:00', 'Boa noite'], ['04:59', 'Boa noite'], ['05:00', 'Bom dia'], ['11:59', 'Bom dia'], ['12:00', 'Boa tarde'], ['17:59', 'Boa tarde'], ['18:00', 'Boa noite'], ['23:59', 'Boa noite']])
+  ok(`${h} de Brasília: ${p}`, saudacao('Ana', as(h)) === `${p}, Ana!`, saudacao('Ana', as(h)))
+ok('sem nome', saudacao('  ', as('09:00')) === 'Bom dia!')
 console.log(`TOTAL ${n - falhas}/${n}`); process.exit(falhas ? 1 : 0)
