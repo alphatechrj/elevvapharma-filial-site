@@ -27,10 +27,10 @@ const igual = (a, b) => Math.abs(a - b) < 0.011
     await p.getByText('Motoboy disponível na sua região').waitFor({ timeout: 15000 })
     await p.locator('label:has-text("Número") input').fill('100'); await p.waitForTimeout(2500)
     for (let i = 0; i < 8; i++) { const b = p.getByRole('button', { name: /^(Próximo|Pular|Pronto)/ }).first(); if (await b.count() && await b.isVisible().catch(() => false)) { await b.click().catch(() => {}); await p.waitForTimeout(400) } else break }
-    const linhaMoto = p.locator('span:text-is("Entrega por motoboy (estimado)")').locator('..')
+    const linhaMoto = p.locator('span:text-is("Entrega por motoboy")').locator('..')
     const moto = reais(await linhaMoto.innerText(), /R\$ ([\d.,]+)/)
     ok('M01 checkout: motoboy com valor, a partir de R$ 10,00', moto >= 10 && moto < 15, String(moto))
-    ok('M02 checkout: avisa que o valor é estimado', await p.getByText('Valor estimado, confirmado no atendimento.').count() === 1)
+    ok('M02 checkout: não fala em valor estimado', !/estimad/i.test(await p.locator('main').innerText()))
     const tela = async () => limpo(await p.locator('main').innerText())
     const pix = reais(await tela(), /Total no Pix R\$ ([\d.,]+)/)
     ok('M03 total no Pix = produto + motoboy', igual(pix, prod.preco + moto), `${pix} x ${prod.preco} + ${moto}`)
@@ -38,12 +38,13 @@ const igual = (a, b) => Math.abs(a - b) < 0.011
     const op3 = p.getByRole('radiogroup', { name: 'Parcelas no cartão' }).getByRole('radio', { name: /^3x/ }); await op3.click(); await p.waitForTimeout(300)
     const total3 = reais(await op3.innerText(), /total R\$ ([\d.,]+)/)
     ok('M04 simulação em 3x inclui o motoboy e a taxa', Math.abs(total3 - (prod.preco + moto) / 0.92) < 0.05, `${total3} x ${((prod.preco + moto) / 0.92).toFixed(2)}`)
-    ok('M05 resumo: total do cartão com a entrega estimada', igual(reais(await tela(), /Total no cartão R\$ ([\d.,]+)/), total3) && /entrega estimada/.test(await tela()))
+    ok('M05 resumo: total do cartão com a entrega', igual(reais(await tela(), /Total no cartão R\$ ([\d.,]+)/), total3) && /a entrega/.test(await tela()) && !/estimad/i.test(await tela()))
     await linhaMoto.scrollIntoViewIfNeeded(); await p.screenshot({ path: E2E_OUT + 'checkout-motoboy.png', fullPage: true })
 
     await p.getByRole('button', { name: /Finalizar pedido/ }).last().click(); await p.waitForURL(/\/pedido\//, { timeout: 15000 }); await p.waitForTimeout(1200)
     const detalhes = p.getByRole('button', { name: /itens?.*R\$/ }).first(); if (await detalhes.count()) { await detalhes.click(); await p.waitForTimeout(500) }
     ok('M06 tela final: total com a entrega', igual(reais(await p.locator('body').innerText(), /Total com a entrega R\$ ([\d.,]+)/), prod.preco + moto), limpo(await p.locator('body').innerText()).slice(0, 400))
+    ok('M06b tela final: não fala em valor estimado', !/estimad/i.test(await p.locator('body').innerText()))
     await p.screenshot({ path: E2E_OUT + 'motoboy-tela-final.png', fullPage: true })
 
     // painel: o pedido guarda a cotação e o total do servidor continua só com os produtos

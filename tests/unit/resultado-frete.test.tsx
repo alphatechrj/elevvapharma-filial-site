@@ -26,7 +26,7 @@ const motoUber = html({ ...base, modalidade: 'motoboy', motoboy: { valor: 17.4, 
 ok('Motoboy com Uber: mostra o valor, sem dizer estimado', /17,40/.test(motoUber) && !/estimado/i.test(motoUber), motoUber)
 ok('Motoboy com Uber: não promete prazo nem mostra a origem do preço', !/ min|mesmo dia|chega|uber/i.test(motoUber))
 const motoEst = html({ ...base, modalidade: 'motoboy', motoboy: { valor: 39.8, prazo_min: null, provedor: 'estimado' } })
-ok('Motoboy sem a Uber: valor marcado como estimado', /39,80/.test(motoEst) && /Valor estimado/.test(motoEst), motoEst)
+ok('Motoboy sem a Uber: mostra o valor, sem dizer que é estimado', /39,80/.test(motoEst) && !/estimad/i.test(motoEst), motoEst)
 const comb = html({ ...base, modalidade: 'a_combinar', motivo: 'x' })
 ok('A combinar: "Frete a combinar com você", sem valor', /Frete a combinar com você/.test(comb) && !/R\$/.test(comb))
 

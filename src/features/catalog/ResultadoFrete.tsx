@@ -6,7 +6,7 @@ import type { ShippingResult } from '../../lib/types'
 
 /**
  * Resultado da cotação de frete (tela inicial, produto e carrinho). Mostra só o meio de envio e o valor, quando existe
- * (Sedex: valor e prazo; motoboy: valor da Uber ou estimado, quando houver, sem prometer prazo; "a combinar": sem valor). Sem distância e sem botões: só a informação.
+ * (Sedex: valor e prazo; motoboy: valor, quando houver, sem prometer prazo; "a combinar": sem valor). Sem distância e sem botões: só a informação.
  */
 export function ResultadoFrete({ r }: { r: ShippingResult }) {
   const sedex = r.modalidade === 'sedex' && r.sedex ? r.sedex : null
@@ -22,10 +22,7 @@ export function ResultadoFrete({ r }: { r: ShippingResult }) {
         <>
           <p className="flex items-center gap-2 font-semibold text-emerald-100"><MotoIcon className="size-5 text-emerald-300" /> Entrega por motoboy</p>
           {r.motoboy?.valor ? (
-            <>
-              <p className="mt-0.5 font-display text-2xl font-bold tabular-nums text-gold">{brl(r.motoboy.valor)}</p>
-              {r.motoboy.provedor === 'estimado' && <p className="mt-0.5 text-sm text-white/75">Valor estimado, confirmado no atendimento.</p>}
-            </>
+            <p className="mt-0.5 font-display text-2xl font-bold tabular-nums text-gold">{brl(r.motoboy.valor)}</p>
           ) : (
             <p className="mt-1 text-sm text-white/70">Esse envio é cotado no WhatsApp com o vendedor.</p>
           )}

@@ -46,11 +46,11 @@ export function contactMessage(template: string | undefined, o: Order, atendente
   const total = o.entrega === 'sedex' ? brl(o.total)
     : combinado ? `${brl(o.total + combinado)} (com a entrega)`
       : retirada ? brl(o.total) : semCusto ? `${brl(o.total)} (entrega sem custo)`
-        : estimado ? `${brl(o.total + estimado)} (com a entrega estimada)` : `${brl(o.total)} + entrega a combinar`
+        : estimado ? `${brl(o.total + estimado)} (com a entrega)` : `${brl(o.total)} + entrega a combinar`
   const frete = combinado ? `${o.entrega === 'motoboy' ? 'Motoboy ' : ''}${brl(combinado)}` : retirada ? 'Retirada' : semCusto ? 'sem custo' : o.entrega === 'sedex'
     ? `${o.frete_sedex_servico ?? 'Sedex'} ${brl(o.frete_sedex_valor)}${o.frete_sedex_prazo_dias ? ` (até ${o.frete_sedex_prazo_dias} dias úteis)` : ''}`
     : o.entrega === 'motoboy'
-      ? (estimado ? `Motoboy ${brl(estimado)} (valor estimado)` : 'Motoboy (valor a combinar)')
+      ? (estimado ? `Motoboy ${brl(estimado)}` : 'Motoboy (valor a combinar)')
       : 'a definir nesta conversa'
   const vars: Record<string, string> = {
     '{nome}': o.cliente_nome,
@@ -162,7 +162,7 @@ export function orderMessage(o: {
   L.push('')
   L.push(`*Total dos produtos:* ${brl(produtos)}`)
   if (o.entrega === 'sedex' && o.sedex) L.push(`*Total com frete:* ${brl(produtos + o.sedex.valor)}`)
-  if (o.entrega === 'motoboy' && o.motoboyValor) L.push(`*Total com a entrega estimada:* ${brl(produtos + o.motoboyValor)}`)
+  if (o.entrega === 'motoboy' && o.motoboyValor) L.push(`*Total com a entrega:* ${brl(produtos + o.motoboyValor)}`)
   L.push('')
   L.push('👤 *Cliente*')
   L.push(`${o.cliente.nome ?? ''} · ${maskPhone(o.cliente.telefone ?? '')}`)
@@ -178,7 +178,7 @@ export function orderMessage(o: {
     : `💳 *Pagamento:* ${PAY_LABEL[o.forma]}${o.forma === 'credito' ? ` em ${o.parcelas}x (taxas da maquininha por conta do comprador)` : ''}`)
   L.push(`🧑‍💼 *Vendedor:* ${o.vendedor ?? 'Não informado'}`)
   if (o.entrega === 'a_combinar') L.push('🚚 *Frete:* a combinar pelo WhatsApp')
-  else if (o.entrega === 'motoboy') L.push(`🚚 *Frete:* Motoboy — ${o.motoboyValor ? `${brl(o.motoboyValor)} (estimado no site, a confirmar)` : 'a combinar'}${o.km != null ? ` (~${o.km} km)` : ''}`)
+  else if (o.entrega === 'motoboy') L.push(`🚚 *Frete:* Motoboy — ${o.motoboyValor ? `${brl(o.motoboyValor)}` : 'a combinar'}${o.km != null ? ` (~${o.km} km)` : ''}`)
   else if (o.sedex) L.push(`🚚 *Frete:* ${o.sedex.servico} — ${brl(o.sedex.valor)}${o.sedex.prazo_dias ? ` · prazo ${o.sedex.prazo_dias} ${o.sedex.prazo_dias === 1 ? 'dia útil' : 'dias úteis'}` : ''}`)
   else L.push('🚚 *Frete:* Sedex — a combinar pelo WhatsApp')
   if (o.centro && o.entrega !== 'a_combinar') L.push(`📍 *Sai de:* ${o.centro}`)

@@ -28,7 +28,7 @@ const COORD = { '20040020': { latitude: -22.9035, longitude: -43.1729 }, '690100
   await campo.fill('20040020'); await calc.click(); await p.getByRole('region', { name: 'Calcular frete' }).getByText('Entrega por motoboy').waitFor({ timeout: 10000 })
   const txt = await p.getByRole('region', { name: 'Calcular frete' }).innerText()
   ok('F07 CEP perto de um centro: mostra "Entrega por motoboy"', /Entrega por motoboy/.test(txt), txt.replace(/\n/g, ' ').slice(0, 140))
-  ok('F07b motoboy: mostra o valor, marcado como estimado', /R\$\s?\d+,\d{2}/.test(txt) && /Valor estimado, confirmado no atendimento/.test(txt), txt.replace(/\n/g, ' ').slice(0, 140))
+  ok('F07b motoboy: mostra o valor, sem dizer que é estimado', /R\$\s?\d+,\d{2}/.test(txt) && !/estimad/i.test(txt), txt.replace(/\n/g, ' ').slice(0, 140))
   ok('F08 motoboy: sem distância e sem prazo', !/km/i.test(txt) && !/dias úteis/i.test(txt), txt.replace(/\n/g, ' ').slice(0, 140))
   ok('F09 só a informação do envio: sem pergunta nem botões no resultado', !/Que tal|Escolher produtos|Finalizar pedido/.test(txt) && (await p.locator('[aria-live="polite"] button, [aria-live="polite"] a').count()) === 0)
   await campo.fill('2004'); await p.waitForTimeout(200)

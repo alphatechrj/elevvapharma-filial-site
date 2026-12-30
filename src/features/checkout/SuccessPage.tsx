@@ -144,7 +144,7 @@ export function SuccessPage() {
           </Step>
           <Step estado="depois" ultimo icon={o?.entrega === 'motoboy' ? <MotoIcon className="size-4" /> : <Package className="size-4" />} titulo="Entrega"
             quando={o?.entrega === 'motoboy' ? 'Motoboy' : o?.entrega === 'sedex' ? 'Sedex' : undefined}>
-            {o?.entrega === 'motoboy' ? <>Um motoboy leva até você. {o.motoboy ? <>Entrega: <b className="text-white">{brl(o.motoboy)}</b>, confirmada no atendimento.</> : 'O valor da corrida é combinado no WhatsApp.'}</>
+            {o?.entrega === 'motoboy' ? <>Um motoboy leva até você. {o.motoboy ? <>Entrega: <b className="text-white">{brl(o.motoboy)}</b>.</> : 'O valor da corrida é combinado no WhatsApp.'}</>
               : o?.entrega === 'sedex' ? <>Enviamos pelos Correios{o.prazo ? <> e chega em até <b className="text-white">{o.prazo} {o.prazo === 1 ? 'dia útil' : 'dias úteis'}</b> após o envio</> : ''}. Você recebe o código de rastreio.</>
               : <>A forma e o valor da entrega são combinados com você no WhatsApp.</>}
           </Step>

@@ -78,7 +78,7 @@ O site mostra o valor do motoboy para CEPs dentro do raio de um centro de envio:
 | Situação | O que o cliente vê |
 |---|---|
 | Uber configurada e atende o endereço | valor da Uber + R$ 5,00 (a margem não aparece) |
-| Uber não configurada, fora do ar ou não atende o endereço | R$ 10,00 + R$ 2,00 por km, marcado como **valor estimado** |
+| Uber não configurada, fora do ar ou não atende o endereço | R$ 10,00 + R$ 2,00 por km (só o painel indica que é estimado) |
 | CEP localizado só pelo centro da cidade, sem valor da Uber | sem valor: combinado no WhatsApp |
 
 O site só **cota**; a corrida continua sendo pedida pela equipe. Os valores ficam em `convex/lib/motoboy.ts`.

@@ -35,7 +35,7 @@ const COORD = { '20040020': { latitude: -22.9035, longitude: -43.1729 }, '690100
   await regDlg.getByLabel('Digite o seu CEP').fill('20040020'); await regDlg.getByRole('button', { name: 'Calcular', exact: true }).click()
   await regDlg.getByText('Entrega por motoboy').waitFor({ timeout: 10000 })
   const tq = await regDlg.innerText()
-  ok('P10 janela rápida: mostra o meio de envio (motoboy) e o valor estimado', /Entrega por motoboy/.test(tq) && /R\$/.test(tq) && /Valor estimado/.test(tq))
+  ok('P10 janela rápida: mostra o meio de envio (motoboy) e o valor', /Entrega por motoboy/.test(tq) && /R\$/.test(tq) && !/estimad/i.test(tq))
   ok('P11 sem distância nem prazo e nada sobre produto', !/km/i.test(tq) && !/dias úteis/i.test(tq) && !/Valor para|unidade|itens do pedido/i.test(tq))
   await p.screenshot({ path: E2E_OUT + 'frete_janela_produto.png' })
   await p.keyboard.press('Escape'); await p.waitForTimeout(400)

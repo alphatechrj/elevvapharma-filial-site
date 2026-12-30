@@ -222,7 +222,7 @@ export function CheckoutForm({ lines, mode, link, staff, me, onCreated, cep: cep
   // site e link: o resumo mostra o total da forma escolhida (com a taxa do cartão); o painel segue com o total do pedido
   const resumoPag = mode === 'caixa' ? null : resumoPagamento({
     sim: simulacao, forma, parcelas, base: total + (motoboyValor ?? 0),
-    entrega: !ship || ship.modalidade === 'invalido' ? null : freteForaDoTotal ? 'fora' : motoboyEstimativa ? 'estimada' : 'inclusa',
+    entrega: !ship || ship.modalidade === 'invalido' ? null : freteForaDoTotal ? 'fora' : 'inclusa',
   })
   const pagamentoSimulado = forma === 'credito' && opcaoCartao ? `${textoForma(opcaoCartao, brl)}${freteForaDoTotal ? ' + entrega' : ''} (simulado)` : null
 
@@ -601,7 +601,6 @@ export function CheckoutForm({ lines, mode, link, staff, me, onCreated, cep: cep
             <div className="flex-1">
               <p className="font-semibold text-emerald-100">Motoboy disponível na sua região</p>
               {!motoboyValor && <p className="text-xs text-emerald-100/60">O valor da entrega é combinado no WhatsApp.</p>}
-              {motoboyEstimativa && <p className="text-xs text-emerald-100/70">Valor estimado, confirmado no atendimento.</p>}
             </div>
             {motoboyValor ? <span className="font-display text-lg">{brl(motoboyValor)}</span> : null}
           </motion.div>
@@ -659,7 +658,7 @@ export function CheckoutForm({ lines, mode, link, staff, me, onCreated, cep: cep
             <div key={r.product_id} className="flex justify-between text-white/70"><span>{r.qtd}x {r.p.nome}</span><span>{brl(valorLinha(r.p, r.qtd))}</span></div>
           ))}
           {sedex && <div className="flex justify-between text-white/70"><span>Frete {sedex.servico}{mode === 'caixa' && ship?.centro ? ` · ${ship.centro.nome}` : ''}</span><span>{brl(sedex.valor)}</span></div>}
-          {resumoPag && motoboyValor ? <div className="flex justify-between text-white/70"><span>Entrega por motoboy{motoboyEstimativa ? ' (estimado)' : ''}</span><span>{brl(motoboyValor)}</span></div> : null}
+          {resumoPag && motoboyValor ? <div className="flex justify-between text-white/70"><span>Entrega por motoboy</span><span>{brl(motoboyValor)}</span></div> : null}
           <div className="flex justify-between pt-2 text-base font-semibold"><span>{resumoPag?.rotulo ?? 'Total'}</span>
             <span className="font-display">{!resumoPag ? brl(total) : resumoPag.valor == null ? <Loader2 aria-label="Calculando" className="size-4 animate-spin" /> : brl(resumoPag.valor)}</span></div>
           {resumoPag?.detalhe && <div className="text-xs text-white/60">{resumoPag.detalhe}</div>}
