@@ -8,10 +8,10 @@ const B = E2E_BASE; const R = []; const ok = (n, c, x = '') => R.push([c ? 'OK '
   const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()) })
   await p.goto(B + '/painel'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForSelector('text=Modo demonstração'); await p.click('button:has-text("Ana")'); await p.waitForTimeout(800)
   await p.goto(B + '/painel/rifinha'); await p.waitForSelector('text=Reservados')
-  ok('Q01 padrão: 40 números', /40 números/.test(await p.locator('header').innerText()) && /0\/40/.test(await p.locator('section[aria-live=polite]').innerText()))
+  ok('Q01 padrão: 40 números', /40 números/.test(await p.locator('main header').innerText()) && /0\/40/.test(await p.locator('section[aria-live=polite]').innerText()))
   const alterar = async (n) => { await p.getByRole('button', { name: 'Alterar quantidade' }).click(); await p.getByLabel('Números', { exact: true }).fill(String(n)); await p.getByRole('button', { name: 'Salvar', exact: true }).click(); await p.waitForTimeout(600) }
   await alterar(25)
-  ok('Q02 mudar para 25: painel mostra 0/25 e "25 números"', /0\/25/.test(await p.locator('section[aria-live=polite]').innerText()) && /25 números/.test(await p.locator('header').innerText()))
+  ok('Q02 mudar para 25: painel mostra 0/25 e "25 números"', /0\/25/.test(await p.locator('section[aria-live=polite]').innerText()) && /25 números/.test(await p.locator('main header').innerText()))
   ok('Q03 a lista do painel tem 25 linhas', (await p.locator('ol.divide-y > li').count()) === 25, String(await p.locator('ol.divide-y > li').count()))
   await p.getByRole('button', { name: /Copiar modelo/ }).click(); await p.waitForTimeout(400)
   const modelo = await p.evaluate(() => navigator.clipboard.readText())
